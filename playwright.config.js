@@ -1,14 +1,18 @@
 const { defineConfig } = require('@playwright/test');
+const port = Number(process.env.PLAYWRIGHT_PORT || 35575);
+const baseURL = `http://127.0.0.1:${port}`;
 
 module.exports = defineConfig({
   webServer: {
-    command: 'npm run start -- --hostname 127.0.0.1 --port 35561',
-    url: 'http://127.0.0.1:35561',
+    // Run Next directly so Playwright can terminate the actual server process on Windows.
+    command: `node ./node_modules/next/dist/bin/next start --hostname 127.0.0.1 --port ${port}`,
+    url: baseURL,
     reuseExistingServer: !process.env.CI
   },
   fullyParallel: true,
   workers: 4,
   use: {
+    baseURL,
     browserName: 'chromium',
     headless: true,
     launchOptions: {

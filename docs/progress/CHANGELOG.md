@@ -2,8 +2,17 @@
 
 ## Unreleased
 
+### Changed
+
+- Rebuilt the active Next.js Plan slice around a single, deliberately separate `mizan.preview.plan.v1` workspace. Today, Week planner, Calendar, Tasks and Habits now share created tasks and events; habits retain separate positive and avoidance check-ins. The workspace never reads, merges, or overwrites `lifepulse.*` or the older isolated preview keys.
+- Restored the original demo-sign-in behaviour in the Next entry: a valid email and password opens the local preview, password visibility and remember-me controls are present, and the screen explicitly says that production and Google sign-in are not connected.
+- Replaced the generic Next sign-in card with the legacy-inspired asymmetric planning desk: warm paper composition, balance mark, indexed story panel, and compact sign-in form. The preview remains validation-only and explicitly does not create a session or alter planner data.
+- Replaced the long stacked sample dashboard overview with a compact, focused Today desk and active view navigation. Existing isolated editors now mount only when selected; no legacy `lifepulse.*` data is read, changed, or merged. Added an optional dark-maroon desk treatment.
+- Corrected the roadmap priority after the visual/product-parity regression: debt and settings migration are deferred until the legacy visual shell is restored and reviewed.
+
 ### Added
 
+- Added an isolated Finance editor with named colour categories, category reassignment on confirmed deletion, strict two-decimal MYR expenses, monthly navigation, search/category filters, reload safety, and manual sadaqah-copy labelling. It does not read, modify, or synchronize legacy or spirituality data.
 - Persistent milestone workflow, progress records, and reusable progress-management skill.
 - Mizan balance-mark SVG logo.
 - Began milestone 002 by adding ESLint and TypeScript development dependencies; checks are not configured yet.
@@ -12,6 +21,18 @@
 - Verified the Next.js 16, React 19, and TypeScript 6 foundation with lint, type checks, and a production build.
 - Migrated the validation-only Mizan entry experience to an accessible React page, with clear no-session/no-data-change messaging.
 - Added a production-server-backed Next.js regression test and parallelized independent browser tests.
+- Added a responsive, read-only `/dashboard` planner shell composed from isolated dashboard, agenda, habit-preview, and typed preview-data modules.
+- Added dashboard E2E coverage for accessible navigation, phone layout, and preservation of legacy browser storage.
+- Added an isolated local task editor with scheduling, categories, completion and confirmed deletion; legacy data is not overwritten.
+- Added explicit import of task copies from a version 2 legacy JSON export, rejecting invalid input and keeping original task fields, plus a stale-storage check.
+- Added an isolated calendar-event editor with month navigation, date/time scheduling, edit and confirmed deletion, strict stored-data validation, and event regression coverage.
+- Added isolated positive and avoidance-habit editors with local-date daily check-ins, edit and confirmed deletion, strict stored-data validation, explicit version-2 legacy JSON copy-import, and regression coverage.
+- Added an isolated weekly-review editor with editable questions, weekly drafts, 1–10 ratings, notes, completion history, strict stored-data validation, and idempotent version-2 legacy-copy import.
+
+- Added an isolated work/projects editor with project CRUD, due dates, tags, milestone add/check-off/removal, confirmed project deletion, strict stored-data validation, and phone coverage. It does not import, modify, or synchronize legacy projects.
+- Added an isolated fitness editor with routines, editable exercise templates and sets, completed-set workout history, weekly goals, confirmed deletion, strict validation, stale-write protection, and phone coverage. It does not import, modify, or synchronize legacy fitness data.
+- Added an isolated spirituality editor with timed practices/prayer completion, local-day reset, Quran page and daily-goal controls, dated sadaqah/good-deed logging, confirmed deletion, strict validation, stale-write protection, reload and phone coverage. It does not import, modify, synchronize legacy data, or add entries to the legacy finance ledger.
+- Added an isolated Screen Time editor with named apps logged in five-minute steps, daily limits, bedtime, seven-day dated history, local-day rollover, confirmed deletion, strict and future-date validation, and stale-write protection. It does not import, modify or synchronize legacy data.
 
 ### Changed
 
@@ -23,8 +44,25 @@
 
 ### Delivery
 
+- Focused entry and Plan browser verification reports four passing cases, including a desktop interaction path from task creation through Today, Week planner and Calendar, legacy-storage preservation, and phone navigation. The interactive preview was also inspected at the narrow in-app-browser viewport.
 - Created local commit `ebec7a58b5d7a497275d3eb63902181960dc5b75` (`feat: establish Mizan identity and progress workflow`).
 - Configured the supplied GitHub origin and verified milestone 001 commits on `origin/master` at `415d61b`.
 - Completed local verification for milestone 002: the legacy Playwright suite passes 9 of 9 tests using the installed Chrome executable.
 - Completed local verification for milestone 003: all 10 Playwright tests reported passing, including the new Next.js entry flow.
 - Pushed and verified milestone 003 at `034cb23` on `origin/master`.
+- Milestone 004 is in progress; its first read-only shell slice passes lint, typecheck, production build, and all 12 browser tests. Fixed the navigation landmark label and worked around ENV-003 with port 35575.
+- Task slice passes lint, typecheck, production build and all 14 browser tests; legacy data migration and cross-tab conflicts remain open.
+- Task export-import slice passes lint, typecheck, production build and all 15 browser tests. It does not synchronize legacy changes or guarantee atomic cross-tab writes.
+- Calendar-event slice passes lint, typecheck and a production build. Its initial two browser tests passed in the 17-test run; subsequent review fixes added stricter storage validation, legacy-compatible event ordering and a navigation assertion. A clean post-fix suite rerun is blocked by the local port issue recorded in ENV-003.
+- Weekly-review slice passes local static checks and its save/update browser test; an accessibility-label collision discovered by import coverage was corrected. The host cutoff prevents a final post-fix full-suite report.
+- Corrected stale and ambiguous dashboard, task, and review browser assertions. Lint, typecheck, and production build pass; all 23 individual Playwright tests reported passing on port 35633, but the runner did not exit and was interrupted, so a clean suite exit remains unverified.
+- Replaced the Playwright web-server command's Windows `npx` wrapper with Next's direct Node entry point, so Playwright owns the server process it starts.
+- Hardened isolated task storage and legacy-copy import validation against duplicate IDs, invalid calendar dates, invalid times, and blank identifiers/titles; malformed values remain untouched.
+- Rebuilt and reran the fresh 24-test browser suite on port 35642: every individual test reported passing, but the command host again did not emit a terminal summary or exit code.
+- Verified the Work & Projects slice with lint, typecheck, a production build, and three focused browser tests. The full browser regression command reported 18 Next.js tests passing before host cutoff; the separate legacy command reported all 9 legacy tests passing. Neither runner invocation returned a terminal summary or exit code.
+- Verified the Fitness slice with lint, typecheck, and a production build. Its four focused browser tests each reported passing on port 35657, but the runner did not return a terminal summary or exit code (ENV-004/ENV-005).
+- Verified the Spirituality slice with lint, typecheck, and a production build. Its four focused browser tests each reported passing on port 35663, but the runner did not return a terminal summary or exit code (ENV-004/ENV-005).
+- Verified the Screen Time slice with lint, typecheck and a production build. Its six focused browser cases were started on port 35672 but the runner emitted no individual completion results or terminal exit (ENV-004/ENV-005), so browser verification remains incomplete.
+- Hardened Spirituality sadaqah validation so missing dates and manually altered future dates are rejected without replacing stored data. Lint, typecheck, and a production build pass; all six focused Spirituality tests explicitly reported passing on port 35667, but the runner again did not return a terminal summary or exit code (ENV-004/ENV-005).
+- Resolved the Playwright shutdown/transport verification issue by running a bounded, separately started Next server and allowing Playwright to reuse it outside `CI` mode. The final JSON full-suite report has 43 expected, 0 unexpected, and 0 skipped results; no Node or Chrome process remained.
+- Fixed Screen Time daily-limit keyboard entry by retaining a draft input until validation, and scoped the task test's date locator after the Sadaqah editor introduced a second Date field.
