@@ -33,6 +33,15 @@ async function capture() {
       await page.screenshot({ path: path.join(output, `settings-${device}.png`) });
       await context.close();
     }
+    const context = await browser.newContext({ viewport: { width: 1587, height: 703 }, deviceScaleFactor: 1 });
+    const page = await context.newPage();
+    const longTextSample = { v: 1, tasks: [{ id: 'screenshot-long-task', title: 'A long task title that should remain inside Monday', date: dateOf(0), time: '22:46', tag: 'Work', description: 'verylongunbrokendescription'.repeat(25), done: false }], events: [], habits: [], avoidance: [] };
+    await page.addInitScript(value => localStorage.setItem('mizan.preview.plan.v1', JSON.stringify(value)), longTextSample);
+    await page.goto(`${baseURL}/dashboard`);
+    await page.getByRole('button', { name: 'Week planner' }).click();
+    await page.locator('.week-day').first().waitFor();
+    await page.screenshot({ path: path.join(output, 'week-long-text-desktop.png') });
+    await context.close();
   } finally { await browser.close(); }
 }
 

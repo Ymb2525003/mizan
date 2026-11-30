@@ -72,3 +72,28 @@ test('malformed Plan data stays untouched and cannot be replaced through the edi
   await expect(page.getByLabel('Task title')).toHaveCount(0);
   await expect(page.evaluate(() => localStorage.getItem('mizan.preview.plan.v1'))).resolves.toBe('{broken');
 });
+
+test('long Week task text stays inside its card at desktop and phone widths', async ({ page }) => {
+  await page.addInitScript(() => {
+    const date = new Date();
+    date.setDate(date.getDate() - (date.getDay() + 6) % 7);
+    const monday = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+    localStorage.setItem('mizan.preview.plan.v1', JSON.stringify({ v: 1, tasks: [{ id: 'overflow-case', title: 'A very long task title that should stay inside the Monday card without overlapping Tuesday', date: monday, time: '22:46', tag: 'Work', description: 'unbroken'.repeat(45), done: false }], events: [], habits: [], avoidance: [] }));
+  });
+  for (const viewport of [{ width: 1587, height: 703 }, { width: 390, height: 844 }]) {
+    await page.setViewportSize(viewport);
+    await page.goto('/dashboard');
+    if (viewport.width < 760) {
+      await page.getByRole('navigation', { name: 'Mobile planner navigation' }).getByRole('button', { name: 'More' }).click();
+      await page.getByRole('dialog', { name: 'All areas' }).getByRole('button', { name: 'Week planner' }).click();
+    } else await page.getByRole('button', { name: 'Week planner' }).click();
+    const monday = page.locator('.week-day').first();
+    const fits = await monday.evaluate(card => {
+      const right = card.getBoundingClientRect().right;
+      const selectors = ['.week-day-head .plan-button', '.plan-row-main', '.plan-row-main span', '.plan-row-main small', '.plan-icon-button'];
+      return selectors.every(selector => { const element = card.querySelector(selector); return element && element.getBoundingClientRect().right <= right - 4; });
+    });
+    expect(fits).toBe(true);
+    await expect(monday.getByRole('button', { name: /Hide tasks for/ })).toBeVisible();
+  }
+});

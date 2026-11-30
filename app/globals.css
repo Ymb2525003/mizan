@@ -122,18 +122,19 @@ button:hover { background: #145333; }
 .mizan-dashboard .plan-button { background:var(--card); border:1px solid var(--line); border-radius:10px; box-shadow:0 1px 2px #0002; color:var(--dashink); font-size:13px; font-weight:650; height:34px; min-height:34px; padding:0 14px; }
 .mizan-dashboard .plan-button:hover { border-color:var(--accent); }
 .mizan-dashboard .week-grid { gap:12px; grid-template-columns:repeat(4,minmax(0,1fr)); overflow:visible; }
-.mizan-dashboard .week-day { background:var(--surface); border:1px solid var(--line); border-radius:18px; box-shadow:0 10px 30px -8px #0004; display:flex; flex-direction:column; min-height:264px; padding:16px; }
+.mizan-dashboard .week-day { background:var(--surface); border:1px solid var(--line); border-radius:18px; box-shadow:0 10px 30px -8px #0004; display:flex; flex-direction:column; min-height:264px; min-width:0; padding:16px; }
 .mizan-dashboard .week-day.current { border-color:#e88da8; box-shadow:0 0 0 1px #e88da8; }
-.week-day-head { align-items:center; display:flex; gap:8px; }
-.mizan-dashboard .week-day-head h2 { color:var(--dashink); flex:1; font-size:16px; font-weight:700; line-height:1.25; margin:0; }
+.week-day-head { align-items:center; display:flex; gap:8px; min-width:0; }
+.mizan-dashboard .week-day-head h2 { color:var(--dashink); flex:1; font-size:16px; font-weight:700; line-height:1.25; margin:0; min-width:0; }
 .week-collapse { align-items:center; background:#39282f; border:1px solid #9b6076; border-radius:9px; color:#e88da8!important; display:flex; flex:0 0 30px; height:30px; justify-content:center; }
-.mizan-dashboard .week-day-head .plan-button { padding:0 10px; }
-.week-items { flex:1; margin-top:24px; }
-.mizan-dashboard .week-day .plan-row { border:0; gap:8px; min-height:46px; }
-.mizan-dashboard .week-day .plan-row-main { align-items:center; display:flex; flex-wrap:wrap; gap:0 6px; min-width:0; }
-.mizan-dashboard .week-day .plan-row-main b { color:var(--accent); font-size:11px; order:2; }
-.mizan-dashboard .week-day .plan-row-main span { font-size:13px; font-weight:600; overflow:hidden; text-overflow:ellipsis; }
-.mizan-dashboard .week-day .plan-row-main small { flex-basis:100%; }
+.mizan-dashboard .week-day-head .plan-button { flex:0 0 auto; padding:0 10px; }
+.week-items { flex:1; margin-top:24px; min-width:0; }
+.mizan-dashboard .week-day .plan-row { border:0; gap:8px; min-height:46px; min-width:0; }
+.mizan-dashboard .week-day .plan-row-main { align-content:center; display:grid; flex:1 1 auto; gap:2px; grid-template-columns:minmax(0,1fr); min-width:0; overflow:hidden; }
+.mizan-dashboard .week-day .plan-row-main b { color:var(--accent); font-size:11px; grid-row:3; }
+.mizan-dashboard .week-day .plan-row-main span { font-size:13px; font-weight:600; grid-row:1; }
+.mizan-dashboard .week-day .plan-row-main small { grid-column:1; grid-row:2; }
+.mizan-dashboard .week-day .plan-row-main span,.mizan-dashboard .week-day .plan-row-main small { display:-webkit-box; max-width:100%; min-width:0; overflow:hidden; overflow-wrap:anywhere; -webkit-box-orient:vertical; -webkit-line-clamp:2; }
 .mizan-dashboard .week-day .plan-icon-button { display:block; flex:0 0 30px; }
 .mizan-dashboard .week-day .empty { color:var(--dashmuted); font-size:12px; margin:24px 0 0; padding:0; }
 .mizan-dashboard .week-add-task { align-self:flex-start; margin-top:16px; }
@@ -178,8 +179,8 @@ button:hover { background: #145333; }
   .mizan-dashboard .week-grid { gap:18px; }
   .mizan-dashboard .week-day { min-height:370px; padding:24px; }
   .mizan-dashboard .week-day:nth-child(n+5) { min-height:268px; }
-  .mizan-dashboard .week-day-head h2 { font-size:24px; }
-  .mizan-dashboard .week-day-head .plan-button,.mizan-dashboard .week-add-task { font-size:18px; height:46px; min-height:46px; padding:0 18px; }
+  .mizan-dashboard .week-day-head h2 { font-size:clamp(18px,1.25vw,24px); }
+  .mizan-dashboard .week-day-head .plan-button,.mizan-dashboard .week-add-task { font-size:clamp(14px,.94vw,18px); height:46px; min-height:46px; padding:0 clamp(8px,.94vw,18px); }
   .week-collapse { flex-basis:44px; height:44px; }
   .mizan-dashboard .week-day .empty { font-size:18px; margin-top:48px; }
   .mizan-dashboard .week-day .plan-row-main span { font-size:19px; }
@@ -205,6 +206,13 @@ button:hover { background: #145333; }
   .settings-card input,.settings-card select { font-size:20px; height:54px; margin-top:10px; }
   .settings-field { margin-top:30px; }
   .settings-field strong { font-size:20px; }
+}
+@media(min-width:761px) and (max-width:1499px) { .mizan-dashboard .week-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media(min-width:1500px) and (max-width:1700px) {
+  .week-day-head { gap:6px; }
+  .week-collapse { flex-basis:38px; height:38px; }
+  .mizan-dashboard .week-day-head h2 { font-size:17px; }
+  .mizan-dashboard .week-day-head .plan-button { font-size:14px; height:40px; min-height:40px; padding:0 8px; }
 }
 @media(max-width:760px) {
   .mizan-dashboard .dashboard-sidebar { display:none; }

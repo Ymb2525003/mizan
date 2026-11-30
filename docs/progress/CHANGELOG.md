@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Week card overflow correction (2026-11-30)
+
+- Contained long task titles and descriptions inside their Week card without hiding the edit or delete controls. Adjusted day headings and Add buttons at intermediate desktop widths so they do not overlap.
+- Added a 1587 × 703 synthetic long-text screenshot and a desktop/phone browser regression test. Lint, typecheck, build, and the focused 6-test dashboard suite pass.
+
 ### Dark visual correction checkpoint (2026-11-29)
 
 - Matched the supplied dark Week planner and Settings screenshots with the original HTML's obsidian palette, Manrope typography, wider sidebar, pink active states, glass cards, appearance switch, and responsive week cards.
