@@ -15,6 +15,7 @@
 - Replaced the phone's scrolling menu with the original app's bottom tabs and All areas dialog. Updated navigation icons to consistent outlined SVGs.
 - Added four reproducible desktop/phone screenshots under `docs/progress/screenshots/2026-11-30/`, generated with synthetic entries in a fresh browser context.
 - The unified Plan store now blocks edits when saved data is malformed or changes in another tab, preventing silent replacement. The focused dashboard/Plan/Settings browser suite passes 5/5 after correcting a date-dependent test. Lint, typecheck and build pass. The older full E2E suite still needs navigation-aware test updates (BUG-010).
+- Pushed the checkpoint with its four synthetic screenshots to `origin/codex/dark-plan-reference` at `4699234` and verified the remote hash. The local production preview is available on port 3000 for review during this session.
 
 ### Changed
 
