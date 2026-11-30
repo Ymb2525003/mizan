@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+### Dark visual correction checkpoint (2026-11-29)
+
+- Matched the supplied dark Week planner and Settings screenshots with the original HTML's obsidian palette, Manrope typography, wider sidebar, pink active states, glass cards, appearance switch, and responsive week cards.
+- Added a preview-only Settings screen with editable profile fields and currency selection. Theme and Settings use new `mizan.preview.theme.v1` and `mizan.preview.settings.v1` keys; no legacy or existing Plan data is migrated or merged.
+- Week task rows now open the task editor, event rows open the calendar editor, and the Tasks badge reflects the unified Plan store rather than sample data.
+- Browser inspection covered desktop and phone layouts, theme switching, and a Week-to-task edit path. Lint, typecheck, and production build pass. The full browser suite was attempted but older isolated-editor tests assume editors appear before menu navigation; the dedicated runner also encountered the known local-port issue.
+
+### ZIP parity follow-up (2026-11-30)
+
+- Confirmed Week behavior against the ZIP's `planner.js`: both Add controls open the task form, day arrows collapse/expand items, and the sidebar badge counts unfinished tasks due today or earlier.
+- Replaced the phone's scrolling menu with the original app's bottom tabs and All areas dialog. Updated navigation icons to consistent outlined SVGs.
+- Added four reproducible desktop/phone screenshots under `docs/progress/screenshots/2026-11-30/`, generated with synthetic entries in a fresh browser context.
+- The unified Plan store now blocks edits when saved data is malformed or changes in another tab, preventing silent replacement. The focused dashboard/Plan/Settings browser suite passes 5/5 after correcting a date-dependent test. Lint, typecheck and build pass. The older full E2E suite still needs navigation-aware test updates (BUG-010).
+
 ### Changed
 
 - Rebuilt the active Next.js Plan slice around a single, deliberately separate `mizan.preview.plan.v1` workspace. Today, Week planner, Calendar, Tasks and Habits now share created tasks and events; habits retain separate positive and avoidance check-ins. The workspace never reads, merges, or overwrites `lifepulse.*` or the older isolated preview keys.

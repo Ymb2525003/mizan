@@ -15,4 +15,4 @@ Target stack: Next.js with React and TypeScript on Node.js, with MongoDB for ser
 
 Completion percentage is based only on milestones marked **Complete**: 3 of 8 (37.5%).
 
-Milestone 004 checkpoint: finance/expenses is complete locally, but visual/product parity is the active correction. Debt and settings are deferred until the legacy entry and focused planning desk are restored and reviewed.
+Milestone 004 checkpoint: finance/expenses is complete locally, but visual/product parity is the active correction. The supplied dark Week and Settings screens have an initial visual match, ZIP behavior corrections, four committed desktop/phone screenshots, and a passing focused E2E suite. Settings remains preview-only and the older full browser suite needs navigation-aware updates. Debt and full settings migration remain deferred until the legacy planning desk is restored and reviewed.
