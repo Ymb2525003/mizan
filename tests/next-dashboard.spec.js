@@ -100,3 +100,28 @@ test('long Week task text stays inside its card at desktop and phone widths', as
     if (process.env.CAPTURE_WEEK_FIX && viewport.width === 1351) await page.screenshot({ path: 'docs/progress/screenshots/2026-11-30-week-fix.png' });
   }
 });
+
+test('long Today task text stays inside its row while preserving edit and delete controls', async ({ page }) => {
+  const description = 'unbroken'.repeat(60);
+  await page.addInitScript(value => {
+    const date = new Date();
+    const today = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+    localStorage.setItem('mizan.preview.plan.v1', JSON.stringify({ v: 1, tasks: [{ id: 'today-overflow', title: 'A long task title that should wrap inside the Today list', date: today, time: '22:46', tag: 'Work', description: value, done: false }], events: [], habits: [], avoidance: [] }));
+  }, description);
+  for (const viewport of [{ width: 1498, height: 700 }, { width: 390, height: 844 }]) {
+    await page.setViewportSize(viewport);
+    await page.goto('/dashboard');
+    const row = page.locator('.plan-list .plan-row').first();
+    const contained = await row.evaluate(element => {
+      const text = element.querySelector('.plan-row-main small');
+      const del = element.querySelector('.plan-icon-button');
+      if (!text || !del) return false;
+      return text.scrollWidth <= text.clientWidth + 1 && text.getBoundingClientRect().right < del.getBoundingClientRect().left && del.getBoundingClientRect().right <= element.getBoundingClientRect().right + 1;
+    });
+    expect(contained).toBe(true);
+    await expect(row.getByRole('button', { name: /Delete/ })).toBeVisible();
+    if (process.env.CAPTURE_TODAY_FIX && viewport.width === 1498) await page.screenshot({ path: 'docs/progress/screenshots/2026-11-30-today-fix.png' });
+    await row.locator('.plan-row-main').click();
+    await expect(page.getByLabel('Task description')).toHaveValue(description);
+  }
+});

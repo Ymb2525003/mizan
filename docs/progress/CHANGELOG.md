@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Today task overflow correction (2026-11-30)
+
+- Kept long task titles and descriptions inside Today and Calendar detail rows while retaining the complete text in the editor.
+- Added a desktop screenshot and desktop/phone browser regression coverage; build, lint, typecheck and all seven focused dashboard tests reported passing.
+
 ### Week card sizing refinement (2026-11-30)
 
 - Changed the Week card grid according to available content width, reduced oversized Week typography and controls, and kept long descriptions inside their card.
