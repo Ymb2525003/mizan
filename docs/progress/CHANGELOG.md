@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Week card sizing refinement (2026-11-30)
+
+- Changed the Week card grid according to available content width, reduced oversized Week typography and controls, and kept long descriptions inside their card.
+- Added a 1351 × 651 synthetic screenshot and tested four desktop/phone widths. Build, lint, typecheck and all six focused browser tests passed.
+
 ### Week card overflow correction (2026-11-30)
 
 - Contained long task titles and descriptions inside their Week card without hiding the edit or delete controls. Adjusted day headings and Add buttons at intermediate desktop widths so they do not overlap.

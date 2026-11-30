@@ -80,7 +80,7 @@ test('long Week task text stays inside its card at desktop and phone widths', as
     const monday = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
     localStorage.setItem('mizan.preview.plan.v1', JSON.stringify({ v: 1, tasks: [{ id: 'overflow-case', title: 'A very long task title that should stay inside the Monday card without overlapping Tuesday', date: monday, time: '22:46', tag: 'Work', description: 'unbroken'.repeat(45), done: false }], events: [], habits: [], avoidance: [] }));
   });
-  for (const viewport of [{ width: 1587, height: 703 }, { width: 390, height: 844 }]) {
+  for (const viewport of [{ width: 1918, height: 871 }, { width: 1587, height: 703 }, { width: 1351, height: 651 }, { width: 390, height: 844 }]) {
     await page.setViewportSize(viewport);
     await page.goto('/dashboard');
     if (viewport.width < 760) {
@@ -94,6 +94,9 @@ test('long Week task text stays inside its card at desktop and phone widths', as
       return selectors.every(selector => { const element = card.querySelector(selector); return element && element.getBoundingClientRect().right <= right - 4; });
     });
     expect(fits).toBe(true);
+    const gridColumns = await page.locator('.week-grid').evaluate(grid => getComputedStyle(grid).gridTemplateColumns.split(' ').length);
+    expect(gridColumns).toBe(viewport.width >= 1800 ? 4 : viewport.width > 760 ? 2 : 1);
     await expect(monday.getByRole('button', { name: /Hide tasks for/ })).toBeVisible();
+    if (process.env.CAPTURE_WEEK_FIX && viewport.width === 1351) await page.screenshot({ path: 'docs/progress/screenshots/2026-11-30-week-fix.png' });
   }
 });

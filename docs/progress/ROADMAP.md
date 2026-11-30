@@ -16,3 +16,5 @@ Target stack: Next.js with React and TypeScript on Node.js, with MongoDB for ser
 Completion percentage is based only on milestones marked **Complete**: 3 of 8 (37.5%).
 
 Milestone 004 checkpoint: finance/expenses is complete locally, but visual/product parity is the active correction. The supplied dark Week and Settings screens have an initial visual match, ZIP behavior corrections, desktop/phone screenshots, and a passing focused E2E suite. A later long-text Week overflow was corrected and covered at desktop and phone widths (BUG-012). Settings remains preview-only and the older full browser suite needs navigation-aware updates. Debt and full settings migration remain deferred until the legacy planning desk is restored and reviewed.
+
+Week refinement checkpoint (2026-11-30): card columns now respond to the Plan content width, with smaller Week typography and a new 1351 × 651 long-text screenshot. Milestone 004 remains in progress.
