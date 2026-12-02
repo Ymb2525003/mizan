@@ -1,0 +1,217 @@
+'use client';
+
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { FinanceStat } from './finance-editor';
+import PlannerDialog from './planner-dialog';
+import { DEBT_KEY, debtBalance, readDebts, repaymentProgress, validDebt, type Debt, type DebtPayment } from '../_lib/debt';
+import { cents, isCalendarDate, isMoney } from '../_lib/finance';
+import { localDate } from '../_lib/spirituality';
+import './debt.css';
+
+type DebtDialog =
+  | { kind: 'edit-debt' | 'delete-debt'; debt: Debt }
+  | { kind: 'payment'; debt: Debt; payment?: DebtPayment }
+  | { kind: 'delete-payment'; debt: Debt; payment: DebtPayment };
+
+const dateFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+const shortDate = (date: string) => dateFormat.format(new Date(date + 'T00:00:00Z'));
+const field = (fields: FormData, name: string) => String(fields.get(name) ?? '').trim();
+
+function BalanceFields({ currency, debt }: { currency: string; debt?: Debt }) {
+  return <>
+    <label>Person<input name="person" required maxLength={200} placeholder="e.g. Ahmad" defaultValue={debt?.person} data-initial-focus /></label>
+    <label>Borrowed ({currency})<input name="borrowed" type="number" min="0" max="1000000" step="0.01" inputMode="decimal" placeholder="0.00" defaultValue={debt?.borrowed} /></label>
+    <label>Money I gave ({currency})<input name="given" type="number" min="0" max="1000000" step="0.01" inputMode="decimal" placeholder="0.00" defaultValue={debt?.given} /></label>
+    <label>Note (optional)<input name="note" maxLength={1000} placeholder="What it was for" defaultValue={debt?.note} /></label>
+  </>;
+}
+
+export default function DebtEditor({ currency }: { currency: string }) {
+  const currencyLabel = currency === 'MYR' ? 'RM' : currency;
+  const formatter = new Intl.NumberFormat('en-MY', { style: 'currency', currency });
+  const money = (amount: number) => (amount < 0 ? '-' : '') + formatter.format(Math.abs(amount) / 100);
+  const [data, setData] = useState<Debt[]>();
+  const snapshot = useRef<string | null>(null);
+  const [dialog, setDialog] = useState<DebtDialog | null>(null);
+  const [error, setError] = useState('');
+  const [message, setMessage] = useState('');
+
+  useEffect(() => {
+    const initial = window.setTimeout(() => {
+      try {
+        const raw = localStorage.getItem(DEBT_KEY);
+        const loaded = readDebts(raw);
+        snapshot.current = raw;
+        setData(loaded);
+      } catch {
+        setError('Debt data could not be read. Reload to try again.');
+      }
+    }, 0);
+    return () => window.clearTimeout(initial);
+  }, []);
+
+  function open(next: DebtDialog) { setDialog(next); setError(''); setMessage(''); }
+  function close() { setDialog(null); setError(''); }
+
+  function save(next: Debt[], success: string) {
+    try {
+      if (localStorage.getItem(DEBT_KEY) !== snapshot.current) {
+        setError('Debt changed in another tab. Reload before saving.');
+        return false;
+      }
+      const raw = JSON.stringify(next);
+      localStorage.setItem(DEBT_KEY, raw);
+      snapshot.current = raw;
+      setData(next);
+      close();
+      setMessage(success);
+      return true;
+    } catch {
+      setError('Debt changes could not be saved. Check browser storage.');
+      return false;
+    }
+  }
+
+  const feedback = error && <p className="finance-feedback" role="alert">{error}</p>;
+  const header = <header className="plan-header"><div><p>Financial · Debt</p><h1 id="debt-heading">Money I owe</h1></div></header>;
+  if (!data) return <section className="plan-page finance-page" id="debt" aria-labelledby="debt-heading">{header}{feedback}</section>;
+  const debts = data;
+  const cards = debts.map(debt => ({ debt, balance: debtBalance(debt) })).sort((a, b) => Math.abs(b.balance) - Math.abs(a.balance));
+  const payable = cards.reduce((sum, item) => sum + Math.max(0, item.balance), 0);
+  const receivable = cards.reduce((sum, item) => sum + Math.max(0, -item.balance), 0);
+  const borrowed = debts.reduce((sum, item) => sum + cents(item.borrowed), 0);
+  const given = debts.reduce((sum, item) => sum + cents(item.given), 0);
+
+  function update(debt: Debt, success: string) {
+    return save(debts.map(item => item.id === debt.id ? debt : item), success);
+  }
+
+  function saveBalance(event: FormEvent<HTMLFormElement>, debt?: Debt) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const fields = new FormData(form);
+    const date = debt ? field(fields, 'date') : localDate();
+    const item = {
+      id: debt?.id ?? crypto.randomUUID(), person: field(fields, 'person'),
+      borrowed: Number(field(fields, 'borrowed')), given: Number(field(fields, 'given')),
+      date, createdAt: debt?.createdAt ?? debt?.date ?? date,
+      note: field(fields, 'note'), payments: debt?.payments ?? [],
+    };
+    if (!validDebt(item)) { setError('Enter a person, a valid date and a borrowed or given amount above zero.'); return; }
+    if (debt) update(item, 'Balance updated.');
+    else if (save([...debts, item], 'Balance added.')) form.reset();
+  }
+
+  const paymentDialog = dialog?.kind === 'payment' ? dialog : null;
+  const beforePayment = paymentDialog ? debtBalance(paymentDialog.debt, paymentDialog.payment?.id) : 0;
+  const expectedDirection = beforePayment < 0 ? 'received' : 'paid';
+  const direction = paymentDialog?.payment?.direction ?? expectedDirection;
+  function savePayment(event: FormEvent<HTMLFormElement>, debt: Debt, payment?: DebtPayment) {
+    event.preventDefault();
+    const fields = new FormData(event.currentTarget);
+    const amount = Number(field(fields, 'amount'));
+    const date = field(fields, 'date');
+    const note = field(fields, 'note');
+    if (!isMoney(amount, .01) || !isCalendarDate(date) || note.length > 1000) {
+      setError('Enter a valid date and payment amount above zero.');
+      return;
+    }
+    const original = payment ? cents(payment.amount) : 0;
+    const limit = direction === expectedDirection ? Math.abs(beforePayment) : 0;
+    if (cents(amount) > Math.max(original, limit)) {
+      setError('The payment exceeds the outstanding balance of ' + money(Math.abs(beforePayment)) + '.');
+      return;
+    }
+    const next: DebtPayment = { id: payment?.id ?? crypto.randomUUID(), amount, date, note, direction };
+    const payments = payment ? debt.payments.map(item => item.id === payment.id ? next : item) : [...debt.payments, next];
+    update({ ...debt, payments }, payment ? 'Payment updated.' : 'Payment recorded.');
+  }
+
+  const cancel = <button type="button" className="plan-button" onClick={close}>Cancel</button>;
+  return <section className="plan-page finance-page debt-page" id="debt" aria-labelledby="debt-heading">
+    {header}
+    <section className="finance-grid finance-stats" aria-label="Debt totals">
+      <div className="life-card finance-stat"><FinanceStat label="You owe" value={money(payable)} detail="still to pay back" icon="◉" tone={payable ? 'bad' : 'good'} /></div>
+      <div className="life-card finance-stat"><FinanceStat label="They owe you" value={money(receivable)} detail="money you will receive" icon="↙" tone="good" /></div>
+      <div className="life-card finance-stat"><FinanceStat label="Total borrowed" value={money(borrowed)} detail="across all people" icon="·" /></div>
+      <div className="life-card finance-stat"><FinanceStat label="Money I gave" value={money(given)} detail="across all people" icon="·" tone="good" /></div>
+    </section>
+
+    <form className="life-card finance-form debt-entry" aria-label="Add balance" onSubmit={saveBalance}>
+      <BalanceFields currency={currencyLabel} />
+      <button type="submit" className="plan-button primary">+ Add balance</button>
+    </form>
+    {!dialog && feedback}
+    <p role="status" className="sr-only">{message}</p>
+
+    <section className="finance-grid debt-grid" aria-label="Balances">
+      {cards.map(({ debt, balance }) => {
+        const status = balance > 0 ? 'You owe' : balance < 0 ? 'They owe you' : 'Settled';
+        const tone = balance > 0 ? 'bad' : 'good';
+        const payments = debt.payments.slice().reverse().sort((a, b) => b.date.localeCompare(a.date));
+        return <article className="life-card debt-card" aria-label={debt.person + ' · ' + status} key={debt.id}>
+          <header className="debt-person">
+            <div className="debt-avatar" aria-hidden="true" data-tone={tone}>{Array.from(debt.person.trim())[0].toUpperCase()}</div>
+            <div><h2>{debt.person}</h2><p><time dateTime={debt.date}>{shortDate(debt.date)}</time>{debt.note && ' · ' + debt.note}</p></div>
+            <span className="life-badge debt-badge" data-tone={tone}>{status}</span>
+          </header>
+          <div className="debt-balance">
+            <strong data-tone={tone}>{money(balance)}</strong>
+            <p>borrowed {money(cents(debt.borrowed))} · gave {money(cents(debt.given))}</p>
+          </div>
+          <progress className="finance-progress" value={repaymentProgress(debt, balance)} max={100} aria-label={'Repayment progress for ' + debt.person} />
+          <div className="finance-row-actions">
+            {balance !== 0 && <button type="button" className="plan-button primary" onClick={() => open({ kind: 'payment', debt })}>{balance > 0 ? 'Pay back' : 'Receive payment'}</button>}
+            <button type="button" className="plan-button" onClick={() => open({ kind: 'edit-debt', debt })}>Edit</button>
+            <button type="button" className="plan-button finance-delete" onClick={() => open({ kind: 'delete-debt', debt })}>Delete</button>
+          </div>
+          {!!payments.length && <section className="debt-history" aria-label={'Payments for ' + debt.person}>
+            <h3>Payments</h3>
+            <ul>{payments.map(payment => <li key={payment.id}>
+              <time dateTime={payment.date}>{shortDate(payment.date)}</time>
+              <div><strong>{money(cents(payment.amount))}</strong><p>{payment.direction === 'paid' ? 'Paid' : 'Received'}{payment.note && ' · ' + payment.note}</p></div>
+              <div className="finance-row-actions">
+                <button type="button" className="plan-button compact" aria-label={'Edit payment of ' + money(cents(payment.amount))} onClick={() => open({ kind: 'payment', debt, payment })}>Edit</button>
+                <button type="button" className="plan-button compact finance-delete" aria-label={'Delete payment of ' + money(cents(payment.amount))} onClick={() => open({ kind: 'delete-payment', debt, payment })}>×</button>
+              </div>
+            </li>)}</ul>
+          </section>}
+        </article>;
+      })}
+      {!cards.length && <p className="life-card finance-empty">No balances yet. Add a person and amount above.</p>}
+    </section>
+    {!!cards.length && <div className="life-card debt-net"><strong>Net debt balance</strong><strong data-tone={payable > receivable ? 'bad' : 'good'}>{money(payable - receivable)}</strong></div>}
+
+    {dialog?.kind === 'edit-debt' && <PlannerDialog title={'Edit debt · ' + dialog.debt.person} close={close}>
+      <form onSubmit={event => saveBalance(event, dialog.debt)}>
+        <div className="finance-dialog-body">
+          <BalanceFields currency={currencyLabel} debt={dialog.debt} />
+          <label>Date<input name="date" type="date" required defaultValue={dialog.debt.date} /></label>{feedback}
+        </div>
+        <footer>{cancel}<button type="submit" className="plan-button primary">Save balance</button></footer>
+      </form>
+    </PlannerDialog>}
+    {paymentDialog && <PlannerDialog title={(paymentDialog.payment ? 'Edit payment' : direction === 'paid' ? 'Pay back' : 'Receive payment') + ' · ' + paymentDialog.debt.person} close={close}>
+      <form onSubmit={event => savePayment(event, paymentDialog.debt, paymentDialog.payment)}>
+        <div className="finance-dialog-body">
+          <p>{beforePayment < 0 ? 'They owe you' : 'You owe'} {money(Math.abs(beforePayment))} before this payment.</p>
+          {paymentDialog.payment && <p>{direction === 'paid' ? 'Payment made' : 'Payment received'}</p>}
+          <label>Amount ({currencyLabel})<input name="amount" type="number" min="0.01" max="1000000" step="0.01" inputMode="decimal" required defaultValue={paymentDialog.payment?.amount ?? Math.min(1_000_000, Math.abs(beforePayment) / 100)} data-initial-focus /></label>
+          <label>Date<input name="date" type="date" required defaultValue={paymentDialog.payment?.date ?? localDate()} /></label>
+          <label>Note (optional)<input name="note" maxLength={1000} defaultValue={paymentDialog.payment?.note} /></label>{feedback}
+        </div>
+        <footer>{cancel}<button type="submit" className="plan-button primary">{paymentDialog.payment ? 'Save payment' : 'Record payment'}</button></footer>
+      </form>
+    </PlannerDialog>}
+    {dialog?.kind === 'delete-debt' && <PlannerDialog title={'Delete balance for ' + dialog.debt.person + '?'} close={close}>
+      <div className="finance-dialog-body"><p>{dialog.debt.payments.length ? 'This removes the balance and all payments recorded for it.' : 'This removes the balance from Debt.'}</p>{feedback}</div>
+      <footer>{cancel}<button type="button" className="plan-button finance-delete" onClick={() => save(debts.filter(item => item.id !== dialog.debt.id), 'Balance deleted.')}>Confirm delete</button></footer>
+    </PlannerDialog>}
+    {dialog?.kind === 'delete-payment' && <PlannerDialog title="Delete payment?" close={close}>
+      <div className="finance-dialog-body"><p>The outstanding balance for {dialog.debt.person} will be recalculated.</p>{feedback}</div>
+      <footer>{cancel}<button type="button" className="plan-button finance-delete" onClick={() => update({
+        ...dialog.debt, payments: dialog.debt.payments.filter(item => item.id !== dialog.payment.id),
+      }, 'Payment deleted.')}>Confirm delete</button></footer>
+    </PlannerDialog>}
+  </section>;
+}

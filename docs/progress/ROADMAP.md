@@ -40,3 +40,5 @@ Screen Time checkpoint (004): restore the usage ring, daily limit and bedtime, p
 Life Areas verification (004): review all four dashboards in both supported themes at 1440, 1024, 768 and 390 pixels. Run scoped axe scans at the desktop and phone widths and verify the full browser suite. Keep BUG-010 tracked separately from the Life Areas dashboard delivery.
 
 Financial restoration (004) proceeds in three checkpoints. Restore Expenses, including monthly income and totals, category management, and the ledger. Verify date arithmetic, data preservation, linked Sadaqah, accessibility, and both themes at 390, 768, 1024 and 1440 pixels. Migrate Debt with the original dashboard and a two-way payment history, then verify independent payables and receivables and persisted settled balances. Finally, validate an explicit legacy JSON import that preserves IDs, separates currencies, and can be rerun safely.
+
+The Expenses dashboard checkpoint was pushed and verified at `7271b2e`. The Debt checkpoint restores financial summaries and two-way payment history using browser storage pending the production authentication and persistence milestones.

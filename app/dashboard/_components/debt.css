@@ -1,0 +1,33 @@
+.debt-entry { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1.1fr) minmax(0, 1.1fr) minmax(0, 1.7fr) auto; margin-top: var(--plan-gap); }
+.debt-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: var(--plan-gap); }
+.debt-card { display: grid; align-content: start; gap: .85rem; }
+.debt-person, .debt-balance, .debt-net { display: flex; align-items: center; gap: .65rem; flex-wrap: wrap; justify-content: space-between; }
+.debt-person > div:nth-child(2) { flex: 1; min-width: 5rem; }
+.debt-avatar { background: var(--dashink); border-radius: 50%; display: grid; font-weight: 800; height: 2.7rem; place-items: center; width: 2.7rem; }
+.finance-page .debt-avatar[data-tone='good'] { background: var(--good); color: var(--surface); }
+.finance-page .debt-avatar[data-tone='bad'] { color: var(--primary-ink); }
+.debt-badge[data-tone='good'] { background: var(--good-fill); }
+.debt-badge[data-tone='bad'] { background: color-mix(in srgb, var(--danger) 12%, var(--surface)); }
+.debt-balance { align-items: baseline; }
+.debt-balance strong { font-size: clamp(25px, 2.2vw, 42px); font-variant-numeric: tabular-nums; letter-spacing: -.045em; }
+.debt-card .finance-row-actions { flex-wrap: wrap; }
+.debt-card:has(.debt-badge[data-tone='bad']) .finance-progress { --category-color: var(--danger); }
+.debt-history { border-top: 1px solid var(--line); padding-top: .65rem; }
+.debt-history h3 { color: var(--dashmuted); font-size: var(--plan-small); letter-spacing: .075em; margin: 0 0 .3rem; text-transform: uppercase; }
+.debt-history ul { list-style: none; margin: 0; padding: 0; }
+.debt-history li { align-items: start; display: grid; gap: .6rem; grid-template-columns: minmax(3rem, auto) minmax(0, 1fr) auto; padding-block: .45rem; }
+.debt-history time { color: var(--dashmuted); font-size: var(--plan-small); }
+.debt-history p { margin: 0; }
+.debt-net { margin-top: var(--plan-gap); }
+
+@container (max-width: 900px) {
+  .debt-entry { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container (max-width: 620px) {
+  .debt-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@container (max-width: 420px) {
+  .debt-entry { grid-template-columns: minmax(0, 1fr); }
+  .debt-history li { grid-template-columns: minmax(3rem, auto) minmax(0, 1fr); }
+  .debt-history li .finance-row-actions { grid-column: 2; }
+}

@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Debt dashboard and payments
+
+- Restored the four debt summary cards, compact balance entry, person cards and net balance. Payables and receivables are calculated separately in cents.
+- Added paid and received payments, editable payment history, overpayment validation and confirmed deletion. Settled balances retain their histories.
+
 ### Expenses dashboard
 
 - Restored the monthly entry form, four summary cards, per-month income, category cards and colours, and the searchable expense ledger.

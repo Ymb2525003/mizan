@@ -7,6 +7,7 @@ import FitnessEditor from './fitness-editor';
 import SpiritualityEditor from './spirituality-editor';
 import ScreenTimeEditor from './screen-time-editor';
 import FinanceEditor from './finance-editor';
+import DebtEditor from './debt-editor';
 import PlanWorkspace, { type PlanView } from './plan-workspace';
 
 type View = PlanView | 'fitness' | 'spirituality' | 'screen-time' | 'finance' | 'debt' | 'review' | 'settings';
@@ -63,7 +64,7 @@ export default function DashboardShell() {
   const editors: Partial<Record<View, ReactNode>> = {
     fitness: <FitnessEditor />, spirituality: <SpiritualityEditor location={settings.location} currency={settings.currency} />,
     'screen-time': <ScreenTimeEditor />, finance: <FinanceEditor currency={settings.currency} openSpirituality={() => openView('spirituality')} />,
-    review: <WeeklyReviewEditor />,
+    debt: <DebtEditor currency={settings.currency} />, review: <WeeklyReviewEditor />,
   };
   const isPlan = ['today', 'week', 'calendar', 'tasks', 'habits', 'projects'].includes(view);
   useEffect(() => {
@@ -97,7 +98,7 @@ export default function DashboardShell() {
         <div className="settings-columns"><section className="settings-card"><h2>Profile</h2><label>Full name<input value={settings.name} onChange={event => updateSettings('name', event.target.value)} /></label><label>Greeting name<input value={settings.greeting} onChange={event => updateSettings('greeting', event.target.value)} /></label><label>Location<input value={settings.location} onChange={event => updateSettings('location', event.target.value)} /></label></section>
         <section className="settings-card"><h2>Preferences</h2><label>Currency<select value={settings.currency} onChange={event => updateSettings('currency', event.target.value)}>{['AED', 'EUR', 'GBP', 'MYR', 'USD'].map(code => <option key={code} value={code}>{code} · {new Intl.DisplayNames(['en'], { type: 'currency' }).of(code)}</option>)}</select></label><p>Existing amounts keep their numeric values when you switch currency.</p><div className="settings-field"><span>Time zone</span><strong>{timeZone}</strong><p>Follows your device automatically. Daily tracking resets at local midnight.</p></div><div className="settings-field"><span>Keyboard</span><p><kbd>Esc</kbd> closes dialogs. Use Ctrl+K or ⌘K to open Plan search.</p></div></section></div>
         <p className="settings-footnote">These settings are stored only in this preview. Legacy planner settings and financial records are unchanged.</p>
-      </section> : view === 'debt' ? <section className="settings-page"><header className="plan-header"><div><p>Financial</p><h1>Debt</h1></div></header><p>Debt is available in the original planner; this preview section has not been migrated.</p></section> : Object.entries(editors).map(([name, editor]) => visited.has(name as View) && <section hidden={view !== name} key={name}>{editor}</section>)}
+      </section> : Object.entries(editors).map(([name, editor]) => visited.has(name as View) && <section hidden={view !== name} key={name}>{editor}</section>)}
     </div>
     <nav className="mobile-tabbar" aria-label="Mobile planner navigation">{([
       ['today', 'Today'], ['tasks', 'Tasks'], ['fitness', 'Fitness'],

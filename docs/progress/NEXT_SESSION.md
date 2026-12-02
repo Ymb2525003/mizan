@@ -1,6 +1,6 @@
 # Next session
 
-Continue Financial restoration under milestone 004 after the Expenses checkpoint. Use the original `index.html` debt cards and payment history. Preserve legacy `amount`, `lent`, and `pays`, where legacy payments were made by the user. Add an explicit import from the original Settings JSON export after the repayment flow is verified.
+Continue Financial restoration under milestone 004 after the Debt checkpoint. Add an explicit import from the original Settings JSON export. Preserve legacy `amount`, `lent`, and `pays`, where legacy payments were made by the user, and validate the imported totals and identifiers.
 
 The Mizan CI workflow runs lint, production build, type checking, and Playwright. Check the `playwright-failures` artifact for screenshots and traces while addressing BUG-010. Run the sign-in accessibility check locally with `npm test -- tests/next-accessibility.spec.js` after `npm run build`.
 

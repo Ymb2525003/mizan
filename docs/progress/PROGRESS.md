@@ -1,5 +1,11 @@
 # Progress
 
+## Debt restoration (004)
+
+Debt now persists balances and their nested payment histories in `mizan.preview.debt.v1`. Balances add signed cents, and outstanding payables and receivables roll up independently. Creating, editing or deleting payments recalculates the dashboard. The progress indicator starts at zero on an unpaid receivable. Debt stays independent from the ordinary expense ledger.
+
+Lint, type checking and the production build passed. All five focused Debt tests passed. They cover partial and complete repayment, received payments, the independent summary totals, overpayment rejection, settled history, edits, confirmed deletion, stale and malformed data preservation, both themes at four widths, and desktop and phone axe scans.
+
 ## Expenses restoration (004)
 
 Expenses now uses the original dashboard hierarchy and date rules. Monthly income is optional and stored by month in `mizan.preview.finance.v1`. Existing category and expense records use the same identifiers and remain readable. The restored defaults are only supplied when no preview finance store exists. Monthly and category totals add integer cents. Spirituality retains ownership of opted-in Sadaqah and the ledger projects each record once under Charity. Existing manual copies remain ordinary ledger entries with their original tag and IDs.
