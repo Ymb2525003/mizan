@@ -1,5 +1,9 @@
 # Progress
 
+**Development tooling (2026-12-02).** Added GitHub Actions for the existing lint, build, type, and browser checks. Playwright retains screenshots and traces on failure. The sign-in smoke test runs axe across WCAG 2.0 and 2.1 A/AA rules. The full browser suite remains tracked under BUG-010. The host skills `react-best-practices`, `web-design-guidelines`, and `next-dev-loop` were installed for subsequent Codex turns.
+
+Lint, production build, and type checking passed locally. The entry page passed 24 automated axe rules with zero violations. The local MongoDB MCP read returned the synthetic fixture with write tools disabled. The full Playwright run still has failures against the earlier editor interfaces. No separate unit test runner is configured.
+
 **Avoidance Habits reference follow-up (2026-12-02).** The desktop matrix now aligns all seven weekday centers with the supplied screenshot and uses the same 714-pixel panel height in the six-row comparison. The row delete icon, streak indicator, and inline add form follow the reference. The phone matrix scrolls within its card. The comparison uses synthetic data. The earlier isolated-editor failures remain tracked in BUG-010.
 
 The production build, lint, type checking, and all 20 focused browser checks passed.

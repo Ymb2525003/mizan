@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Development tooling (2026-12-02)
+
+- Added GitHub Actions verification and Playwright failure artifacts.
+- Added an automated accessibility check for sign-in and increased contrast on muted sign-in text and the preview link.
+
 ### Avoidance Habits reference refinement (2026-12-02)
 
 - Aligned the weekday and streak columns, tightened the rows, and matched the delete icon and inline add form to the dark reference.

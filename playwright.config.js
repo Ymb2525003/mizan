@@ -15,6 +15,8 @@ module.exports = defineConfig({
     baseURL,
     browserName: 'chromium',
     headless: true,
+    screenshot: 'only-on-failure',
+    trace: 'retain-on-failure',
     launchOptions: {
       executablePath: process.env.PLAYWRIGHT_CHROME_PATH
     }

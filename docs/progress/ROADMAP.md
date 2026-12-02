@@ -1,5 +1,7 @@
 # Mizan roadmap
 
+Milestone 004 verification now has a pull request CI workflow for lint, production build, type checking, and Playwright, including the sign-in accessibility smoke test. The full browser suite still needs the repairs tracked under BUG-010 before this milestone can close.
+
 Target stack: Next.js with React and TypeScript on Node.js, with MongoDB for server-side persistence. The existing browser app and its local data remain available until features and a safe data migration are verified. Next.js route handlers are the initial Node.js backend; a separate server is not assumed.
 
 | # | Milestone | Objectives and deliverables | Requirements and implementation tasks | Acceptance criteria and tests | Status |
