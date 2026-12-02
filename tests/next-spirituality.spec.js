@@ -167,7 +167,7 @@ test('sadaqah opts into Expenses once and stays linked through edits and deletio
   await expenses.click();
   await expect(ledger.getByRole('row', { name: /Food pantry/ })).toHaveCount(1);
   await expect(ledger.getByText('Volunteer shift')).toHaveCount(0);
-  await expect(page.getByText(/spent across 1 expense/)).toContainText('78.00');
+  await expect(page.getByRole('region', { name: 'Monthly statistics' })).toContainText('78.00');
   await ledger.getByRole('button', { name: 'Manage in Spirituality' }).click();
   await weekly.getByRole('button', { name: 'Edit Food pantry' }).click();
   await weekly.getByLabel('Amount (optional)').fill('80.50');

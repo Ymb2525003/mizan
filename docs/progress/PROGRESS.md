@@ -1,5 +1,11 @@
 # Progress
 
+## Expenses restoration (004)
+
+Expenses now uses the original dashboard hierarchy and date rules. Monthly income is optional and stored by month in `mizan.preview.finance.v1`. Existing category and expense records use the same identifiers and remain readable. The restored defaults are only supplied when no preview finance store exists. Monthly and category totals add integer cents. Spirituality retains ownership of opted-in Sadaqah and the ledger projects each record once under Charity. Existing manual copies remain ordinary ledger entries with their original tag and IDs.
+
+Lint, type checking and the production build passed. All 16 focused Playwright cases passed, covering Expenses, the linked Sadaqah flow and Life Areas regressions. Expenses checks covered light and dark at 390, 768, 1024 and 1440 pixels and ran scoped axe scans at 390 and 1440 pixels. The project has no separate unit test script.
+
 **Weekly Habits redesign (2026-12-02).** Both matrices expose native date checkboxes with green positive and pink avoidance accents. The separate creation forms offer the six requested categories. Edit can rename, recategorize, or move a habit between matrices while retaining every dated check-in. The dark desktop and light phone examples passed scoped automated accessibility scans.
 
 Production build, lint, type checking, and all 21 focused browser checks passed, including type changes and check-in persistence after reload. The full suite still hits the known older isolated-editor failures in BUG-010. The live redesign was verified at `http://localhost:3000/dashboard`.

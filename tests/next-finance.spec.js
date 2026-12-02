@@ -1,67 +1,145 @@
 const { test, expect } = require('@playwright/test');
+const AxeBuilder = require('@axe-core/playwright').default;
 
 async function openExpenses(page) {
-  await page.getByRole('button', { name: /^(Expenses|Money)$/i }).click();
-  await expect(page.getByRole('heading', { name: 'Expenses' })).toBeVisible();
+  await page.getByRole('button', { name: /^(Expenses|Money)$/ }).click();
+  await expect(page.locator('#finance-heading')).toBeVisible();
 }
 
-test('finance categories, ledger filters, month navigation and manual sadaqah copy persist without touching legacy data', async ({ page }) => {
+async function addCategory(page, name) {
+  await page.getByRole('button', { name: '+ Add category' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Category name').fill(name);
+  await dialog.getByRole('radio', { name: 'teal' }).check();
+  await dialog.getByRole('button', { name: 'Save category' }).click();
+  return dialog;
+}
+
+async function addExpense(page, title, category, amount) {
+  const form = page.getByRole('form', { name: 'Add expense' });
+  await form.getByLabel('Description').fill(title);
+  await form.getByLabel('Expense category').selectOption({ label: category });
+  await form.getByLabel('Amount (RM)').fill(amount);
+  await form.getByRole('button', { name: '+ Add expense' }).click();
+}
+
+test('restores monthly totals, income, calendar navigation and transaction edits', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2027-01-15T12:00:00'));
   await page.addInitScript(() => localStorage.setItem('lifepulse.os.v2', '{"v":2,"keep":"legacy"}'));
   await page.goto('/dashboard');
   await openExpenses(page);
-  await page.getByLabel('Category name').fill('Charity');
-  await page.getByRole('button', { name: 'Add category' }).click();
-  await page.getByLabel('Category name').fill('Food');
-  await page.getByRole('button', { name: 'Add category' }).click();
-  await page.getByLabel('Description', { exact: true }).fill('Masjid collection');
-  await page.getByLabel('Expense category').selectOption({ label: 'Charity' });
-  await page.getByLabel('Amount (MYR)').fill('0.29');
-  await page.getByLabel('Manual sadaqah copy').check();
-  await page.getByRole('button', { name: 'Add expense' }).click();
-  await expect(page.getByRole('table', { name: /Expense ledger/ })).toContainText('Sadaqah · Masjid collection');
-  await page.getByLabel('Filter by category').selectOption({ label: 'Charity' });
-  await expect(page.getByRole('table', { name: /Expense ledger/ })).toContainText('RM 0.29');
-  await page.getByLabel('Previous finance month').click();
-  await expect(page.getByText('No expenses match this month and filter.')).toBeVisible();
-  await page.getByLabel('Next finance month').click();
+  await expect(page.getByRole('heading', { name: 'January 2027', exact: true })).toBeVisible();
+  await expect(page.getByRole('form', { name: 'Add expense' }).getByLabel('Date')).toHaveValue('2027-01-15');
+  await page.getByRole('button', { name: /Left from income/ }).click();
+  await page.getByRole('dialog').getByLabel('Income (RM)').fill('100');
+  await page.getByRole('button', { name: 'Save income' }).click();
+  await addExpense(page, 'Lunch', 'Food', '45.29');
+  await expect(page.getByRole('button', { name: /Left from income/ })).toContainText('54.71');
+  await expect(page.getByText('over 15 days')).toBeVisible();
+  await expect(page.getByText('3.02')).toBeVisible();
+  const ledger = page.getByRole('table', { name: /Expense ledger/ });
+  await expect(ledger.getByRole('row', { name: /Lunch/ })).toHaveCount(1);
+
+  await page.getByRole('button', { name: 'Previous finance month' }).click();
+  await expect(page.getByRole('heading', { name: 'December 2026', exact: true })).toBeVisible();
+  await expect(page.getByRole('form', { name: 'Add expense' }).getByLabel('Date')).toHaveValue('2026-12-01');
+  await addExpense(page, 'Bus', 'Transport', '20');
+  await expect(page.getByText('over 31 days')).toBeVisible();
+  await page.getByRole('button', { name: 'This month' }).click();
+  await expect(page.getByText('+126%', { exact: true })).toBeVisible();
+  await page.getByLabel('Search expenses').fill('bus');
+  await expect(ledger.getByText('No expenses match this filter.')).toBeVisible();
+  await expect(page.getByText('1 expense logged')).toBeVisible();
+  await page.getByLabel('Search expenses').clear();
+
+  await ledger.getByRole('button', { name: 'Edit Lunch' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Date').fill('2026-12-04');
+  await dialog.getByLabel('Expense category').selectOption({ label: 'Transport' });
+  await dialog.getByRole('button', { name: 'Save expense' }).click();
+  await expect(ledger.getByRole('row', { name: /Lunch.*Transport/ })).toBeVisible();
+  await ledger.getByRole('button', { name: 'Delete Bus' }).click();
+  await dialog.getByRole('button', { name: 'Confirm delete' }).click();
+  await expect(ledger.getByText('Bus', { exact: true })).toHaveCount(0);
+
   await page.reload();
   await openExpenses(page);
-  await expect(page.getByRole('cell', { name: 'Sadaqah · Masjid collection Sadaqah', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Left from income/ })).toContainText('100.00');
+  await page.getByRole('button', { name: 'Previous finance month' }).click();
+  await expect(ledger.getByRole('row', { name: /Lunch.*Transport/ })).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem('lifepulse.os.v2'))).toBe('{"v":2,"keep":"legacy"}');
 });
 
 test('finance rejects malformed and stale storage without overwriting it', async ({ page }) => {
   const invalid = JSON.stringify({ categories: [{ id: 'x', name: 'Food', color: 'wrong' }], expenses: [] });
-  await page.addInitScript((value) => localStorage.setItem('mizan.preview.finance.v1', value), invalid);
+  await page.addInitScript(value => localStorage.setItem('mizan.preview.finance.v1', value), invalid);
   await page.goto('/dashboard');
   await openExpenses(page);
   await expect(page.getByRole('alert').filter({ hasText: 'Finance data could not be read' })).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem('mizan.preview.finance.v1'))).toBe(invalid);
 });
 
+test('preserves existing manual charity entries and custom categories', async ({ page }) => {
+  await page.addInitScript(() => {
+    const date = new Date().toLocaleDateString('en-CA');
+    localStorage.setItem('mizan.preview.finance.v1', JSON.stringify({
+      categories: [{ id: 'custom', name: 'Donations', color: 'teal' }],
+      expenses: [{ id: 'copy', date, title: 'Sadaqah · Collection', categoryId: 'custom', amount: 0.29, sadaqah: true }],
+    }));
+  });
+  await page.goto('/dashboard');
+  await openExpenses(page);
+  await expect(page.getByRole('table').getByRole('row', { name: /Sadaqah · Collection.*Donations.*0.29/ })).toHaveCount(1);
+  await expect(page.getByLabel('Expense category').locator('option')).toHaveCount(1);
+});
+
 test('finance does not overwrite a competing snapshot', async ({ page }) => {
   await page.goto('/dashboard');
   await openExpenses(page);
-  await page.getByLabel('Category name').fill('Stale category');
+  await page.getByRole('button', { name: '+ Add category' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Category name').fill('Stale category');
   const competing = JSON.stringify({ categories: [], expenses: [] });
-  await page.evaluate((value) => localStorage.setItem('mizan.preview.finance.v1', value), competing);
-  await page.getByRole('button', { name: 'Add category' }).click();
-  await expect(page.getByRole('alert').filter({ hasText: 'Finance changed in another tab' })).toBeVisible();
+  await page.evaluate(value => localStorage.setItem('mizan.preview.finance.v1', value), competing);
+  await dialog.getByRole('button', { name: 'Save category' }).click();
+  await expect(dialog.getByRole('alert')).toContainText('Finance changed in another tab');
   expect(await page.evaluate(() => localStorage.getItem('mizan.preview.finance.v1'))).toBe(competing);
 });
 
-test('finance reassigns category expenses and fits on a phone', async ({ page }) => {
+test('category cards filter, preserve historical expenses on removal, and fit on a phone', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/dashboard');
   await openExpenses(page);
-  for (const name of ['Food', 'Other']) { await page.getByLabel('Category name').fill(name); await page.getByRole('button', { name: 'Add category' }).click(); }
-  await page.getByLabel('Description', { exact: true }).fill('Lunch');
-  await page.getByLabel('Expense category').selectOption({ label: 'Food' });
-  await page.getByLabel('Amount (MYR)').fill('12');
-  await page.getByRole('button', { name: 'Add expense' }).click();
-  await page.getByRole('button', { name: 'Delete Food' }).click();
-  await page.getByLabel('Move its expenses to').selectOption({ label: 'Other' });
-  await page.getByRole('button', { name: 'Confirm delete' }).click();
-  await expect(page.getByRole('table', { name: /Expense ledger/ })).toContainText('Other');
-  expect(await page.locator('.finance-table-wrap').evaluate((element) => element.getBoundingClientRect().right <= window.innerWidth)).toBe(true);
+  await addCategory(page, 'Other');
+  await addExpense(page, 'Lunch', 'Food', '12');
+  const dialog = page.getByRole('dialog');
+  await page.getByRole('button', { name: 'Edit Food', exact: true }).click();
+  await dialog.getByLabel('Category name').fill('Groceries');
+  await dialog.getByRole('button', { name: 'Save category' }).click();
+  await page.getByRole('button', { name: 'Groceries', exact: true }).click();
+  await expect(page.getByLabel('Filter by category').locator('option:checked')).toHaveText('Groceries');
+  await expect(page.getByText('1 item · 100% of month')).toBeVisible();
+  await page.getByRole('button', { name: 'Delete Groceries' }).click();
+  await dialog.getByLabel('Move its expenses to').selectOption({ label: 'Other' });
+  await dialog.getByRole('button', { name: 'Confirm delete' }).click();
+  await expect(page.getByRole('table', { name: /Expense ledger/ }).getByRole('row', { name: /Lunch.*Other/ })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
 });
+
+for (const theme of ['light', 'dark']) {
+  test('Expenses stays within the viewport and passes accessibility checks in ' + theme, async ({ page }, testInfo) => {
+    await page.addInitScript(value => localStorage.setItem('mizan.preview.theme.v1', value), theme);
+    await page.goto('/dashboard');
+    await openExpenses(page);
+    await addExpense(page, 'Groceries', 'Food', '18.50');
+    for (const width of [1440, 1024, 768, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      await expect(page.getByRole('heading', { name: 'Categories' })).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+      if (width === 1440 || width === 390) {
+        expect((await new AxeBuilder({ page }).include('#finance').withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze()).violations).toEqual([]);
+        await page.screenshot({ path: testInfo.outputPath('expenses-' + theme + '-' + width + '.png'), fullPage: true });
+      }
+    }
+  });
+}

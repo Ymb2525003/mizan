@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Expenses dashboard
+
+- Restored the monthly entry form, four summary cards, per-month income, category cards and colours, and the searchable expense ledger.
+- Restored category reassignment on deletion and added compact editing dialogs. Existing categories and manual charity records keep their saved IDs. Opted-in Sadaqah contributes once to the ledger, Charity and monthly totals.
+
 ### Life Areas verification
 
 - Added Playwright coverage for all four dashboards at desktop, tablet and phone widths in both themes, including scoped axe scans and synthetic captures.

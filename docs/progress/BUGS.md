@@ -2,6 +2,7 @@
 
 | ID | Type | Description | Status | Resolution / next action |
 | --- | --- | --- | --- | --- |
+| BUG-023 | Financial parity | Expenses opened on category administration and omitted monthly income, daily averages and previous-month comparisons. | Resolved in the Expenses checkpoint | Restored the monthly dashboard, category cards and ledger. Existing manual charity copies lack a stable source ID, so their historical links cannot be inferred safely. |
 | BUG-018 | Usability | Work & Projects opened with a full-page project form and had no shared Work task panel. | Resolved in preview | Restored compact project cards and dialogs, and reused the Plan task rows and mutation handlers. Work task metadata can wrap at word boundaries. |
 | BUG-019 | Usability | Fitness opened on the workout routine editor, with no dated dashboard for weight, hydration or custom trackers. | Resolved in preview | Restored the overview and dated check-in controls and moved routines and sessions below the dashboard. |
 | BUG-020 | Usability | Spirituality opened with large entry forms and had no weekly Sadaqah dashboard. | Resolved in preview | Restored the three dashboard sections and moved practice editing into dialogs. |

@@ -1,25 +1,71 @@
 'use client';
 
-import { FormEvent, useEffect, useRef, useState } from 'react';
-import { categoryColors, Expense, FINANCE_KEY, FinanceData, isCalendarDate, localMonth, readFinance, shiftMonth } from '../_lib/finance';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import PlannerDialog from './planner-dialog';
+import { categoryColors, cents, FINANCE_KEY, financeDays, isCalendarDate, isMoney, readFinance, shiftMonth, type Expense, type FinanceCategory, type FinanceData } from '../_lib/finance';
+import { localDate, readSpirituality, SADAQAH_CHANGED, SPIRITUALITY_KEY, type SadaqahEntry } from '../_lib/spirituality';
+import './finance.css';
 
-import { readSpirituality, SADAQAH_CHANGED, SPIRITUALITY_KEY, type SadaqahEntry } from '../_lib/spirituality';
-
-type CategoryColor = typeof categoryColors[number];
+const linkedCategory = { id: 'spirituality:sadaqah', name: 'Charity', color: 'rose' };
 type LedgerExpense = Expense & { source?: 'spirituality' };
-const linkedCategory = 'spirituality:sadaqah';
+type FinanceDialog =
+  | { kind: 'income' }
+  | { kind: 'category'; item?: FinanceCategory }
+  | { kind: 'expense'; item: Expense }
+  | { kind: 'delete-category'; item: FinanceCategory }
+  | { kind: 'delete-expense'; item: Expense };
 
-const blankExpense = () => ({ date: new Date().toLocaleDateString('en-CA'), title: '', categoryId: '', amount: '', sadaqah: false });
-const labelMonth = (month: string) => new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${month}-01T00:00:00Z`));
+const monthFormat = new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+const shortMonthFormat = new Intl.DateTimeFormat('en-GB', { month: 'long', timeZone: 'UTC' });
+const dateFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+const calendarDate = (date: string) => new Date(date + 'T00:00:00Z');
+const totalCents = (expenses: Expense[]) => expenses.reduce((total, item) => total + cents(item.amount), 0);
+
+export function FinanceStat({ label, value, detail, icon, tone }: {
+  label: string; value: string; detail: string; icon: string; tone?: 'good' | 'bad';
+}) {
+  return <>
+    <span className="finance-stat-label">{label}<span aria-hidden="true">{icon}</span></span>
+    <strong className="finance-stat-value" data-tone={tone}>{value}</strong>
+    <span className="finance-stat-detail">{detail}</span>
+  </>;
+}
+
+function ExpenseFields({ date, item, categories, currency, categoryId }: {
+  date: string; item?: Expense; categories: FinanceCategory[]; currency: string; categoryId?: string;
+}) {
+  return <>
+    <label>Date<input type="date" name="date" required defaultValue={item?.date ?? date} /></label>
+    <label>Description<input name="title" maxLength={200} required placeholder="e.g. Groceries at Jaya Grocer" defaultValue={item?.title} data-initial-focus /></label>
+    <label>Category<select name="category" aria-label="Expense category" required defaultValue={item?.categoryId ?? categoryId ?? categories[0]?.id ?? ''}>
+      {!categories.length && <option value="">Choose a category</option>}
+      {categories.map(category => <option key={category.id} value={category.id}>{category.name}</option>)}
+    </select></label>
+    <label>Amount ({currency})<input name="amount" type="number" min="0.01" max="1000000" step="0.01" inputMode="decimal" required placeholder="0.00" defaultValue={item?.amount} /></label>
+  </>;
+}
 
 export default function FinanceEditor({ currency, openSpirituality }: { currency: string; openSpirituality: () => void }) {
-  const money = new Intl.NumberFormat('en-MY', { style: 'currency', currency }).format;
+  const money = (value: number) => new Intl.NumberFormat('en-MY', { style: 'currency', currency }).format(value / 100);
+  const currencyLabel = currency === 'MYR' ? 'RM' : currency;
+  const [data, setData] = useState<FinanceData>();
+  const snapshot = useRef<string | null>(null);
+  const [today, setToday] = useState(localDate);
+  const [month, setMonth] = useState(() => today.slice(0, 7));
   const [linkedEntries, setLinkedEntries] = useState<SadaqahEntry[]>([]);
   const [linkedError, setLinkedError] = useState(false);
+  const [filter, setFilter] = useState('all');
+  const [query, setQuery] = useState('');
+  const [lastCategory, setLastCategory] = useState('');
+  const [dialog, setDialog] = useState<FinanceDialog | null>(null);
+  const [color, setColor] = useState<string>(categoryColors[0]);
+  const [error, setError] = useState('');
+  const [message, setMessage] = useState('');
+
   useEffect(() => {
-    function refresh() {
+    function refreshLinked() {
       try {
-        setLinkedEntries(readSpirituality().sadaqah.filter(entry => entry.ledger));
+        setLinkedEntries(readSpirituality().sadaqah.filter(entry => entry.ledger && entry.amount > 0));
         setLinkedError(false);
       } catch {
         setLinkedEntries([]);
@@ -27,44 +73,286 @@ export default function FinanceEditor({ currency, openSpirituality }: { currency
       }
     }
     function onStorage(event: StorageEvent) {
-      if (event.key === SPIRITUALITY_KEY || event.key === null) refresh();
+      if (event.key === SPIRITUALITY_KEY || event.key === null) refreshLinked();
     }
-    const initial = window.setTimeout(refresh, 0);
+    function refreshToday() { setToday(localDate()); }
+    const initial = window.setTimeout(() => {
+      try {
+        const loaded = readFinance();
+        snapshot.current = localStorage.getItem(FINANCE_KEY);
+        setData(loaded);
+      } catch {
+        setError('Finance data could not be read. Reload to try again.');
+      }
+      refreshLinked();
+      refreshToday();
+    }, 0);
+    const clock = window.setInterval(refreshToday, 60_000);
+    window.addEventListener('focus', refreshToday);
     window.addEventListener('storage', onStorage);
-    window.addEventListener(SADAQAH_CHANGED, refresh);
+    window.addEventListener(SADAQAH_CHANGED, refreshLinked);
     return () => {
       window.clearTimeout(initial);
+      window.clearInterval(clock);
+      window.removeEventListener('focus', refreshToday);
       window.removeEventListener('storage', onStorage);
-      window.removeEventListener(SADAQAH_CHANGED, refresh);
+      window.removeEventListener(SADAQAH_CHANGED, refreshLinked);
     };
   }, []);
-  const [data, setData] = useState<FinanceData>({ categories: [], expenses: [] });
-  const [ready, setReady] = useState(false), [snapshot, setSnapshot] = useState<string | null>(null), [error, setError] = useState(''), [message, setMessage] = useState('');
-  const [month, setMonth] = useState(localMonth), [filter, setFilter] = useState('all'), [query, setQuery] = useState('');
-  const [draft, setDraft] = useState(blankExpense), [editing, setEditing] = useState<string | null>(null), [category, setCategory] = useState<{ name: string; color: CategoryColor }>({ name: '', color: categoryColors[0] }), [editingCategory, setEditingCategory] = useState<string | null>(null), [deleting, setDeleting] = useState<{ kind: 'expense' | 'category'; id: string } | null>(null), [moveTo, setMoveTo] = useState('');
-  const triggers = useRef<Record<string, HTMLButtonElement | null>>({});
-  useEffect(() => { const timer = window.setTimeout(() => { try { const loaded = readFinance(); setData(loaded); setSnapshot(localStorage.getItem(FINANCE_KEY)); setReady(true); } catch { setError('Finance data could not be read. No changes will be saved.'); } }, 0); return () => window.clearTimeout(timer); }, []);
-  function persist(next: FinanceData) { try { if (localStorage.getItem(FINANCE_KEY) !== snapshot) { setError('Finance changed in another tab. Reload before saving; your changes were not saved.'); return false; } const raw = JSON.stringify(next); localStorage.setItem(FINANCE_KEY, raw); setSnapshot(raw); setData(next); setError(''); return true; } catch { setError('Finance changes could not be saved. Please check browser storage.'); return false; } }
-  function saveCategory(event: FormEvent<HTMLFormElement>) { event.preventDefault(); const name = category.name.trim(); if (!name) return setError('Enter a category name.'); if (data.categories.some((item) => item.id !== editingCategory && item.name.toLocaleLowerCase() === name.toLocaleLowerCase())) return setError('Category names must be unique.'); const next = editingCategory ? { ...data, categories: data.categories.map((item) => item.id === editingCategory ? { ...item, name, color: category.color } : item) } : { ...data, categories: [...data.categories, { id: crypto.randomUUID(), name, color: category.color }] }; if (persist(next)) { setCategory({ name: '', color: categoryColors[0] }); setEditingCategory(null); setMessage(editingCategory ? 'Category updated.' : 'Category added.'); } }
-  function saveExpense(event: FormEvent<HTMLFormElement>) { event.preventDefault(); const title = draft.title.trim(), inputAmount = Number(draft.amount), amount = Math.round(inputAmount * 100) / 100; if (!title || !isCalendarDate(draft.date) || !data.categories.some((item) => item.id === draft.categoryId) || !Number.isFinite(inputAmount) || amount <= 0 || amount > 1_000_000 || Math.abs(inputAmount * 100 - Math.round(inputAmount * 100)) >= 0.000001) return setError('Enter a valid date, description, category, and amount up to 1,000,000 with two decimal places.'); const fields = { date: draft.date, title: draft.sadaqah && !title.toLocaleLowerCase().startsWith('sadaqah') ? `Sadaqah · ${title}` : title, categoryId: draft.categoryId, amount, sadaqah: draft.sadaqah }; const next = editing ? { ...data, expenses: data.expenses.map((item) => item.id === editing ? { ...item, ...fields } : item) } : { ...data, expenses: [...data.expenses, { id: crypto.randomUUID(), ...fields }] }; if (persist(next)) { setMonth(fields.date.slice(0, 7)); setDraft(blankExpense()); setEditing(null); setMessage(editing ? 'Expense updated.' : 'Expense added.'); } }
-  const categories = data.categories.slice().sort((a, b) => a.name.localeCompare(b.name));
-  // A linked deed is the expense's source of truth. Editing or deleting it requires one storage write.
-  const expenses: LedgerExpense[] = [...data.expenses, ...linkedEntries.map((entry): LedgerExpense => ({
-    id: entry.id, date: entry.date, title: entry.note || 'Sadaqah',
-    categoryId: linkedCategory, amount: entry.amount, sadaqah: true, source: 'spirituality',
+
+  function persist(next: FinanceData, success: string) {
+    try {
+      if (localStorage.getItem(FINANCE_KEY) !== snapshot.current) {
+        setError('Finance changed in another tab. Reload before saving.');
+        return false;
+      }
+      const raw = JSON.stringify(next);
+      localStorage.setItem(FINANCE_KEY, raw);
+      snapshot.current = raw;
+      setData(next);
+      setError('');
+      setMessage(success);
+      return true;
+    } catch {
+      setError('Finance changes could not be saved. Check browser storage.');
+      return false;
+    }
+  }
+
+  function closeDialog() { setDialog(null); setError(''); }
+  function openDialog(next: FinanceDialog) { setError(''); setMessage(''); setDialog(next); }
+
+  const currentMonth = today.slice(0, 7);
+  const previousMonth = shiftMonth(month, -1);
+  const monthLabel = monthFormat.format(calendarDate(month + '-01'));
+  const quickDate = month === currentMonth ? today : month + '-01';
+
+  if (!data) return <section className="plan-page finance-page" aria-labelledby="finance-heading">
+    <header className="plan-header"><div><p>Financial · Expenses</p><h1 id="finance-heading">{monthLabel}</h1></div></header>
+    {error && <p role="alert">{error}</p>}
+  </section>;
+
+  const saved = data;
+  const charity = saved.categories.find(category => category.name.trim().toLowerCase() === 'charity');
+  const projectedCategory = charity ?? linkedCategory;
+  const categories = !charity && linkedEntries.length ? [...saved.categories, linkedCategory] : saved.categories;
+  const categoriesById = new Map(categories.map(category => [category.id, category]));
+  const expenses: LedgerExpense[] = [...saved.expenses, ...linkedEntries.map((entry): LedgerExpense => ({
+    id: entry.id, date: entry.date, title: entry.note ? 'Sadaqah · ' + entry.note : 'Sadaqah',
+    categoryId: projectedCategory.id, amount: entry.amount, sadaqah: true, source: 'spirituality',
   }))];
-  const categoryName = (item: LedgerExpense) => item.source ? 'Sadaqah' : data.categories.find(category => category.id === item.categoryId)?.name;
   const monthExpenses = expenses.filter(item => item.date.startsWith(month));
-  const search = query.trim().toLocaleLowerCase();
-  const shown = monthExpenses.filter(item => (filter === 'all' || item.categoryId === filter)
-    && (!search || item.title.toLocaleLowerCase().includes(search) || categoryName(item)?.toLocaleLowerCase().includes(search)))
+  const spent = totalCents(monthExpenses);
+  const previousSpent = totalCents(expenses.filter(item => item.date.startsWith(previousMonth)));
+  const comparison = previousSpent ? Math.round((spent - previousSpent) / previousSpent * 100) : null;
+  const income = saved.income?.[month];
+  const remaining = income === undefined ? undefined : cents(income) - spent;
+  const days = financeDays(month, today);
+  const categoryTotals = new Map<string, { count: number; total: number }>();
+  for (const item of monthExpenses) {
+    const stat = categoryTotals.get(item.categoryId) ?? { count: 0, total: 0 };
+    stat.count++;
+    stat.total += cents(item.amount);
+    categoryTotals.set(item.categoryId, stat);
+  }
+  const categoryCards = categories.slice().sort((a, b) => (categoryTotals.get(b.id)?.total ?? 0) - (categoryTotals.get(a.id)?.total ?? 0));
+  const activeFilter = categoriesById.has(filter) ? filter : 'all';
+  const search = query.trim().toLowerCase();
+  const shown = monthExpenses.filter(item => (activeFilter === 'all' || item.categoryId === activeFilter)
+    && (item.title.toLowerCase().includes(search) || categoriesById.get(item.categoryId)?.name.toLowerCase().includes(search)))
     .sort((a, b) => b.date.localeCompare(a.date) || b.title.localeCompare(a.title));
-  const total = monthExpenses.reduce((sum, item) => sum + item.amount, 0), filteredTotal = shown.reduce((sum, item) => sum + item.amount, 0);
-  function cancelDelete() { const target = deleting; setDeleting(null); if (target) window.setTimeout(() => triggers.current[`${target.kind}:${target.id}`]?.focus(), 0); }
-  function editExpense(item: Expense) { setEditing(item.id); setDraft({ date: item.date, title: item.title.replace(/^Sadaqah · /, ''), categoryId: item.categoryId, amount: String(item.amount), sadaqah: item.sadaqah }); }
-  return <section className="planner-section" id="finance" aria-labelledby="finance-heading"><p className="eyebrow">Finance</p><h2 id="finance-heading">Expenses</h2><p>Sadaqah that you choose to include from Spirituality appears in this ledger.</p>{error && <p role="alert">{error}</p>}{ready && <>
-    <section className="finance-card" aria-labelledby="finance-categories"><h3 id="finance-categories">Categories</h3><form className="finance-category-form" onSubmit={saveCategory}><label htmlFor="finance-category-name">Category name<input id="finance-category-name" maxLength={80} required value={category.name} onChange={(event) => setCategory({ ...category, name: event.target.value })} /></label><label htmlFor="finance-category-colour">Colour<select id="finance-category-colour" value={category.color} onChange={(event) => setCategory({ ...category, color: event.target.value as typeof categoryColors[number] })}>{categoryColors.map((color) => <option key={color}>{color}</option>)}</select></label><button type="submit">{editingCategory ? 'Save category' : 'Add category'}</button>{editingCategory && <button type="button" onClick={() => { setEditingCategory(null); setCategory({ name: '', color: categoryColors[0] }); }}>Cancel editing</button>}</form>{categories.length === 0 ? <p>Add a category before logging an expense.</p> : <ul className="finance-category-list">{categories.map((item) => <li key={item.id}><span className={`finance-dot finance-${item.color}`} /><strong>{item.name}</strong><output>{money(monthExpenses.filter((expense) => expense.categoryId === item.id).reduce((sum, expense) => sum + expense.amount, 0))}</output><button type="button" onClick={() => { setEditingCategory(item.id); setCategory({ name: item.name, color: item.color as typeof categoryColors[number] }); }}>Edit {item.name}</button><button ref={(element) => { triggers.current[`category:${item.id}`] = element; }} type="button" onClick={() => { setDeleting({ kind: 'category', id: item.id }); setMoveTo(categories.find((other) => other.id !== item.id)?.id ?? ''); }}>Delete {item.name}</button>{deleting?.kind === 'category' && deleting.id === item.id && <div role="group" aria-label={`Confirm deletion of ${item.name}`}><p>Delete {item.name}?</p>{data.expenses.some((expense) => expense.categoryId === item.id) && <label htmlFor={`move-${item.id}`}>Move its expenses to<select id={`move-${item.id}`} value={moveTo} onChange={(event) => setMoveTo(event.target.value)}>{categories.filter((other) => other.id !== item.id).map((other) => <option key={other.id} value={other.id}>{other.name}</option>)}</select></label>}<button type="button" disabled={data.expenses.some((expense) => expense.categoryId === item.id) && !moveTo} onClick={() => { if (persist({ categories: data.categories.filter((other) => other.id !== item.id), expenses: data.expenses.map((expense) => expense.categoryId === item.id ? { ...expense, categoryId: moveTo } : expense) })) setDeleting(null); }}>Confirm delete</button><button type="button" onClick={cancelDelete}>Cancel deletion</button></div>}</li>)}</ul>}</section>
-    <section className="finance-card" aria-labelledby="finance-log"><h3 id="finance-log">Log an expense</h3><form className="finance-expense-form" onSubmit={saveExpense}><label htmlFor="finance-expense-date">Date<input id="finance-expense-date" type="date" required value={draft.date} onChange={(event) => setDraft({ ...draft, date: event.target.value })} /></label><label htmlFor="finance-expense-title">Description<input id="finance-expense-title" maxLength={200} required value={draft.title} onChange={(event) => setDraft({ ...draft, title: event.target.value })} /></label><label htmlFor="finance-expense-category">Category<select id="finance-expense-category" aria-label="Expense category" required value={draft.categoryId} onChange={(event) => setDraft({ ...draft, categoryId: event.target.value })}><option value="">Choose a category</option>{categories.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label><label htmlFor="finance-expense-amount">Amount ({currency})<input id="finance-expense-amount" type="number" min="0.01" max="1000000" step="0.01" inputMode="decimal" required value={draft.amount} onChange={(event) => setDraft({ ...draft, amount: event.target.value })} /></label><label className="check-label"><input type="checkbox" checked={draft.sadaqah} onChange={(event) => setDraft({ ...draft, sadaqah: event.target.checked })} /> Manual sadaqah copy</label><button type="submit" disabled={categories.length === 0}>{editing ? 'Save expense' : 'Add expense'}</button>{editing && <button type="button" onClick={() => { setEditing(null); setDraft(blankExpense()); }}>Cancel editing</button>}</form></section>
-    <section className="finance-card" aria-labelledby="finance-ledger"><div className="finance-month-controls"><button type="button" aria-label="Previous finance month" onClick={() => setMonth(shiftMonth(month, -1))}>Previous</button><h3 id="finance-ledger" aria-live="polite">{labelMonth(month)}</h3><button type="button" aria-label="Next finance month" disabled={month >= localMonth()} onClick={() => setMonth(shiftMonth(month, 1))}>Next</button></div>{linkedError && <p role="alert">Linked Sadaqah could not be read. The totals below include your other expenses.</p>}<p><strong>{money(total)}</strong> spent across {monthExpenses.length} expense{monthExpenses.length === 1 ? '' : 's'} this month.</p><div className="finance-filters"><label htmlFor="finance-search">Search expenses<input id="finance-search" value={query} onChange={(event) => setQuery(event.target.value)} /></label><label htmlFor="finance-filter">Filter by category<select id="finance-filter" value={filter} onChange={(event) => setFilter(event.target.value)}><option value="all">All categories</option>{linkedEntries.length > 0 && <option value={linkedCategory}>Sadaqah (from Spirituality)</option>}{categories.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label></div><div className="finance-table-wrap"><table className="finance-ledger"><caption className="sr-only">Expense ledger for {labelMonth(month)}</caption><thead><tr><th>Date</th><th>Description</th><th>Category</th><th>Amount</th><th>Actions</th></tr></thead><tbody>{shown.map((item) => { return <tr key={(item.source ?? 'finance') + ':' + item.id}><td>{item.date}</td><td>{item.title}{item.sadaqah && <span className="finance-sadaqah">Sadaqah</span>}</td><td>{categoryName(item)}</td><td>{money(item.amount)}</td><td>{item.source ? <button type="button" onClick={openSpirituality}>Manage in Spirituality</button> : <><button type="button" onClick={() => editExpense(item)}>Edit {item.title}</button><button ref={(element) => { triggers.current[`expense:${item.id}`] = element; }} type="button" onClick={() => setDeleting({ kind: 'expense', id: item.id })}>Delete {item.title}</button>{deleting?.kind === 'expense' && deleting.id === item.id && <div role="group" aria-label={`Confirm deletion of ${item.title}`}><p>Delete {item.title}?</p><button type="button" onClick={() => { if (persist({ ...data, expenses: data.expenses.filter((expense) => expense.id !== item.id) })) { setDeleting(null); if (editing === item.id) { setEditing(null); setDraft(blankExpense()); } } }}>Confirm delete</button><button type="button" onClick={cancelDelete}>Cancel deletion</button></div>}</>}</td></tr>; })}{shown.length === 0 && <tr><td colSpan={5}>No expenses match this month and filter.</td></tr>}</tbody>{shown.length > 0 && <tfoot><tr><th colSpan={3}>Filtered total</th><td>{money(filteredTotal)}</td><td /></tr></tfoot>}</table></div></section>{message && <p role="status">{message}</p>}
-  </>}</section>;
+
+  function saveExpense(event: FormEvent<HTMLFormElement>, item?: Expense) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const fields = new FormData(form);
+    const date = fields.get('date');
+    const title = String(fields.get('title') ?? '').trim();
+    const categoryId = String(fields.get('category') ?? '');
+    const amount = Number(fields.get('amount'));
+    if (!isCalendarDate(date) || !title || title.length > 200 || !isMoney(amount, 0.01)
+      || !saved.categories.some(category => category.id === categoryId)) {
+      setError('Enter a valid date, description, category and amount.');
+      return;
+    }
+    const expense = { id: item?.id ?? crypto.randomUUID(), date, title, categoryId, amount: cents(amount) / 100, sadaqah: item?.sadaqah ?? false };
+    const next = item ? saved.expenses.map(record => record.id === item.id ? expense : record) : [...saved.expenses, expense];
+    if (persist({ ...saved, expenses: next }, item ? 'Expense updated.' : 'Expense added.')) {
+      form.reset();
+      if (!item) setLastCategory(categoryId);
+      setMonth(date.slice(0, 7));
+      setDialog(null);
+    }
+  }
+
+  function saveCategory(event: FormEvent<HTMLFormElement>, item?: FinanceCategory) {
+    event.preventDefault();
+    const name = String(new FormData(event.currentTarget).get('name') ?? '').trim();
+    if (!name || name.length > 80) { setError('Enter a category name.'); return; }
+    if (saved.categories.some(category => category.id !== item?.id && category.name.trim().toLowerCase() === name.toLowerCase())) {
+      setError('Category names must be unique.');
+      return;
+    }
+    const category = { id: item?.id ?? crypto.randomUUID(), name, color };
+    const next = item ? saved.categories.map(record => record.id === item.id ? category : record) : [...saved.categories, category];
+    if (persist({ ...saved, categories: next }, item ? 'Category updated.' : 'Category added.')) setDialog(null);
+  }
+
+  function saveIncome(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const amount = Number(new FormData(event.currentTarget).get('income'));
+    if (!isMoney(amount)) { setError('Enter a valid monthly income.'); return; }
+    if (persist({ ...saved, income: { ...saved.income, [month]: cents(amount) / 100 } }, 'Monthly income updated.')) setDialog(null);
+  }
+
+  const deletingCategory = dialog?.kind === 'delete-category' ? dialog.item : undefined;
+  const reassignment = deletingCategory ? saved.categories.filter(item => item.id !== deletingCategory.id) : [];
+  const used = deletingCategory ? saved.expenses.filter(item => item.categoryId === deletingCategory.id).length : 0;
+  function deleteCategory(event: FormEvent<HTMLFormElement>, item: FinanceCategory) {
+    event.preventDefault();
+    const moveTo = new FormData(event.currentTarget).get('moveTo');
+    if (used && !reassignment.some(category => category.id === moveTo)) { setError('Choose a category for these expenses.'); return; }
+    const next = saved.expenses.map(record => record.categoryId === item.id && typeof moveTo === 'string' ? { ...record, categoryId: moveTo } : record);
+    if (persist({ ...saved, categories: reassignment, expenses: next }, 'Category deleted.')) {
+      if (filter === item.id) setFilter('all');
+      setDialog(null);
+    }
+  }
+
+  const feedback = error && <p className="finance-feedback" role="alert">{error}</p>;
+  const cancel = <button type="button" className="plan-button" onClick={closeDialog}>Cancel</button>;
+  return <section className="plan-page finance-page" id="finance" aria-labelledby="finance-heading">
+    <header className="plan-header">
+      <div><p>Financial · Expenses</p><h1 id="finance-heading" aria-live="polite">{monthLabel}</h1></div>
+      <div className="plan-actions">
+        <button type="button" className="plan-button compact" aria-label="Previous finance month" onClick={() => setMonth(shiftMonth(month, -1))}>‹ Previous</button>
+        <button type="button" className="plan-button compact" onClick={() => { const now = localDate(); setToday(now); setMonth(now.slice(0, 7)); }}>This month</button>
+        <button type="button" className="plan-button compact" aria-label="Next finance month" onClick={() => setMonth(shiftMonth(month, 1))}>Next ›</button>
+      </div>
+    </header>
+
+    <form className="life-card finance-form finance-expense-entry" aria-label="Add expense" key={quickDate + ':' + saved.categories.map(category => category.id).join(',')} onSubmit={saveExpense}>
+      <ExpenseFields date={quickDate} categories={saved.categories} currency={currencyLabel} categoryId={saved.categories.some(category => category.id === lastCategory) ? lastCategory : undefined} />
+      <button type="submit" className="plan-button primary" disabled={!saved.categories.length}>+ Add expense</button>
+    </form>
+    {!dialog && feedback}
+    {linkedError && <p className="finance-feedback" role="alert">Linked Sadaqah could not be read. Totals reflect the expenses available here.</p>}
+    <p role="status" className="sr-only">{message}</p>
+
+    <section className="finance-grid finance-stats" aria-label="Monthly statistics">
+      <div className="life-card finance-stat"><FinanceStat label="Spent this month" value={money(spent)} detail={monthExpenses.length + ' expense' + (monthExpenses.length === 1 ? '' : 's') + ' logged'} icon="▤" /></div>
+      <button type="button" className="life-card finance-stat finance-income" onClick={() => openDialog({ kind: 'income' })}>
+        <FinanceStat label="Left from income" value={remaining === undefined ? '—' : money(remaining)} detail={income === undefined ? 'Set monthly income' : 'of ' + money(cents(income)) + ' income · tap to edit'} icon="✎" tone={remaining === undefined ? undefined : remaining >= 0 ? 'good' : 'bad'} />
+      </button>
+      <div className="life-card finance-stat"><FinanceStat label="Daily average" value={days ? money(Math.round(spent / days)) : '—'} detail={days ? 'over ' + days + (days === 1 ? ' day' : ' days') : 'Month not started'} icon="▦" /></div>
+      <div className="life-card finance-stat"><FinanceStat label="Vs last month" value={comparison === null ? '—' : (comparison > 0 ? '+' : '') + comparison + '%'}
+        detail={money(previousSpent) + ' in ' + shortMonthFormat.format(calendarDate(previousMonth + '-01'))}
+        icon={comparison && comparison > 0 ? '↗' : comparison && comparison < 0 ? '↘' : '·'} tone={comparison && comparison > 0 ? 'bad' : comparison && comparison < 0 ? 'good' : undefined} /></div>
+    </section>
+
+    <section className="finance-section" aria-labelledby="finance-categories">
+      <div className="finance-section-heading">
+        <div><h2 id="finance-categories">Categories</h2><p>Totals update automatically. Tap a category to filter the list.</p></div>
+        <button type="button" className="plan-button" onClick={() => { setColor(categoryColors[0]); openDialog({ kind: 'category' }); }}>+ Add category</button>
+      </div>
+      <div className="finance-grid">
+        {categoryCards.map(item => {
+          const { count, total } = categoryTotals.get(item.id) ?? { count: 0, total: 0 };
+          const percent = spent ? total / spent * 100 : 0;
+          const selected = activeFilter === item.id;
+          return <article className="life-card finance-category" data-selected={selected} data-color={item.color} key={item.id}>
+            <div className="finance-category-heading">
+              <button type="button" className="finance-category-filter" aria-pressed={selected} onClick={() => setFilter(selected ? 'all' : item.id)}><span className="finance-dot" aria-hidden="true" />{item.name}</button>
+              {item !== linkedCategory && <div className="finance-row-actions">
+                <button type="button" className="plan-button compact" aria-label={'Edit ' + item.name} onClick={() => { setColor(item.color); openDialog({ kind: 'category', item }); }}>Edit</button>
+                <button type="button" className="plan-button compact finance-delete" aria-label={'Delete ' + item.name} onClick={() => openDialog({ kind: 'delete-category', item })}>⌫</button>
+              </div>}
+            </div>
+            <strong className="finance-category-amount">{money(total)}</strong>
+            <progress className="finance-progress" value={percent} max={100} aria-label={item.name + ' share of monthly expenses'} />
+            <p>{count} {count === 1 ? 'item' : 'items'} · {Math.round(percent)}% of month</p>
+          </article>;
+        })}
+        {!categoryCards.length && <p className="life-card finance-empty">Add a category to start logging expenses.</p>}
+      </div>
+    </section>
+
+    <section className="finance-section" aria-labelledby="finance-ledger">
+      <div className="finance-section-heading">
+        <h2 id="finance-ledger">All expenses · {monthLabel}</h2>
+        {activeFilter !== 'all' && <button type="button" className="plan-button compact" onClick={() => setFilter('all')}>Clear filter</button>}
+      </div>
+      <div className="life-card finance-ledger-card">
+        <div className="finance-search-row">
+          <label className="finance-search"><span aria-hidden="true">⌕</span><input aria-label="Search expenses" type="search" placeholder="Search this month" value={query} onChange={event => setQuery(event.target.value)} /></label>
+          <select aria-label="Filter by category" value={activeFilter} onChange={event => setFilter(event.target.value)}>
+            <option value="all">All categories</option>
+            {categories.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+          </select>
+        </div>
+        <div className="finance-table-wrap" tabIndex={0} role="region" aria-labelledby="finance-ledger">
+          <table className="finance-table">
+            <caption className="sr-only">Expense ledger for {monthLabel}</caption>
+            <thead><tr>{['Date', 'Description', 'Category', 'Amount', 'Actions'].map(heading => <th key={heading} scope="col">{heading}</th>)}</tr></thead>
+            <tbody>{shown.map(item => {
+              const category = categoriesById.get(item.categoryId);
+              return <tr key={(item.source ?? 'manual') + ':' + item.id}>
+                <td><time dateTime={item.date}>{dateFormat.format(calendarDate(item.date))}</time></td>
+                <td>{item.title}{item.sadaqah && !item.source && <small className="life-badge">Sadaqah</small>}</td>
+                <td><span className="finance-ledger-category" data-color={category?.color}><span className="finance-dot" aria-hidden="true" />{category?.name}</span></td>
+                <td>{money(cents(item.amount))}</td>
+                <td><div className="finance-row-actions">
+                  {item.source ? <button type="button" className="plan-button compact" onClick={openSpirituality}>Manage in Spirituality</button> : <>
+                    <button type="button" className="plan-button compact" aria-label={'Edit ' + item.title} onClick={() => openDialog({ kind: 'expense', item })}>Edit</button>
+                    <button type="button" className="plan-button compact finance-delete" aria-label={'Delete ' + item.title} onClick={() => openDialog({ kind: 'delete-expense', item })}>⌫</button>
+                  </>}
+                </div></td>
+              </tr>;
+            })}{!shown.length && <tr><td colSpan={5} className="finance-empty">{search || activeFilter !== 'all' ? 'No expenses match this filter.' : 'No expenses logged this month.'}</td></tr>}</tbody>
+            {!!shown.length && <tfoot><tr><th colSpan={3} scope="row">Total · {shown.length} {shown.length === 1 ? 'item' : 'items'}</th><td>{money(totalCents(shown))}</td><td /></tr></tfoot>}
+          </table>
+        </div>
+      </div>
+    </section>
+
+    {dialog?.kind === 'income' && <PlannerDialog title={'Monthly income · ' + monthLabel} close={closeDialog}>
+      <form onSubmit={saveIncome}>
+        <div className="finance-dialog-body"><label>Income ({currencyLabel})<input name="income" type="number" min="0" max="1000000" step="0.01" inputMode="decimal" defaultValue={income} required data-initial-focus /></label>{feedback}</div>
+        <footer>{cancel}<button type="submit" className="plan-button primary">Save income</button></footer>
+      </form>
+    </PlannerDialog>}
+    {dialog?.kind === 'category' && <PlannerDialog title={dialog.item ? 'Edit category' : 'Add category'} close={closeDialog}>
+      <form onSubmit={event => saveCategory(event, dialog.item)}>
+        <div className="finance-dialog-body">
+          <label>Category name<input name="name" maxLength={80} required defaultValue={dialog.item?.name} data-initial-focus /></label>
+          <fieldset className="finance-palette"><legend>Colour</legend><div>
+            {categoryColors.map(shade => <label key={shade} data-color={shade}><input type="radio" name="color" value={shade} checked={color === shade} onChange={() => setColor(shade)} /><span className="sr-only">{shade}</span></label>)}
+          </div></fieldset>{feedback}
+        </div>
+        <footer>{cancel}<button type="submit" className="plan-button primary">Save category</button></footer>
+      </form>
+    </PlannerDialog>}
+    {dialog?.kind === 'expense' && <PlannerDialog title="Edit expense" close={closeDialog}>
+      <form onSubmit={event => saveExpense(event, dialog.item)}>
+        <div className="finance-dialog-body"><ExpenseFields date={quickDate} item={dialog.item} categories={saved.categories} currency={currencyLabel} />{feedback}</div>
+        <footer>{cancel}<button type="submit" className="plan-button primary">Save expense</button></footer>
+      </form>
+    </PlannerDialog>}
+    {dialog?.kind === 'delete-category' && <PlannerDialog title={'Delete ' + dialog.item.name + '?'} close={closeDialog}>
+      <form onSubmit={event => deleteCategory(event, dialog.item)}>
+        <div className="finance-dialog-body">{used ? reassignment.length ? <>
+          <p>{used} {used === 1 ? 'expense uses' : 'expenses use'} this category.</p>
+          <label>Move its expenses to<select name="moveTo" required data-initial-focus>{reassignment.map(category => <option key={category.id} value={category.id}>{category.name}</option>)}</select></label>
+        </> : <p>Create another category first so these expenses can be moved.</p> : <p>No saved expense transactions use this category.</p>}
+        {feedback}</div>
+        <footer>{cancel}<button type="submit" className="plan-button finance-delete" disabled={used > 0 && !reassignment.length}>Confirm delete</button></footer>
+      </form>
+    </PlannerDialog>}
+    {dialog?.kind === 'delete-expense' && <PlannerDialog title="Delete expense?" close={closeDialog}>
+      <div className="finance-dialog-body"><p>{dialog.item.title} · {money(cents(dialog.item.amount))}</p>{feedback}</div>
+      <footer>{cancel}<button type="button" className="plan-button finance-delete" onClick={() => {
+        if (persist({ ...saved, expenses: saved.expenses.filter(item => item.id !== dialog.item.id) }, 'Expense deleted.')) setDialog(null);
+      }}>Confirm delete</button></footer>
+    </PlannerDialog>}
+  </section>;
 }
