@@ -490,6 +490,174 @@ button:hover { background: #145333; }
   .fitness-columns { grid-template-columns: minmax(0, 1fr); }
 }
 
+.sr-only { clip-path: inset(50%); height: 1px; overflow: hidden; position: absolute; white-space: nowrap; width: 1px; }
+.life-split, .life-title-line {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem .8rem;
+  min-width: 0;
+}
+.life-split { justify-content: space-between; }
+.life-split p { margin: 0; }
+.mizan-dashboard .life-title-line > span { color: var(--accent); }
+.life-stepper {
+  align-items: stretch;
+  background: var(--fill);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  display: grid;
+  grid-template-columns: auto minmax(2.5rem, auto) auto;
+  min-width: 0;
+}
+.mizan-dashboard .life-stepper button {
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  color: var(--dashmuted);
+  margin: 0;
+  min-height: 36px;
+  min-width: 32px;
+  padding: .35rem;
+}
+.mizan-dashboard .life-stepper button:hover:not(:disabled) { background: var(--card); color: var(--dashink); }
+.life-stepper button:disabled { opacity: .45; }
+.life-stepper output { align-self: center; font-weight: 750; text-align: center; }
+.mizan-dashboard .life-fields input:not([type="checkbox"]) {
+  background: var(--fill);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  color: var(--dashink);
+  font-size: var(--plan-text);
+  margin: 0;
+  min-height: var(--control-height);
+  min-width: 0;
+  padding: .45em .7em;
+  width: 100%;
+}
+.spirituality-stats { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+.spirituality-columns { grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr); }
+.prayer-status { align-items: center; display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; }
+.mizan-dashboard .prayer-icon {
+  align-items: center;
+  background: color-mix(in srgb, var(--soul) 15%, var(--surface));
+  border-radius: 16px;
+  color: var(--soul);
+  display: inline-flex;
+  flex: 0 0 clamp(48px, 4.4vw, 84px);
+  font-size: clamp(20px, 1.7vw, 32px);
+  height: clamp(48px, 4.4vw, 84px);
+  justify-content: center;
+}
+.prayer-status > div:nth-child(2) { flex: 1 1 12rem; min-width: 0; }
+.prayer-status > div:nth-child(2) > strong { display: block; font-size: clamp(20px, 1.8vw, 34px); margin-top: .1em; }
+.mizan-dashboard .prayer-settings-link, .mizan-dashboard .sadaqah-entry-title {
+  background: transparent;
+  border: 0;
+  border-radius: 4px;
+  color: inherit;
+  font-size: inherit;
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  padding: .3em 0;
+  text-align: left;
+}
+.mizan-dashboard .prayer-settings-link { color: var(--dashmuted); font-size: var(--plan-small); text-decoration: underline; }
+.prayer-progress { flex: 0 1 min(11rem, 100%); font-size: var(--plan-small); }
+.prayer-progress > div:first-child, .sadaqah-week-total > div, .sadaqah-nav { display: flex; gap: .5rem; justify-content: space-between; }
+.prayer-progress .life-progress-line { margin: .45rem 0 0; }
+.prayer-progress progress::-webkit-progress-value { background: var(--soul); }
+.prayer-progress progress::-moz-progress-bar { background: var(--soul); }
+.prayer-practices, .sadaqah-entries { list-style: none; margin: 1rem 0 0; padding: 0; }
+.prayer-practices li {
+  align-items: center;
+  display: grid;
+  gap: .6rem;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  min-height: clamp(54px, 4.4vw, 84px);
+  padding-block: .4rem;
+}
+.mizan-dashboard .prayer-practice-check { align-items: center; cursor: pointer; display: flex; gap: .7rem; margin: 0; min-width: 0; }
+.mizan-dashboard .prayer-practice-check input {
+  accent-color: var(--accent);
+  flex: 0 0 clamp(23px, 1.72vw, 33px);
+  height: clamp(23px, 1.72vw, 33px);
+  margin: 0;
+  width: clamp(23px, 1.72vw, 33px);
+}
+.prayer-practice-check small { color: var(--dashmuted); display: block; font-size: var(--plan-small); }
+.prayer-practice-check.done strong { color: var(--dashmuted); text-decoration: line-through; }
+.quran-reading { align-items: center; display: flex; flex-wrap: wrap; gap: .7rem 1rem; margin-top: 1rem; }
+.quran-reading output { font-size: clamp(20px, 1.7vw, 32px); }
+.quran-reading button { min-width: 40px; }
+.quran-card .life-progress-line { margin-block: .55rem 1rem; }
+.quran-reading + .life-progress-line { margin-top: .9rem; }
+.sadaqah-nav, .sadaqah-week-total, .sadaqah-week-days, .sadaqah-form { margin-top: .85rem; }
+.sadaqah-week-total { border: 1px solid var(--line); border-radius: 12px; font-size: var(--plan-small); padding: .75rem; }
+.sadaqah-week-total > div + div { color: var(--dashmuted); margin-top: .35rem; }
+.sadaqah-week-days { display: grid; gap: .22rem; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.mizan-dashboard .sadaqah-week-days button {
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  color: var(--dashmuted);
+  display: grid;
+  font-size: clamp(10px, .76vw, 14px);
+  gap: .28rem;
+  margin: 0;
+  min-width: 0;
+  padding: .28rem .1rem;
+}
+.sadaqah-week-days button strong { background: var(--fill); border-radius: 7px; color: var(--dashmuted); padding: .45em .05em; }
+.sadaqah-week-days .has-deeds strong { background: var(--accent-soft); color: var(--accent); }
+.mizan-dashboard .sadaqah-week-days button[aria-current="date"] { border-color: var(--line); }
+.mizan-dashboard .sadaqah-week-days button[aria-pressed="true"] { border-color: var(--accent); }
+.sadaqah-week-days button:disabled { opacity: .45; }
+.sadaqah-form { display: grid; gap: .55rem; }
+.sadaqah-form > div { display: grid; gap: .5rem; grid-template-columns: minmax(0, .85fr) minmax(0, 2fr); }
+.mizan-dashboard .life-switch {
+  align-items: center;
+  color: var(--dashmuted);
+  display: flex;
+  font-size: var(--plan-small);
+  gap: .5rem;
+  justify-content: space-between;
+  margin: 0;
+}
+.mizan-dashboard .life-switch input {
+  appearance: none;
+  background: var(--dashmuted);
+  border: 0;
+  border-radius: 99px;
+  cursor: pointer;
+  flex: 0 0 42px;
+  height: 24px;
+  margin: 0;
+  min-height: 0;
+  padding: 3px;
+  width: 42px;
+}
+.life-switch input::after { background: var(--card); border-radius: 50%; content: ""; display: block; height: 18px; width: 18px; }
+.mizan-dashboard .life-switch input:checked { background: var(--accent); }
+.life-switch input:checked::after { transform: translateX(18px); }
+.life-switch input:disabled { opacity: .5; }
+.sadaqah-entries li {
+  align-items: center;
+  display: grid;
+  font-size: var(--plan-small);
+  gap: .45rem;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  padding-top: .35rem;
+}
+.sadaqah-entries li > span { color: var(--dashmuted); }
+@container (max-width: 900px) {
+  .spirituality-columns { grid-template-columns: minmax(0, 1fr); }
+}
+@container (max-width: 560px) {
+  .spirituality-stats { grid-template-columns: minmax(0, 1fr); }
+}
+
 .plan-progress, .plan-list, .week-day, .plan-calendar, .calendar-detail, .habit-card, .habit-form, .task-quick, .habit-stats > section {
   background: var(--surface);
   border: 1px solid var(--line);

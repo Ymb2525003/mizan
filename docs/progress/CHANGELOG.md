@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Spirituality dashboard and Sadaqah
+
+- Restored the saved prayer schedule and countdown, categorized practices, Quran daily and Khatam progress, and the Monday-to-Sunday Sadaqah tracker.
+- Retained prior prayer completion and Quran counts by date. An opted-in monetary deed appears in Expenses under the deed’s existing ID. Editing or deleting the deed updates the same ledger entry.
+
 ### Fitness & Energy dashboard
 
 - Restored the fitness focus, goals and weigh-in dialogs, summary cards, weight trend, hydration logging and seven-day history. Existing workout routines and sessions remain accessible below the dashboard.

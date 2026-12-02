@@ -18,6 +18,10 @@ The focused Plan, entry, and original-planner browser run passed 19 tests. The f
 
 ## Current
 
+Spirituality now has the original prayer status, worship categories, Quran progress and weekly Sadaqah layout. The legacy countdown used saved practice times, and the restored version follows the same approach. The optional JAKIM zone labels the schedule, and Settings supplies the location and currency. Optional date histories and linked-expense flags extend the existing Spirituality key. Expenses includes opted-in deeds directly from Spirituality, so saving, editing or deleting a deed requires one write. There is no legacy import and existing manual finance entries remain independent.
+
+Spirituality and Expenses verification: lint, production build, type checking, and all 12 targeted Playwright tests passed. Covered daily rollover, retained history, invalid dates, explicit ledger opt-in, edit/delete consistency, and layout at 390, 768, 1024 and 1440 pixels. Reviewed light dashboard captures. Finance tests use current navigation and retain manual expense coverage.
+
 Fitness & Energy now displays weight, water, custom trackers and hydration consistency. Check-ins and goals use the already saved weekly workout goal. Optional `health` fields are saved inside `mizan.preview.fitness.v1` when used. Existing Fitness records load without conversion. Fitness retains recorded values when a tracker is removed.
 
 Fitness checkpoint verification: lint, production build, type checking, and 21 targeted Playwright tests passed. The browser run included the restored Fitness dashboard and existing workout workflows, Work & Projects, shared Plan views, and sign-in accessibility. Reviewed the light Fitness captures at desktop and phone widths.

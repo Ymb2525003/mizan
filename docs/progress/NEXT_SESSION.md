@@ -6,7 +6,7 @@ The optional local `mizan-mongodb` Codex MCP server uses the `preconfigured` con
 
 ## Continue after the Plan reference checkpoint
 
-The Life Areas checkpoints restore Work & Projects and Fitness & Energy. Continue with Spirituality, then Screen Time using the original implementations in `index.html` and the supplied references. The Work panel and Tasks use the same Plan records. Fitness adds optional health fields within its existing preview store, including non-destructive tracker removal. Retain the standalone legacy data and previously isolated preview stores pending migration.
+The Life Areas checkpoints restore Work & Projects, Fitness & Energy, and Spirituality. Continue with Screen Time using the original implementation in `index.html` and the supplied references, then verify the four dashboards together. The Work panel and Tasks use the same Plan records. Fitness adds optional health fields, and Spirituality projects opted-in monetary deeds into Expenses. Keep the standalone legacy data intact pending a broader import design.
 
 Use the [synthetic desktop and phone captures](screenshots/2026-12-02/README.md) when reviewing changes to the five Plan views. The earlier isolated-editor browser tests still need navigation or updated coverage under BUG-010. The supplied screenshots are local references. The light Today screenshot is `plan-08-today-light.png`. Client data stores remain separate.
 

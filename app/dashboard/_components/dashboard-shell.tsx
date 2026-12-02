@@ -14,6 +14,7 @@ type Settings = { name: string; greeting: string; location: string; currency: st
 const SETTINGS_KEY = 'mizan.preview.settings.v1';
 const THEME_KEY = 'mizan.preview.theme.v1';
 const defaults: Settings = { name: 'Demo user', greeting: 'Demo', location: '', currency: 'MYR' };
+const currencies = ['AED', 'EUR', 'GBP', 'MYR', 'USD'];
 const navigation: { view: View; label: string; group?: string; icon: string }[] = [
   { view: 'today', label: 'Today', group: 'Plan', icon: '✽' }, { view: 'week', label: 'Week planner', icon: '▦' },
   { view: 'calendar', label: 'Calendar', icon: '▫' }, { view: 'tasks', label: 'Tasks', icon: '◧' }, { view: 'habits', label: 'Habits', icon: '▦' },
@@ -49,7 +50,9 @@ export default function DashboardShell() {
       const saved: unknown = JSON.parse(localStorage.getItem(SETTINGS_KEY) || 'null');
       if (saved && typeof saved === 'object' && !Array.isArray(saved)) {
         const value = saved as Partial<Settings>;
-        if (typeof value.name === 'string' && typeof value.greeting === 'string' && typeof value.location === 'string' && typeof value.currency === 'string') setSettings(value as Settings);
+        if (typeof value.name === 'string' && typeof value.greeting === 'string' && typeof value.location === 'string' && typeof value.currency === 'string') {
+          setSettings({ ...value as Settings, currency: currencies.includes(value.currency) ? value.currency : defaults.currency });
+        }
       }
     } catch { /* Preserve malformed stored values. */ }
   }, 0); return () => window.clearTimeout(timer); }, []);
@@ -57,7 +60,11 @@ export default function DashboardShell() {
   const openView = (next: View) => { setVisited(previous => new Set(previous).add(next)); setView(next); setMoreOpen(false); setCommandOpen(false); window.scrollTo({ top: 0 }); };
   const toggleTheme = () => { const next = !dark; setDark(next); localStorage.setItem(THEME_KEY, next ? 'dark' : 'light'); };
   const updateSettings = (field: keyof Settings, value: string) => { const next = { ...settings, [field]: value }; setSettings(next); localStorage.setItem(SETTINGS_KEY, JSON.stringify(next)); };
-  const editors: Partial<Record<View, ReactNode>> = { fitness: <FitnessEditor />, spirituality: <SpiritualityEditor />, 'screen-time': <ScreenTimeEditor />, finance: <FinanceEditor />, review: <WeeklyReviewEditor /> };
+  const editors: Partial<Record<View, ReactNode>> = {
+    fitness: <FitnessEditor />, spirituality: <SpiritualityEditor location={settings.location} currency={settings.currency} />,
+    'screen-time': <ScreenTimeEditor />, finance: <FinanceEditor currency={settings.currency} openSpirituality={() => openView('spirituality')} />,
+    review: <WeeklyReviewEditor />,
+  };
   const isPlan = ['today', 'week', 'calendar', 'tasks', 'habits', 'projects'].includes(view);
   useEffect(() => {
     const onShortcut = (event: KeyboardEvent) => {
