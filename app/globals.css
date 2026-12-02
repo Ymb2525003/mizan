@@ -319,6 +319,119 @@ button:hover { background: #145333; }
 .mizan-dashboard .plan-button:hover:not(:disabled) { border-color: var(--accent); }
 .mizan-dashboard .plan-button:disabled { cursor: default; opacity: .45; }
 
+.life-page {
+  container-type: inline-size;
+}
+.life-card {
+  background: var(--surface);
+  border-radius: var(--plan-radius);
+  box-shadow: var(--shadow);
+  min-width: 0;
+  overflow-wrap: anywhere;
+  padding: var(--plan-padding);
+}
+.life-card h2 {
+  font-size: clamp(18px, 1.28vw, 24px);
+  letter-spacing: -.025em;
+  margin: 0;
+}
+.life-card p, .life-stat > div, .life-progress-line > span {
+  color: var(--dashmuted);
+  font-size: var(--plan-small);
+  margin: .35em 0 0;
+}
+.life-stats, .life-columns, .life-stack {
+  align-items: start;
+  display: grid;
+  gap: var(--plan-gap);
+  min-width: 0;
+}
+.life-stats {
+  align-items: stretch;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-bottom: var(--plan-gap);
+}
+.life-stat > div { display: flex; justify-content: space-between; gap: 8px; margin: 0; }
+.life-stat > strong { display: block; font-size: clamp(24px, 1.8vw, 34px); margin-top: .25em; }
+.life-columns { grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); }
+.life-card-heading, .life-progress-line {
+  align-items: center;
+  display: flex;
+  gap: clamp(8px, .94vw, 18px);
+}
+.life-card-heading { align-items: start; }
+.life-card-heading > div { flex: 1; min-width: 0; }
+.life-badge {
+  background: var(--fill);
+  border-radius: 99px;
+  color: var(--dashmuted);
+  font-size: var(--plan-small);
+  font-weight: 650;
+  padding: .25em .7em;
+  white-space: nowrap;
+}
+.life-badge.overdue { background: color-mix(in srgb, var(--danger) 12%, var(--surface)); color: var(--danger); }
+.life-progress-line { margin: 1.35rem 0 .85rem; }
+.life-progress-line > span { margin: 0; }
+.life-progress-line progress {
+  appearance: none;
+  background: var(--fill);
+  border: 0;
+  border-radius: 99px;
+  flex: 1;
+  height: clamp(6px, .48vw, 9px);
+  min-width: 0;
+  overflow: hidden;
+}
+.life-progress-line progress::-webkit-progress-bar { background: var(--fill); }
+.life-progress-line progress::-webkit-progress-value { background: var(--accent); border-radius: 99px; }
+.life-progress-line progress::-moz-progress-bar { background: var(--accent); border-radius: 99px; }
+.life-milestones { list-style: none; margin: 0 0 .7rem; padding: 0; }
+.life-milestones li {
+  align-items: center;
+  display: grid;
+  font-size: var(--plan-text);
+  gap: .7rem;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  min-height: var(--control-height);
+  padding-inline: .35rem;
+}
+.life-milestones .done { color: var(--dashmuted); text-decoration: line-through; }
+.mizan-dashboard .life-page .plan-check { width: var(--size); }
+.life-inline-form { display: grid; gap: .55rem; grid-template-columns: minmax(0, 1fr) auto; }
+.mizan-dashboard .life-inline-form input {
+  background: var(--fill);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--dashink);
+  font-size: var(--plan-text);
+  margin: 0;
+  min-width: 0;
+  padding: .55em .8em;
+  width: 100%;
+}
+.mizan-dashboard .life-empty { margin: 0; }
+.work-task-card h2 { margin-bottom: .75rem; }
+.mizan-dashboard .work-task-card .plan-row {
+  display: grid;
+  gap: .4rem .6rem;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  padding: .45rem 0;
+}
+.work-task-card .plan-row > .plan-check { grid-row: span 2; }
+.work-task-card .plan-row > .plan-row-main { grid-column: 2 / -1; }
+.work-task-card .plan-row > .plan-chip { justify-self: start; }
+.work-task-card .plan-row-main .task-meta { overflow-wrap: normal; word-break: normal; }
+.work-task-card .plan-row .row-edit { justify-self: end; }
+.plan-dialog .life-dialog-delete { margin-right: auto; }
+@container (max-width: 850px) {
+  .life-columns { grid-template-columns: minmax(0, 1fr); }
+}
+@container (max-width: 400px) {
+  .life-card-heading { flex-wrap: wrap; }
+  .life-card-heading > div { flex-basis: 100%; }
+}
+
 .plan-progress, .plan-list, .week-day, .plan-calendar, .calendar-detail, .habit-card, .habit-form, .task-quick, .habit-stats > section {
   background: var(--surface);
   border: 1px solid var(--line);

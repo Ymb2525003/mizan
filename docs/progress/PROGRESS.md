@@ -18,6 +18,10 @@ The focused Plan, entry, and original-planner browser run passed 19 tests. The f
 
 ## Current
 
+The Life Areas restoration has started with Work & Projects. Its dashboard reads existing preview projects and derives open and overdue Work tasks from the shared Plan state. The project store now accepts a blank deadline alongside existing dates. There is no import or rewrite of existing preview or legacy records.
+
+Lint, type checking and the production build passed. All 15 targeted Playwright tests passed, including project editing, milestone persistence, invalid data preservation, shared task edits and deletion, and layouts at 390, 768, 1024 and 1440 pixels. The full Playwright run reproduced BUG-010 in older Events, Finance and Fitness tests and reached its timeout before all specs ran. Milestone 004 remains in progress.
+
 **Today row correction (2026-11-30):** The user showed a second overflow in Today. Shared Plan rows now constrain their text column, wrap and clamp visible task text, and keep the delete action clear. The full description remains in the edit form. A synthetic desktop capture is `docs/progress/screenshots/2026-11-30-today-fix.png`; a browser regression covers 1498 and 390 pixel widths. Build, lint and typecheck pass; all seven focused dashboard tests reported passing, though the runner again held its server teardown open after test completion. Milestone 004 remains in progress.
 
 **Week card refinement (2026-11-30):** The user reported that the Monday description still crossed into Tuesday and Week text looked oversized. Week cards now choose two columns from their actual content width, while phone cards remain stacked. The Week heading, controls, task text, and empty state use smaller type. Long titles and descriptions wrap and clamp within the task row; the editor retains their full values. A fresh synthetic screenshot at 1351 × 651 is `docs/progress/screenshots/2026-11-30-week-fix.png`. Build, lint, typecheck and six focused browser tests passed, including 1918, 1587, 1351, and 390 pixel widths. The runner's Next server teardown still held the command open after all six tests passed. Milestone 004 remains in progress.

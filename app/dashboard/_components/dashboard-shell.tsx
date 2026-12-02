@@ -3,14 +3,13 @@
 import Link from 'next/link';
 import { useEffect, useState, type ReactNode } from 'react';
 import WeeklyReviewEditor from './weekly-review-editor';
-import ProjectEditor from './project-editor';
 import FitnessEditor from './fitness-editor';
 import SpiritualityEditor from './spirituality-editor';
 import ScreenTimeEditor from './screen-time-editor';
 import FinanceEditor from './finance-editor';
 import PlanWorkspace, { type PlanView } from './plan-workspace';
 
-type View = PlanView | 'projects' | 'fitness' | 'spirituality' | 'screen-time' | 'finance' | 'debt' | 'review' | 'settings';
+type View = PlanView | 'fitness' | 'spirituality' | 'screen-time' | 'finance' | 'debt' | 'review' | 'settings';
 type Settings = { name: string; greeting: string; location: string; currency: string };
 const SETTINGS_KEY = 'mizan.preview.settings.v1';
 const THEME_KEY = 'mizan.preview.theme.v1';
@@ -58,8 +57,8 @@ export default function DashboardShell() {
   const openView = (next: View) => { setVisited(previous => new Set(previous).add(next)); setView(next); setMoreOpen(false); setCommandOpen(false); window.scrollTo({ top: 0 }); };
   const toggleTheme = () => { const next = !dark; setDark(next); localStorage.setItem(THEME_KEY, next ? 'dark' : 'light'); };
   const updateSettings = (field: keyof Settings, value: string) => { const next = { ...settings, [field]: value }; setSettings(next); localStorage.setItem(SETTINGS_KEY, JSON.stringify(next)); };
-  const editors: Partial<Record<View, ReactNode>> = { projects: <ProjectEditor />, fitness: <FitnessEditor />, spirituality: <SpiritualityEditor />, 'screen-time': <ScreenTimeEditor />, finance: <FinanceEditor />, review: <WeeklyReviewEditor /> };
-  const isPlan = ['today', 'week', 'calendar', 'tasks', 'habits'].includes(view);
+  const editors: Partial<Record<View, ReactNode>> = { fitness: <FitnessEditor />, spirituality: <SpiritualityEditor />, 'screen-time': <ScreenTimeEditor />, finance: <FinanceEditor />, review: <WeeklyReviewEditor /> };
+  const isPlan = ['today', 'week', 'calendar', 'tasks', 'habits', 'projects'].includes(view);
   useEffect(() => {
     const onShortcut = (event: KeyboardEvent) => {
       if ((!event.metaKey && !event.ctrlKey) || event.key.toLowerCase() !== 'k' || document.querySelector('dialog[open]')) return;

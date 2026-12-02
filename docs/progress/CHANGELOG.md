@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Work & Projects dashboard
+
+- Restored the project and task summary cards, deadline and milestone progress, and compact project dialogs. Work tasks now use the Tasks page's existing edit, completion, and deletion actions.
+- Kept the existing browser storage keys and project records. Projects may now be saved without a deadline.
+
 ### Weekly Habits redesign (2026-12-02)
 
 - Added native date checkboxes in both weekly tables, green positive check-ins, pink avoidance check-ins, and muted upcoming days.

@@ -1,24 +1,31 @@
 'use client';
 
-import { FormEvent, useEffect, useState } from 'react';
-import { Project, projectCategories, PROJECT_KEY, readProjects } from '../_lib/projects';
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { isProjectDeadline, type Project, projectCategories, PROJECT_KEY, readProjects } from '../_lib/projects';
 
 const emptyProject = { name: '', outcome: '', due: '', tag: 'Work' };
 
-function dueLabel(due: string) {
-  const today = new Date();
-  const todayUtc = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
-  const [year, month, day] = due.split('-').map(Number);
-  const difference = Math.round((Date.UTC(year, month - 1, day) - todayUtc) / 86_400_000);
+function dueLabel(due: string, today: string) {
+  if (!due) return 'No deadline';
+  const difference = (Date.parse(due) - Date.parse(today)) / 86_400_000;
   return difference < 0 ? `${-difference}d late` : difference === 0 ? 'Due today' : `${difference}d left`;
 }
 
-export default function ProjectEditor() {
+type Props = {
+  today: string;
+  taskCount?: number;
+  overdueCount: number;
+  taskError: string;
+  taskRows: ReactNode[];
+  renderDialog: (title: string, close: () => void, children: ReactNode) => ReactNode;
+};
+
+export default function ProjectEditor({ today, taskCount, overdueCount, taskError, taskRows, renderDialog }: Props) {
   const [projects, setProjects] = useState<Project[]>([]);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState('');
   const [draft, setDraft] = useState(emptyProject);
-  const [editing, setEditing] = useState<string | null>(null);
+  const [editing, setEditing] = useState<Project | 'new' | null>(null);
   const [deleting, setDeleting] = useState<string | null>(null);
   const [milestoneDrafts, setMilestoneDrafts] = useState<Record<string, string>>({});
   const [snapshot, setSnapshot] = useState<string | null>(null);
@@ -42,9 +49,14 @@ export default function ProjectEditor() {
   function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const name = draft.name.trim();
-    if (!name || !draft.due) return;
+    if (!name || !isProjectDeadline(draft.due)) {
+      setError('Enter a project name and a valid deadline if needed.');
+      return;
+    }
     const fields = { ...draft, name, outcome: draft.outcome.trim() };
-    const next = editing ? projects.map((project) => project.id === editing ? { ...project, ...fields } : project) : [...projects, { id: crypto.randomUUID(), ...fields, milestones: [] }];
+    const next = editing && editing !== 'new'
+      ? projects.map((project) => project.id === editing.id ? { ...project, ...fields } : project)
+      : [...projects, { id: crypto.randomUUID(), ...fields, milestones: [] }];
     if (persist(next)) { setDraft(emptyProject); setEditing(null); }
   }
 
@@ -52,31 +64,96 @@ export default function ProjectEditor() {
     return persist(projects.map((project) => project.id === id ? updater(project) : project));
   }
 
-  return <section className="planner-section" id="projects" aria-labelledby="projects-heading">
-    <p className="eyebrow">Work</p><h2 id="projects-heading">Projects</h2>
-    <p>Projects are stored separately on this device. They do not read, change, or synchronize the legacy planner.</p>
-    {error && <p role="alert">{error}</p>}
-    {ready && <>
-      <form onSubmit={save}>
-        <label htmlFor="project-name">Project name</label><input id="project-name" required value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} />
-        <label htmlFor="project-outcome">Outcome (optional)</label><textarea id="project-outcome" value={draft.outcome} onChange={(event) => setDraft({ ...draft, outcome: event.target.value })} />
-        <label htmlFor="project-due">Due date</label><input id="project-due" required type="date" value={draft.due} onChange={(event) => setDraft({ ...draft, due: event.target.value })} />
-        <label htmlFor="project-category">Tag</label><select id="project-category" value={draft.tag} onChange={(event) => setDraft({ ...draft, tag: event.target.value })}>{!projectCategories.some((category) => category === draft.tag) && <option>{draft.tag}</option>}{projectCategories.map((category) => <option key={category}>{category}</option>)}</select>
-        <button type="submit">{editing ? 'Save project' : 'Add project'}</button>
-        {editing && <button type="button" onClick={() => { setEditing(null); setDraft(emptyProject); }}>Cancel editing</button>}
-      </form>
-      {projects.length === 0 ? <p>No projects yet.</p> : <ul className="project-list">{projects.slice().sort((a, b) => a.due.localeCompare(b.due) || a.name.localeCompare(b.name)).map((project) => {
-        const complete = project.milestones.filter((milestone) => milestone.done).length;
-        return <li key={project.id}><article>
-          <div className="section-heading"><div><h3>{project.name}</h3>{project.outcome && <p>{project.outcome}</p>}</div><p><strong>{dueLabel(project.due)}</strong><br />{project.due} · {project.tag}</p></div>
-          <p>{complete}/{project.milestones.length} milestones complete</p>
-          <button type="button" onClick={() => { setEditing(project.id); setDraft({ name: project.name, outcome: project.outcome, due: project.due, tag: project.tag }); }}>Edit {project.name}</button>
-          <button type="button" onClick={() => setDeleting(project.id)}>Delete {project.name}</button>
-          {deleting === project.id && <div role="group" aria-label={`Confirm deletion of ${project.name}`}><p>Delete {project.name} and its milestones?</p><button type="button" onClick={() => { if (persist(projects.filter((item) => item.id !== project.id))) { setDeleting(null); if (editing === project.id) { setEditing(null); setDraft(emptyProject); } } }}>Confirm delete</button><button type="button" onClick={() => setDeleting(null)}>Cancel deletion</button></div>}
-          <ul>{project.milestones.map((milestone) => <li key={milestone.id}><span>{milestone.title} {milestone.done && '(completed)'}</span><button type="button" aria-pressed={milestone.done} onClick={() => updateProject(project.id, (item) => ({ ...item, milestones: item.milestones.map((value) => value.id === milestone.id ? { ...value, done: !value.done } : value) }))}>Mark {milestone.title} {milestone.done ? 'incomplete' : 'complete'}</button><button type="button" onClick={() => updateProject(project.id, (item) => ({ ...item, milestones: item.milestones.filter((value) => value.id !== milestone.id) }))}>Delete milestone {milestone.title}</button></li>)}</ul>
-          <form onSubmit={(event) => { event.preventDefault(); const title = (milestoneDrafts[project.id] ?? '').trim(); if (title && updateProject(project.id, (item) => ({ ...item, milestones: [...item.milestones, { id: crypto.randomUUID(), title, done: false }] }))) setMilestoneDrafts({ ...milestoneDrafts, [project.id]: '' }); }}><label htmlFor={`milestone-${project.id}`}>New milestone for {project.name}</label><input id={`milestone-${project.id}`} required value={milestoneDrafts[project.id] ?? ''} onChange={(event) => setMilestoneDrafts({ ...milestoneDrafts, [project.id]: event.target.value })} /><button type="submit">Add milestone</button></form>
-        </article></li>;
-      })}</ul>}
-    </>}
+  function openEditor(project: Project | 'new') {
+    setError('');
+    setEditing(project);
+    setDraft(project === 'new' ? emptyProject : { name: project.name, outcome: project.outcome, due: project.due, tag: project.tag });
+  }
+
+  function addMilestone(event: FormEvent<HTMLFormElement>, project: Project) {
+    event.preventDefault();
+    const title = (milestoneDrafts[project.id] ?? '').trim();
+    if (!title) return;
+    const milestone = { id: crypto.randomUUID(), title, done: false };
+    if (updateProject(project.id, item => ({ ...item, milestones: [...item.milestones, milestone] }))) {
+      setMilestoneDrafts(previous => ({ ...previous, [project.id]: '' }));
+    }
+  }
+
+  const projectToDelete = projects.find(project => project.id === deleting);
+  const closeDialog = () => { setEditing(null); setDeleting(null); setError(''); };
+  return <section className="plan-page life-page projects-page" id="projects" aria-labelledby="projects-heading">
+    <header className="plan-header">
+      <div><p>Work &amp; Projects</p><h1 id="projects-heading">Deep work, shipped</h1></div>
+      <button className="plan-button primary" type="button" disabled={!ready} onClick={() => openEditor('new')}>＋ New project</button>
+    </header>
+    {error && !editing && !projectToDelete && <p role="alert">{error}</p>}
+    <div className="life-stats">
+      <section className="life-card life-stat"><div><span>Active projects</span><span aria-hidden="true">▣</span></div><strong>{ready ? projects.length : '—'}</strong><p>in progress</p></section>
+      <section className="life-card life-stat"><div><span>Open work tasks</span><span aria-hidden="true">✓</span></div><strong>{taskCount ?? '—'}</strong><p>{taskError ? 'Tasks unavailable' : `${overdueCount} overdue`}</p></section>
+    </div>
+    <div className="life-columns">
+      <div className="life-stack">
+        {ready && projects.length === 0 && <p className="life-card life-empty">No projects yet.</p>}
+        {projects.map(project => {
+          const complete = project.milestones.filter(milestone => milestone.done).length;
+          const total = project.milestones.length;
+          return <article className="life-card" key={project.id}>
+            <header className="life-card-heading">
+              <div><h2>{project.name}</h2>{project.outcome && <p>{project.outcome}</p>}</div>
+              <span className={'life-badge' + (project.due && project.due < today ? ' overdue' : '')}>{dueLabel(project.due, today)}</span>
+              <button className="plan-button compact" type="button" aria-label={`Edit ${project.name}`} onClick={() => openEditor(project)}>Edit</button>
+            </header>
+            <div className="life-progress-line">
+              <progress aria-label={`Milestones for ${project.name}`} value={complete} max={total || 1} />
+              <span aria-label={`${complete} of ${total} milestones complete`}>{complete}/{total}</span>
+            </div>
+            <ul className="life-milestones">{project.milestones.map(milestone => <li key={milestone.id}>
+              <button className={'plan-check' + (milestone.done ? ' checked' : '')} type="button" aria-label={`Mark ${milestone.title} ${milestone.done ? 'incomplete' : 'complete'}`} aria-pressed={milestone.done}
+                onClick={() => updateProject(project.id, item => ({ ...item, milestones: item.milestones.map(value => value.id === milestone.id ? { ...value, done: !value.done } : value) }))}>{milestone.done ? '✓' : ''}</button>
+              <span className={milestone.done ? 'done' : undefined}>{milestone.title}</span>
+              <button className="plan-icon-button" type="button" aria-label={`Delete milestone ${milestone.title}`}
+                onClick={() => updateProject(project.id, item => ({ ...item, milestones: item.milestones.filter(value => value.id !== milestone.id) }))}>×</button>
+            </li>)}</ul>
+            <form className="life-inline-form" onSubmit={event => addMilestone(event, project)}>
+              <input required placeholder="Add milestone" aria-label={`New milestone for ${project.name}`} value={milestoneDrafts[project.id] ?? ''}
+                onChange={event => setMilestoneDrafts({ ...milestoneDrafts, [project.id]: event.target.value })} />
+              <button className="plan-button" type="submit" aria-label="Add milestone">＋ Add</button>
+            </form>
+          </article>;
+        })}
+      </div>
+      <section className="life-card work-task-card" aria-labelledby="work-tasks-heading">
+        <h2 id="work-tasks-heading">Open work tasks</h2>
+        {taskError ? <p role="alert">{taskError}</p> : taskRows.length ? taskRows : <p>All clear.</p>}
+      </section>
+    </div>
+    {editing && renderDialog(editing === 'new' ? 'New project' : 'Edit project', closeDialog, <form onSubmit={save}>
+      <div className="plan-form">
+        {error && <p role="alert">{error}</p>}
+        <label>Project name<input required data-initial-focus value={draft.name} onChange={event => setDraft({ ...draft, name: event.target.value })} /></label>
+        <label>Outcome (optional)<textarea rows={3} value={draft.outcome} onChange={event => setDraft({ ...draft, outcome: event.target.value })} /></label>
+        <div className="plan-form-pair">
+          <label>Due date<input type="date" value={draft.due} onChange={event => setDraft({ ...draft, due: event.target.value })} /></label>
+          <label>Tag<select value={draft.tag} onChange={event => setDraft({ ...draft, tag: event.target.value })}>
+            {projectCategories.map(category => <option key={category}>{category}</option>)}
+            {!projectCategories.some(category => category === draft.tag) && <option>{draft.tag}</option>}
+          </select></label>
+        </div>
+      </div>
+      <footer>
+        {editing !== 'new' && <button className="plan-button danger life-dialog-delete" type="button" onClick={() => { setDeleting(editing.id); setEditing(null); }}>Delete project</button>}
+        <button className="plan-button" type="button" onClick={closeDialog}>Cancel</button>
+        <button className="plan-button primary" type="submit">{editing === 'new' ? 'Add project' : 'Save project'}</button>
+      </footer>
+    </form>)}
+    {projectToDelete && renderDialog('Delete project', closeDialog, <>
+      <p className="plan-dialog-message">Delete {projectToDelete.name} and its milestones?</p>
+      {error && <p className="plan-dialog-message" role="alert">{error}</p>}
+      <footer>
+        <button type="button" className="plan-button" onClick={() => { setDeleting(null); openEditor(projectToDelete); }}>Cancel deletion</button>
+        <button type="button" className="plan-button danger" onClick={() => { if (persist(projects.filter(item => item.id !== deleting))) closeDialog(); }}>Confirm delete</button>
+      </footer>
+    </>)}
   </section>;
 }

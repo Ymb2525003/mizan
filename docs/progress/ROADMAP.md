@@ -28,3 +28,5 @@ Plan reference checkpoint (2026-12-02): match the supplied desktop dark referenc
 Avoidance Habits follow-up (2026-12-02): match the supplied matrix column positions, row spacing, delete control, and inline add form. Verify the desktop layout and phone scrolling alongside check-in and delete confirmation behavior.
 
 Weekly Habits redesign (2026-12-02): distinguish positive and avoidance check-ins, expose seven independently editable dates per row, and preserve every dated check-in when a habit changes type. Verify category selection, keyboard focus, persistence, and the desktop and phone layouts.
+
+Life Areas restoration (004): use the original planner and supplied screenshots to recover dashboard layouts and interactions. Restore Work & Projects first, including project dialogs, milestone progress, a responsive dashboard, and editing the same Work tasks as the Tasks page. Verify project persistence, task sharing, and responsive layout before continuing through Fitness & Energy, Spirituality, and Screen Time. Verify legacy preservation, cross-page behavior, and theme compatibility before closing 004.

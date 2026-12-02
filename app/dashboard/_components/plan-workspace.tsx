@@ -1,8 +1,9 @@
 'use client';
 
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import ProjectEditor from './project-editor';
 
-export type PlanView = 'today' | 'week' | 'calendar' | 'tasks' | 'habits';
+export type PlanView = 'today' | 'week' | 'calendar' | 'tasks' | 'habits' | 'projects';
 type Task = { id: string; title: string; date: string; time: string; tag: string; description: string; done: boolean; duration?: number; focus?: boolean };
 type Event = { id: string; title: string; date: string; time: string; description: string };
 type Habit = { id: string; name: string; tag: string; days: Record<string, true> };
@@ -235,7 +236,7 @@ export default function PlanWorkspace({ view, openView, onTaskCount, commandOpen
         <span className="event-dot" aria-hidden="true">◇</span>}
       <button className={'plan-row-main' + (taskItem?.done ? ' done' : '')} onClick={edit}>
         <span>{!detailed && time && <b>{time} </b>}{item.title}</span>
-        {meta && <small>{meta}</small>}
+        {meta && <small className="task-meta">{meta}</small>}
         {item.description && <small>{item.description}</small>}
       </button>
       {detailed && taskItem && <CategoryChip category={taskItem.tag} />}
@@ -564,7 +565,17 @@ export default function PlanWorkspace({ view, openView, onTaskCount, commandOpen
   }
 
   if (!ready) return <section className="planner-section"><p>Loading your Plan workspace…</p></section>;
-  const content = storageError ? <section className="planner-section"><p role="alert">{storageError}</p></section>
+  const workTasks = view === 'projects' && !storageError
+    ? ordered(plan.tasks.filter(task => task.tag === 'Work' && !task.done))
+    : [];
+  const content = view === 'projects' ? <ProjectEditor
+    today={date}
+    taskCount={storageError ? undefined : workTasks.length}
+    overdueCount={workTasks.filter(task => task.date && task.date < date).length}
+    taskError={storageError}
+    taskRows={workTasks.map(task => row(task, true, true))}
+    renderDialog={(title, close, children) => <Modal title={title} close={close}>{children}</Modal>}
+  /> : storageError ? <section className="planner-section"><p role="alert">{storageError}</p></section>
     : ({ today: renderToday, week: renderWeek, calendar: renderCalendar, tasks: renderTasks, habits: renderHabits })[view]();
   const query = command.trim().toLowerCase();
   return <>
