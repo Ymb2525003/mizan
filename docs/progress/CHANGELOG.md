@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Screen Time dashboard
+
+- Restored the daily usage ring and allowance, the bedtime fields, app meters and five-minute controls, and the seven-day chart with a current-limit reference line.
+- Retained logged minutes when an app is removed. New rollover records carry per-app usage alongside the existing daily totals.
+
 ### Spirituality dashboard and Sadaqah
 
 - Restored the saved prayer schedule and countdown, categorized practices, Quran daily and Khatam progress, and the Monday-to-Sunday Sadaqah tracker.

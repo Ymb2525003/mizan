@@ -34,3 +34,5 @@ Life Areas restoration (004): use the original planner and supplied screenshots 
 Fitness & Energy checkpoint (004): restore data-driven stats, fitness focus, goal and weight dialogs, seven-day trends, hydration and daily tracker history. Preserve existing workout routines, sessions and weekly goals through the same preview store. Verify pre-existing data, date navigation, custom tracker history and responsive layouts.
 
 Spirituality checkpoint (004): restore the saved prayer schedule, worship checklist, Quran progress and weekly Sadaqah dashboard. Allow an explicit opt-in to show the same good deed as a linked expense. Verify rollover, validation, currency, responsive layout, and finance totals, editing and deletion.
+
+Screen Time checkpoint (004): restore the usage ring, daily limit and bedtime, per-app controls, and seven-day chart. Preserve previous aggregate totals and retain per-app records when a day rolls over or an app is removed. Verify daily limits, keyboard entry, rollover, persistence, and the four responsive widths.

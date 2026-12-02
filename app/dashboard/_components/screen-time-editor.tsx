@@ -1,30 +1,216 @@
 'use client';
 
-import { FormEvent, useEffect, useRef, useState } from 'react';
-import { localDate, readScreenTime, resetForNewDay, SCREEN_TIME_KEY, ScreenTimeData, totalMinutes } from '../_lib/screen-time';
+import { useEffect, useState, type CSSProperties, type FormEvent } from 'react';
+import PlannerDialog from './planner-dialog';
+import {
+  defaultScreenTime, isBedtime, isScreenLimit, localDate, readScreenTime, resetForNewDay, SCREEN_TIME_KEY, totalMinutes,
+  type ScreenApp, type ScreenTimeData,
+} from '../_lib/screen-time';
 
-const blankDraft = () => ({ name: '' });
-const daysBefore = (day: string, amount: number) => { const date = new Date(`${day}T00:00:00`); date.setDate(date.getDate() - amount); return localDate(date); };
+const clock = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' });
+const weekday = new Intl.DateTimeFormat('en-GB', { weekday: 'short' });
+const fullDate = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'short' });
+const ringRadius = 46;
+const ringLength = 2 * Math.PI * ringRadius;
+
+function daysEnding(day: string) {
+  return Array.from({ length: 7 }, (_, index) => {
+    const date = new Date(day + 'T12:00:00');
+    date.setDate(date.getDate() - 6 + index);
+    return date;
+  });
+}
+
+function ScreenHistory({ data, used }: { data: ScreenTimeData; used: number }) {
+  const days = daysEnding(data.day);
+  const amounts = days.map((date, index) => index === 6 ? used : data.totals[localDate(date)] ?? 0);
+  const scale = Math.max(data.limit, ...amounts) * 1.24;
+  const height = (value: number) => (100 * value / scale) + '%';
+  return <section className="life-card screen-chart-card" aria-labelledby="screen-history-heading">
+    <header className="life-split">
+      <h2 id="screen-history-heading">Last 7 days</h2>
+      <p className="screen-limit-legend"><span aria-hidden="true">Limit {data.limit}m</span><span className="sr-only">Current daily limit: {data.limit} minutes</span></p>
+    </header>
+    <div className="screen-chart">
+      <div className="screen-limit-line" style={{ bottom: height(data.limit) }} aria-hidden="true" />
+      <ul aria-label="Daily screen time">
+        {days.map((date, index) => {
+          const amount = amounts[index];
+          const today = index === 6;
+          return <li className={today ? 'current' : undefined} key={localDate(date)}
+            aria-label={`${today ? 'Today' : fullDate.format(date)}: ${amount} minutes`}>
+            <div className="screen-bar" style={{ '--bar-height': height(amount) } as CSSProperties}>
+              <strong>{amount}m</strong>
+            </div>
+            <span className="screen-day-label">{today ? 'Today' : weekday.format(date).slice(0, 2)}</span>
+          </li>;
+        })}
+      </ul>
+    </div>
+  </section>;
+}
 
 export default function ScreenTimeEditor() {
-  const [data, setData] = useState<ScreenTimeData>({ day: localDate(), limit: 60, bedtime: '22:30', apps: [], totals: {} });
-  const [ready, setReady] = useState(false), [snapshot, setSnapshot] = useState<string | null>(null), [error, setError] = useState(''), [message, setMessage] = useState('');
-  const [draft, setDraft] = useState(blankDraft), [deleting, setDeleting] = useState<string | null>(null);
+  const [stored, setStored] = useState(defaultScreenTime);
+  const [ready, setReady] = useState(false);
+  const [day, setDay] = useState(localDate);
+  const [snapshot, setSnapshot] = useState<string | null>(null);
+  const [name, setName] = useState('');
+  const [deleting, setDeleting] = useState<ScreenApp | null>(null);
   const [limitDraft, setLimitDraft] = useState('60');
-  const deleteTriggers = useRef<Record<string, HTMLButtonElement | null>>({});
+  const [error, setError] = useState('');
+  const [message, setMessage] = useState('');
 
-  useEffect(() => { const timer = window.setTimeout(() => { try { const loaded = resetForNewDay(readScreenTime()); setData(loaded); setLimitDraft(String(loaded.limit)); setSnapshot(localStorage.getItem(SCREEN_TIME_KEY)); setReady(true); } catch { setError('Screen time data could not be read. No changes will be saved.'); } }, 0); return () => window.clearTimeout(timer); }, []);
-  function persist(next: ScreenTimeData) { try { if (localStorage.getItem(SCREEN_TIME_KEY) !== snapshot) { setError('Screen time changed in another tab. Reload before saving; your changes were not saved.'); return false; } const serialized = JSON.stringify(next); localStorage.setItem(SCREEN_TIME_KEY, serialized); setSnapshot(serialized); setData(next); setError(''); return true; } catch { setError('Screen time changes could not be saved. Please check browser storage.'); return false; } }
-  function addApp(event: FormEvent<HTMLFormElement>) { event.preventDefault(); const name = draft.name.trim(); if (!name) return; if (persist({ ...data, apps: [...data.apps, { id: crypto.randomUUID(), name, minutes: 0 }] })) { setDraft(blankDraft()); setMessage(`${name} is now being tracked.`); } }
-  function changeMinutes(id: string, delta: number) { const app = data.apps.find((item) => item.id === id); if (!app) return; const otherMinutes = totalMinutes(data) - app.minutes; const minutes = Math.max(0, Math.min(1440 - otherMinutes, app.minutes + delta)); if (minutes !== app.minutes && persist({ ...data, apps: data.apps.map((item) => item.id === id ? { ...item, minutes } : item) })) setMessage(`${app.name}: ${minutes} minutes today.`); }
-  function setLimit(value: string) { setLimitDraft(value); const limit = Number(value); if (Number.isInteger(limit) && limit >= 5 && limit <= 1440) persist({ ...data, limit }); }
-  function validateLimit() { const limit = Number(limitDraft); if (!Number.isInteger(limit) || limit < 5 || limit > 1440) { setLimitDraft(String(data.limit)); setError('Daily limit must be a whole number from 5 to 1440 minutes.'); } }
-  const used = totalMinutes(data), remaining = data.limit - used, days = Array.from({ length: 7 }, (_, index) => daysBefore(data.day, 6 - index));
+  useEffect(() => {
+    const load = window.setTimeout(() => {
+      try {
+        const loaded = readScreenTime();
+        setStored(loaded);
+        setLimitDraft(String(loaded.limit));
+        setSnapshot(localStorage.getItem(SCREEN_TIME_KEY));
+        setReady(true);
+      } catch {
+        setError('Screen time data could not be read. No changes will be saved.');
+      }
+    }, 0);
+    const refreshDay = () => setDay(localDate());
+    const timer = window.setInterval(refreshDay, 15_000);
+    document.addEventListener('visibilitychange', refreshDay);
+    return () => {
+      window.clearTimeout(load);
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', refreshDay);
+    };
+  }, []);
 
-  return <section className="planner-section" id="screen-time" aria-labelledby="screen-time-heading"><p className="eyebrow">Screen time</p><h2 id="screen-time-heading">Screen time boundaries</h2><p>Daily app totals and limits are stored separately on this device. They do not read, change, or synchronize the legacy planner.</p>{error && <p role="alert">{error}</p>}{ready && <>
-    <section className="screen-summary" aria-label="Today’s screen time"><div><strong>{used}m</strong><span>of {data.limit}m today</span></div><p className={remaining < 0 ? 'screen-over' : ''}>{remaining < 0 ? `${Math.abs(remaining)}m over your limit` : `${remaining}m left today`}</p><label htmlFor="screen-limit">Daily limit (minutes)<input id="screen-limit" type="number" min="5" max="1440" step="5" value={limitDraft} onChange={(event) => setLimit(event.target.value)} onBlur={validateLimit} /></label><label htmlFor="screen-bedtime">Phone off at<input id="screen-bedtime" type="time" value={data.bedtime} onChange={(event) => { const bedtime = event.target.value; if (/^([01]\d|2[0-3]):[0-5]\d$/.test(bedtime)) persist({ ...data, bedtime }); }} /></label></section>
-    <section className="screen-card" aria-labelledby="screen-apps-heading"><h3 id="screen-apps-heading">Social apps today</h3><p>Use the controls to log five minutes at a time.</p><form className="inline-fields" onSubmit={addApp}><label htmlFor="screen-app-name">App name<input id="screen-app-name" maxLength={200} required value={draft.name} onChange={(event) => setDraft({ name: event.target.value })} /></label><button type="submit">Add app</button></form>{data.apps.length === 0 ? <p>No apps are being tracked yet.</p> : <ul className="screen-app-list">{data.apps.map((app) => <li key={app.id}><strong>{app.name}</strong><output>{app.minutes}m</output><div><button type="button" aria-label={`Five minutes less for ${app.name}`} disabled={app.minutes === 0} onClick={() => changeMinutes(app.id, -5)}>−5 min</button><button type="button" aria-label={`Five minutes more for ${app.name}`} disabled={used >= 1440} onClick={() => changeMinutes(app.id, 5)}>+5 min</button></div><button ref={(element) => { deleteTriggers.current[app.id] = element; }} type="button" onClick={() => setDeleting(app.id)}>Delete {app.name}</button>{deleting === app.id && <div role="group" aria-label={`Confirm deletion of ${app.name}`}><p>Stop tracking {app.name}?</p><button type="button" onClick={() => { if (persist({ ...data, apps: data.apps.filter((item) => item.id !== app.id) })) setDeleting(null); }}>Confirm delete</button><button type="button" onClick={() => { setDeleting(null); window.setTimeout(() => deleteTriggers.current[app.id]?.focus(), 0); }}>Cancel deletion</button></div>}</li>)}</ul>}</section>
-    <section className="screen-card" aria-labelledby="screen-history-heading"><h3 id="screen-history-heading">Last 7 days</h3><ul className="screen-history">{days.map((day) => { const minutes = day === data.day ? used : data.totals[day] ?? 0; return <li key={day}><span>{day === data.day ? 'Today' : day.slice(5)}</span><strong>{minutes}m</strong><span className={minutes > data.limit ? 'screen-over' : ''}>{minutes > data.limit ? 'Over limit' : 'Within limit'}</span></li>; })}</ul></section>
-    {message && <p role="status">{message}</p>}
-  </>}</section>;
+  const data = resetForNewDay(stored, day);
+  const used = totalMinutes(data);
+  const remaining = data.limit - used;
+  const fraction = Math.min(used / data.limit, 1);
+  const limitStatus = remaining === 0 ? 'Daily limit reached' : remaining > 0 ? `${remaining}m left today` : `${-remaining}m over limit`;
+
+  function update(change: (current: ScreenTimeData) => ScreenTimeData) {
+    try {
+      if (localStorage.getItem(SCREEN_TIME_KEY) !== snapshot) {
+        setError('Screen time changed in another tab. Reload before saving; your changes were not saved.');
+        return false;
+      }
+      const current = resetForNewDay(stored);
+      const next = change(current);
+      if (next === stored) return true;
+      const raw = JSON.stringify(next);
+      localStorage.setItem(SCREEN_TIME_KEY, raw);
+      setSnapshot(raw);
+      setStored(next);
+      setDay(next.day);
+      setError('');
+      return true;
+    } catch {
+      setError('Screen time changes could not be saved. Please check browser storage.');
+      return false;
+    }
+  }
+
+  function addApp(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const label = name.trim();
+    if (!label) return;
+    if (update(current => ({ ...current, apps: [...current.apps, { id: crypto.randomUUID(), name: label, minutes: 0 }] }))) {
+      setName('');
+      setMessage(label + ' is now being tracked.');
+    }
+  }
+
+  function adjustApp(app: ScreenApp, delta: number) {
+    update(current => {
+      const minutes = current.apps.find(item => item.id === app.id)?.minutes ?? 0;
+      const next = Math.max(0, Math.min(1440 - totalMinutes(current) + minutes, minutes + delta));
+      return { ...current, apps: current.apps.map(item => item.id === app.id ? { ...item, minutes: next } : item) };
+    });
+  }
+
+  function updateLimit(value: string) {
+    setLimitDraft(value);
+    const limit = Number(value);
+    if (isScreenLimit(limit) && limit !== data.limit) update(current => ({ ...current, limit }));
+  }
+
+  function validateLimit() {
+    if (isScreenLimit(Number(limitDraft))) return;
+    setLimitDraft(String(data.limit));
+    setError('Daily limit must be a whole number from 5 to 1440 minutes.');
+  }
+
+  function removeApp() {
+    if (!deleting) return;
+    const id = deleting.id;
+    if (update(current => {
+      const app = current.apps.find(item => item.id === id);
+      if (!app) return current;
+      return {
+        ...current, apps: current.apps.filter(item => item.id !== id),
+        removedApps: app.minutes ? [...(current.removedApps ?? []), app] : current.removedApps,
+      };
+    })) {
+      setDeleting(null);
+      setMessage(deleting.name + ' removed. Logged minutes are kept in history.');
+    }
+  }
+
+  return <section className="plan-page life-page screen-page" id="screen-time" aria-labelledby="screen-time-heading">
+    <header className="plan-header"><div><p>Screen time boundaries</p><h1 id="screen-time-heading">Protect your attention</h1></div></header>
+    {error && !deleting && <p className="life-feedback" role="alert">{error}</p>}
+    {ready && <div className="life-columns screen-columns">
+      <section className="life-card screen-usage" aria-label="Today’s screen time">
+        <div className={'screen-ring' + (remaining < 0 ? ' over' : '')}>
+          <svg viewBox="0 0 110 110" aria-hidden="true">
+            <circle className="screen-ring-track" cx="55" cy="55" r={ringRadius} />
+            {used > 0 && <circle className="screen-ring-progress" cx="55" cy="55" r={ringRadius} pathLength={ringLength}
+              strokeDasharray={ringLength} strokeDashoffset={ringLength * (1 - fraction)} transform="rotate(-90 55 55)" />}
+          </svg>
+          <div><strong>{used}m</strong><span>of {data.limit}m</span></div>
+        </div>
+        <output className={'life-badge screen-allowance' + (remaining < 0 ? ' overdue' : '')}>{limitStatus}</output>
+        <div className="plan-form-pair life-fields screen-settings">
+          <label>Daily limit (min)<input type="number" min="5" max="1440" step="1" inputMode="numeric" value={limitDraft}
+            onChange={event => updateLimit(event.target.value)} onBlur={validateLimit} /></label>
+          <label>Phone off at<input type="time" value={data.bedtime} onChange={event => {
+            const bedtime = event.target.value;
+            if (isBedtime(bedtime)) update(current => ({ ...current, bedtime }));
+          }} /></label>
+        </div>
+        <p>Bedtime cutoff {clock.format(new Date('2000-01-01T' + data.bedtime))}. Phone charges outside the bedroom.</p>
+      </section>
+      <div className="life-stack">
+        <section className="life-card screen-apps" aria-labelledby="screen-apps-heading">
+          <header className="life-split"><h2 id="screen-apps-heading">Social apps today</h2><p>Tap ± to log 5 minutes</p></header>
+          {data.apps.length > 0 ? <ul>{data.apps.map(app => <li key={app.id}>
+            <span className="screen-app-icon" aria-hidden="true">{Array.from(app.name)[0]}</span>
+            <div className="screen-app-info"><strong>{app.name}</strong>
+              <div className="life-progress-line"><progress aria-label={`${app.name} usage toward the daily limit`} value={Math.min(app.minutes, data.limit)} max={data.limit} /></div>
+            </div>
+            <div className="life-stepper">
+              <button type="button" aria-label={`Five minutes less for ${app.name}`} disabled={!app.minutes} onClick={() => adjustApp(app, -5)}>−</button>
+              <output aria-label={`${app.name} minutes today`}>{app.minutes}m</output>
+              <button type="button" aria-label={`Five minutes more for ${app.name}`} disabled={used >= 1440} onClick={() => adjustApp(app, 5)}>+</button>
+            </div>
+            <button className="plan-icon-button" type="button" aria-label={`Delete ${app.name}`} onClick={() => { setError(''); setDeleting(app); }}>×</button>
+          </li>)}</ul> : <p className="screen-empty">No apps are being tracked yet.</p>}
+          <form className="life-inline-form" onSubmit={addApp}>
+            <input aria-label="App name" placeholder="Add an app to track" maxLength={200} required value={name}
+              onChange={event => setName(event.target.value)} />
+            <button className="plan-button" type="submit" aria-label="Add app">＋ Add</button>
+          </form>
+        </section>
+        <ScreenHistory data={data} used={used} />
+      </div>
+    </div>}
+    {message && <p className="sr-only" role="status">{message}</p>}
+    {deleting && <PlannerDialog title="Stop tracking app?" close={() => setDeleting(null)}>
+      <p className="plan-dialog-message">Stop tracking {deleting.name}? Logged minutes will stay in your history.</p>
+      {error && <p className="plan-dialog-message" role="alert">{error}</p>}
+      <footer><button className="plan-button" type="button" onClick={() => setDeleting(null)}>Cancel deletion</button>
+        <button className="plan-button danger" type="button" onClick={removeApp}>Confirm delete</button></footer>
+    </PlannerDialog>}
+  </section>;
 }

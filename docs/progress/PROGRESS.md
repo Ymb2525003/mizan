@@ -18,6 +18,10 @@ The focused Plan, entry, and original-planner browser run passed 19 tests. The f
 
 ## Current
 
+Screen Time now presents today's ring, current allowance, compact settings, app meters and a seven-day chart. Existing values and historical aggregates load under the same `mizan.preview.screen-time.v1` key. Removed apps retain their logged usage; new rollovers record dated per-app usage alongside totals. Earlier aggregate-only days remain aggregate-only.
+
+Screen Time verification: lint, production build, type checking and all seven focused Playwright tests passed. Checked keyboard entry, live limit and chart updates, settings persistence, date rollover and preservation of usage after an app is removed. The layout passed at 390, 768, 1024 and 1440 pixels.
+
 Spirituality now has the original prayer status, worship categories, Quran progress and weekly Sadaqah layout. The legacy countdown used saved practice times, and the restored version follows the same approach. The optional JAKIM zone labels the schedule, and Settings supplies the location and currency. Optional date histories and linked-expense flags extend the existing Spirituality key. Expenses includes opted-in deeds directly from Spirituality, so saving, editing or deleting a deed requires one write. There is no legacy import and existing manual finance entries remain independent.
 
 Spirituality and Expenses verification: lint, production build, type checking, and all 12 targeted Playwright tests passed. Covered daily rollover, retained history, invalid dates, explicit ledger opt-in, edit/delete consistency, and layout at 390, 768, 1024 and 1440 pixels. Reviewed light dashboard captures. Finance tests use current navigation and retain manual expense coverage.

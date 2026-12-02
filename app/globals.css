@@ -658,6 +658,104 @@ button:hover { background: #145333; }
   .spirituality-stats { grid-template-columns: minmax(0, 1fr); }
 }
 
+.screen-columns { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
+.screen-usage { text-align: center; }
+.screen-ring {
+  display: grid;
+  margin: .3rem auto;
+  position: relative;
+  width: min(100%, clamp(144px, 11.6vw, 220px));
+}
+.screen-ring svg { fill: none; stroke-width: 9px; width: 100%; }
+.screen-ring-track { stroke: var(--line); }
+.screen-ring-progress { stroke: var(--screen); stroke-linecap: round; transition: stroke-dashoffset .24s ease; }
+.screen-ring.over .screen-ring-progress { stroke: var(--danger); }
+.screen-ring > div { align-content: center; display: grid; grid-area: 1 / 1; inset: 0; position: absolute; }
+.screen-ring strong { font-size: clamp(32px, 2.45vw, 48px); letter-spacing: -.045em; }
+.screen-ring span { color: var(--dashmuted); font-size: var(--plan-small); }
+.screen-allowance { background: var(--good-fill); color: var(--good); display: inline-block; margin: .35rem 0 1.2rem; }
+.screen-settings { text-align: left; }
+.mizan-dashboard .screen-settings label { color: var(--dashmuted); display: grid; font-size: var(--plan-small); font-weight: 650; gap: .5em; margin: 0; min-width: 0; }
+.screen-usage > p { margin-top: .9rem; }
+.screen-apps { container-type: inline-size; }
+.screen-apps ul { display: grid; gap: .85rem; list-style: none; margin: 1.15rem 0; padding: 0; }
+.screen-apps li {
+  align-items: center;
+  display: grid;
+  gap: clamp(.45rem, .94vw, 1rem);
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  min-width: 0;
+}
+.mizan-dashboard .screen-app-icon {
+  align-items: center;
+  background: color-mix(in srgb, var(--screen) 15%, var(--surface));
+  border-radius: 12px;
+  color: var(--screen);
+  display: flex;
+  font-size: var(--plan-text);
+  font-weight: 750;
+  height: clamp(36px, 3.2vw, 54px);
+  justify-content: center;
+  width: clamp(36px, 3.2vw, 54px);
+}
+.screen-app-info { min-width: 0; }
+.screen-app-info .life-progress-line { margin: .35rem 0 0; }
+.screen-app-info progress::-webkit-progress-value { background: var(--screen); }
+.screen-app-info progress::-moz-progress-bar { background: var(--screen); }
+.screen-apps .life-stepper output { min-width: 3ch; }
+.screen-apps .screen-empty { margin-block: .8rem; }
+.screen-limit-legend { align-items: center; display: flex; gap: .35rem; }
+.screen-limit-legend::before { border-top: 2px dashed var(--danger); content: ""; width: 1rem; }
+.screen-chart {
+  height: clamp(154px, 14.4vw, 265px);
+  margin: .65rem 0 2rem;
+  position: relative;
+}
+.screen-chart ul {
+  align-items: end;
+  display: grid;
+  gap: .15rem;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  height: 100%;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  position: relative;
+}
+.screen-limit-line { border-top: 2px dashed color-mix(in srgb, var(--danger) 70%, var(--surface)); inset-inline: 0; position: absolute; }
+.screen-chart li { height: 100%; min-width: 0; position: relative; }
+.screen-bar {
+  background: color-mix(in srgb, var(--screen) 59%, var(--surface));
+  border-radius: clamp(4px, .65vw, 12px);
+  bottom: 0;
+  height: max(3px, var(--bar-height));
+  inset-inline: 25%;
+  position: absolute;
+}
+.screen-chart .current .screen-bar { background: var(--screen); }
+.screen-bar strong, .screen-day-label {
+  color: var(--dashmuted);
+  font-size: var(--plan-small);
+  inset-inline-start: 50%;
+  position: absolute;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.screen-bar strong { bottom: calc(100% + .45em); }
+.screen-day-label { bottom: -1.7em; }
+.screen-chart .current .screen-day-label { color: var(--dashink); font-weight: 750; }
+@container (max-width: 820px) {
+  .screen-columns { grid-template-columns: minmax(0, 1fr); }
+}
+@container (max-width: 345px) {
+  .screen-apps li { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .screen-app-info { grid-column: 2 / -1; }
+  .screen-apps .life-stepper { grid-column: 2; justify-self: start; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .screen-ring-progress { transition: none; }
+}
+
 .plan-progress, .plan-list, .week-day, .plan-calendar, .calendar-detail, .habit-card, .habit-form, .task-quick, .habit-stats > section {
   background: var(--surface);
   border: 1px solid var(--line);
