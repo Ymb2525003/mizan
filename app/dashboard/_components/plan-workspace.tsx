@@ -31,6 +31,7 @@ function load(raw: string | null): Plan {
 }
 
 const categories = ['Work', 'Health', 'Soul', 'Money', 'Screen', 'Personal', 'Uncategorized'];
+const habitCategories = categories.filter(category => category !== 'Money');
 const filters = [['all', 'All'], ['focus', 'Deep focus'], ['todo', 'To do'], ['done', 'Done']] as const;
 const planViews = [['today', 'Today'], ['week', 'Week planner'], ['calendar', 'Calendar'], ['tasks', 'Tasks'], ['habits', 'Habits']] as const;
 type HabitKind = 'habits' | 'avoidance';
@@ -73,10 +74,10 @@ function PlanHeader({ label, title, children }: { label: string; title: string; 
   return <header className="plan-header"><div><p>{label}</p><h1>{title}</h1></div>{children}</header>;
 }
 
-function CategorySelect({ value, label = 'Category' }: { value: string; label?: string }) {
+function CategorySelect({ value, label = 'Category', options = categories }: { value: string; label?: string; options?: string[] }) {
   return <select name="category" aria-label={label} defaultValue={value}>
-    {categories.map(category => <option key={category}>{category}</option>)}
-    {!categories.includes(value) && <option>{value}</option>}
+    {options.map(category => <option key={category}>{category}</option>)}
+    {!options.includes(value) && <option>{value}</option>}
   </select>;
 }
 
@@ -403,31 +404,38 @@ export default function PlanWorkspace({ view, openView, onTaskCount, commandOpen
       const addLabel = avoidance ? 'Add habit to avoid' : 'Add habit';
       return <section className={avoidance ? 'avoidance-habits' : 'positive-habits'} aria-label={title}>
         <div className="habit-card">
-          {avoidance && <header className="habit-heading"><div><p className="plan-eyebrow">Break the pattern</p><h2>{title}</h2><p>Check a day when you successfully avoided the habit.</p></div>
-            <span className="plan-chip habit-score">{plan.avoidance.filter(habit => habit.days[date]).length}/{plan.avoidance.length} avoided today</span>
-          </header>}
+          <header className="habit-heading"><div>{avoidance && <p className="plan-eyebrow">Break the pattern</p>}<h2>{title}</h2>
+            <p>{avoidance ? 'Check a day when you successfully avoided the habit.' : 'Check a day when you completed the habit.'}</p></div>
+            {avoidance && <span className="plan-chip habit-score">{plan.avoidance.filter(habit => habit.days[date]).length}/{plan.avoidance.length} avoided today</span>}
+          </header>
           <div className="habit-scroll" tabIndex={0} role="region" aria-label={title + ' weekly check-ins'}>
             <table>
               {avoidance && <colgroup><col className="habit-name-column" /><col className="habit-day-column" span={7} />
                 <col className="habit-streak-column" /><col />
               </colgroup>}
               <thead><tr><th scope="col">{avoidance ? 'Habit to avoid' : 'Habit'}</th>
-              {days.map(day => <th scope="col" className={day === date ? 'current' : undefined} key={day}>{formatDay(day, { weekday: 'short' }).slice(0, 2)}<br />{Number(day.slice(8))}</th>)}
+              {days.map(day => <th scope="col" className={day === date ? 'current' : day > date ? 'future' : undefined} key={day}
+                aria-label={formatDay(day, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}>
+                <time dateTime={day} aria-current={day === date ? 'date' : undefined}>{formatDay(day, { weekday: 'short' }).slice(0, 2)}<br />{Number(day.slice(8))}</time>
+              </th>)}
               <th scope="col">Streak</th><th scope="col"><span className="plan-visually-hidden">Actions</span></th>
             </tr></thead>
             <tbody>{plan[kind].map(habit => <tr key={habit.id}>
               <th scope="row"><strong>{habit.name}</strong><CategoryChip category={habit.tag} /></th>
-              {days.map(day => <td key={day}><button className={'habit-cell' + (day === date ? ' current' : '')} disabled={day > date}
-                aria-label={(avoidance ? 'Avoided ' : 'Completed ') + habit.name + ' on ' + shortDate(day)} aria-pressed={!!habit.days[day]}
-                onClick={() => {
+              {days.map(day => <td key={day}><label className={'habit-cell' + (day === date ? ' current' : day > date ? ' future' : '')}>
+                <input type="checkbox" aria-label={(avoidance ? 'Avoided ' : 'Completed ') + habit.name + ' on ' + shortDate(day)}
+                  checked={Boolean(habit.days[day])} onChange={event => {
+                  const checked = event.currentTarget.checked;
                   const updated = { ...habit.days };
-                  if (updated[day]) delete updated[day];
-                  else updated[day] = true;
+                  if (checked) updated[day] = true;
+                  else delete updated[day];
                   save({ ...plan, [kind]: plan[kind].map(item => item.id === habit.id ? { ...item, days: updated } : item) });
-                }}>{habit.days[day] ? '✓' : ''}</button></td>)}
+                }} />
+                <span aria-hidden="true">✓</span>
+              </label></td>)}
               <td><span className="habit-streak"><span aria-hidden="true">◆</span>{streak(habit, date)}</span></td>
               <td><div className="habit-actions">
-                <button className="plan-button compact" aria-label={'Edit ' + habit.name} onClick={() => setEditor({ kind, item: habit })}>Edit</button>
+                <button className="plan-button compact" id={`habit-edit-${kind}-${habit.id}`} aria-label={'Edit ' + habit.name} onClick={() => setEditor({ kind, item: habit })}>Edit</button>
                 <button className="plan-icon-button" aria-label={'Delete ' + habit.name} onClick={() => setEditor({ kind: 'delete', collection: kind, id: habit.id, name: habit.name })}>
                   {avoidance ? <svg className="habit-delete-icon" aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M7 4.5h11v11H7L1.5 10 7 4.5Z M9.5 7.5l5 5m0-5-5 5" />
@@ -445,8 +453,8 @@ export default function PlanWorkspace({ view, openView, onTaskCount, commandOpen
           const name = String(fields.get('name')).trim();
           if (name && save({ ...plan, [kind]: [...plan[kind], { id: crypto.randomUUID(), name, tag: String(fields.get('category')), days: {} }] })) form.reset();
         }}>
-          <input name="name" aria-label={avoidance ? 'Habit to avoid' : 'Habit name'} required placeholder={avoidance ? 'Habit to leave, e.g. Late-night scrolling' : 'New habit, e.g. Sleep by 11 PM'} />
-          <CategorySelect value="Work" label={avoidance ? 'Avoidance category' : 'Habit category'} />
+          <input name="name" aria-label={avoidance ? 'Habit to avoid' : 'Habit name'} required pattern={String.raw`.*\S.*`} placeholder={avoidance ? 'Habit to leave, e.g. Late-night scrolling' : 'New habit, e.g. Sleep by 11 PM'} />
+          <CategorySelect value="Work" label={avoidance ? 'Avoidance category' : 'Habit category'} options={habitCategories} />
           <button className={'plan-button' + (avoidance ? '' : ' primary')} type="submit"><span aria-hidden="true">+</span> {addLabel}</button>
         </form>
       </section>;
@@ -486,10 +494,27 @@ export default function PlanWorkspace({ view, openView, onTaskCount, commandOpen
           event.preventDefault();
           const fields = new FormData(event.currentTarget);
           const name = String(fields.get('name')).trim();
-          if (name && save({ ...plan, [kind]: plan[kind].map(entry => entry.id === item.id ? { ...entry, name, tag: String(fields.get('category')) } : entry) })) closeEditor();
+          const target = fields.get('kind');
+          if (!name || (target !== 'habits' && target !== 'avoidance')) return;
+          const moved = target !== kind;
+          const id = moved && plan[target].some(entry => entry.id === item.id) ? crypto.randomUUID() : item.id;
+          const updated = { ...item, id, name, tag: String(fields.get('category')) };
+          const next = moved
+            ? {
+                ...plan,
+                [kind]: plan[kind].filter(entry => entry.id !== item.id),
+                [target]: [...plan[target], updated],
+              }
+            : { ...plan, [kind]: plan[kind].map(entry => entry.id === item.id ? updated : entry) };
+          if (!save(next)) return;
+          closeEditor();
+          if (moved) requestAnimationFrame(() => document.getElementById(`habit-edit-${target}-${id}`)?.focus());
         }}>
-          <div className="plan-form"><label>Habit<input name="name" defaultValue={item.name} required data-initial-focus /></label>
-            <label>Category<CategorySelect value={item.tag} /></label></div>
+          <div className="plan-form"><label>Habit<input name="name" defaultValue={item.name} required pattern={String.raw`.*\S.*`} data-initial-focus /></label>
+            <label>Category<CategorySelect value={item.tag} options={habitCategories} /></label>
+            <label>Habit type<select name="kind" defaultValue={kind}>
+              <option value="habits">Positive habit</option><option value="avoidance">Habit to avoid</option>
+            </select></label></div>
           <footer><button type="button" className="plan-button" onClick={closeEditor}>Cancel</button><button className="plan-button primary">Save</button></footer>
         </form>
       </Modal>;

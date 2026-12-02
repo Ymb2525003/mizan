@@ -1,5 +1,9 @@
 # Progress
 
+**Weekly Habits redesign (2026-12-02).** Both matrices expose native date checkboxes with green positive and pink avoidance accents. The separate creation forms offer the six requested categories. Edit can rename, recategorize, or move a habit between matrices while retaining every dated check-in. The dark desktop and light phone examples passed scoped automated accessibility scans.
+
+Production build, lint, type checking, and all 21 focused browser checks passed, including type changes and check-in persistence after reload. The full suite still hits the known older isolated-editor failures in BUG-010. The live redesign was verified at `http://localhost:3000/dashboard`.
+
 **Development tooling (2026-12-02).** Added GitHub Actions for the existing lint, build, type, and browser checks. Playwright retains screenshots and traces on failure. The sign-in smoke test runs axe across WCAG 2.0 and 2.1 A/AA rules. The full browser suite remains tracked under BUG-010. The host skills `react-best-practices`, `web-design-guidelines`, and `next-dev-loop` were installed for subsequent Codex turns.
 
 Lint, production build, and type checking passed locally. The entry page passed 24 automated axe rules with zero violations. The local MongoDB MCP read returned the synthetic fixture with write tools disabled. The full Playwright run still has failures against the earlier editor interfaces. No separate unit test runner is configured.

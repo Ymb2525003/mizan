@@ -529,28 +529,32 @@ button:hover { background: #145333; }
 .habit-stats b { font-size: clamp(18px, 1.55vw, 30px); }
 .habit-week { font-size: var(--plan-text); }
 .mizan-dashboard .habit-week button:disabled { cursor: default; opacity: .45; }
+.positive-habits { --habit-accent: var(--good); }
+.avoidance-habits { --habit-accent: #a72e58; }
+.mizan-dashboard[data-theme='dark'] .avoidance-habits { --habit-accent: var(--accent); }
 .habit-card { padding: clamp(12px, 1.25vw, 24px); }
 .habit-heading { align-items: start; display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; margin-bottom: var(--plan-gap); }
+.positive-habits .habit-heading { margin-bottom: clamp(10px, .9vw, 17px); }
 .mizan-dashboard .habit-heading h2 + p { color: var(--dashmuted); font-size: var(--plan-small); margin: .45em 0 0; }
-.mizan-dashboard .habit-heading .habit-score { background: var(--good-fill); color: var(--good); }
+.mizan-dashboard .habit-heading .habit-score { background: color-mix(in srgb, var(--habit-accent) 15%, transparent); color: var(--habit-accent); }
 .habit-scroll { overflow-x: auto; padding: 3px; position: relative; scrollbar-color: var(--track) transparent; }
 .habit-scroll table { border-collapse: separate; border-spacing: 0 clamp(5px, .65vw, 12px); min-width: 610px; width: 100%; }
 .habit-scroll th, .habit-scroll td { text-align: center; }
 .habit-scroll :is(th, td):first-child { min-width: 130px; padding-right: 10px; text-align: left; width: 23%; }
 .positive-habits .habit-scroll :is(th, td):first-child { width: 33%; }
 .habit-scroll thead { color: var(--dashmuted); font-size: var(--plan-small); letter-spacing: .055em; text-transform: uppercase; }
-.habit-scroll thead .current { color: var(--accent); }
-.avoidance-habits .habit-scroll thead .current { color: var(--good); }
+.habit-scroll thead .current { color: var(--habit-accent); }
+.habit-scroll thead .future { color: color-mix(in srgb, var(--dashmuted) 90%, var(--surface)); }
 .habit-scroll tbody th strong { display: block; font-size: var(--plan-text); margin-bottom: .2em; overflow-wrap: anywhere; }
 .habit-scroll tbody td { color: var(--dashmuted); font-size: var(--plan-small); white-space: nowrap; }
-.habit-cell { background: var(--fill); border: 2px solid transparent; border-radius: clamp(10px, .9vw, 17px); color: var(--accent-ink); height: clamp(34px, 2.66vw, 51px); margin: 0; min-height: 0; padding: 0; width: clamp(34px, 2.66vw, 51px); }
-.habit-cell.current { border-color: var(--accent); }
-.habit-cell:disabled { cursor: default; opacity: .45; }
-.habit-cell[aria-pressed='true'] { background: var(--accent); }
-.habit-cell:hover:not(:disabled) { border-color: var(--accent); }
-.habit-cell[aria-pressed='false']:hover { background: var(--accent-soft); }
-.habit-cell:disabled:hover { background: var(--fill); }
-.avoidance-habits .habit-cell[aria-pressed='true'] { background: var(--good-fill); color: var(--good); }
+.habit-cell { background: var(--fill); border: 2px solid transparent; border-radius: clamp(10px, .9vw, 17px); display: inline-grid; height: clamp(34px, 2.66vw, 51px); margin: 0; place-items: center; position: relative; vertical-align: middle; width: clamp(34px, 2.66vw, 51px); }
+.habit-cell input { cursor: pointer; height: 100%; inset: 0; margin: 0; min-height: 0; opacity: 0; position: absolute; width: 100%; }
+.mizan-dashboard .habit-cell span { color: var(--accent-ink); font-size: var(--plan-text); pointer-events: none; visibility: hidden; }
+.habit-cell.current, .habit-cell:hover { border-color: var(--habit-accent); }
+.habit-cell.future:not(:hover) { background: color-mix(in srgb, var(--fill) 50%, transparent); }
+.habit-cell:has(input:focus-visible) { outline: 2px solid var(--habit-accent); outline-offset: 2px; }
+.habit-cell:has(input:checked), .habit-cell.future:has(input:checked) { background: var(--habit-accent); }
+.habit-cell input:checked + span { visibility: visible; }
 .habit-actions { display: flex; gap: 4px; justify-content: flex-end; padding-left: 6px; }
 .habit-form { align-items: stretch; display: grid; gap: 8px; grid-template-columns: minmax(0, 1fr) minmax(130px, 14%) auto; margin: var(--plan-gap) 0; padding: clamp(10px, .94vw, 18px); }
 .avoidance-habits .habit-heading { margin-bottom: clamp(10px, .9vw, 17px); }

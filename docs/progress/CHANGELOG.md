@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Weekly Habits redesign (2026-12-02)
+
+- Added native date checkboxes in both weekly tables, green positive check-ins, pink avoidance check-ins, and muted upcoming days.
+- Added habit type editing with dated check-in history retained when a habit moves between tables.
+- Limited new habits to the six requested categories and kept existing category values available when editing saved habits.
+
 ### Development tooling (2026-12-02)
 
 - Added GitHub Actions verification and Playwright failure artifacts.

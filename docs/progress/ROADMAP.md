@@ -26,3 +26,5 @@ Today refinement checkpoint (2026-11-30): shared task rows contain long descript
 Plan reference checkpoint (2026-12-02): match the supplied desktop dark references and light Today reference, extend the original light palette to the other Plan views, and verify task and event editing, navigation, quick add, and habit check-ins at desktop and phone widths. Deliver the production preview and synthetic screenshots. Milestone 004 remains in progress pending broader migration verification.
 
 Avoidance Habits follow-up (2026-12-02): match the supplied matrix column positions, row spacing, delete control, and inline add form. Verify the desktop layout and phone scrolling alongside check-in and delete confirmation behavior.
+
+Weekly Habits redesign (2026-12-02): distinguish positive and avoidance check-ins, expose seven independently editable dates per row, and preserve every dated check-in when a habit changes type. Verify category selection, keyboard focus, persistence, and the desktop and phone layouts.

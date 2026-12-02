@@ -32,6 +32,7 @@
 | BUG-014 | Plan controls | Today and Week Add task navigated away, Calendar Add event exposed an inline form, and Habits offered only today's check-in. | Resolved | Open editors in place, show Calendar records beside their date, and offer both weekly habit check-in matrices. |
 | BUG-015 | Plan mobile layout | Hidden table labels extended the phone document outside the viewport. | Resolved | Keep absolute labels within the matrix scroll container and verify document width after habit check-ins. |
 | BUG-016 | Habits visual parity | Avoidance rows sat too low and the auto-sized weekday columns drifted from the desktop reference. | Resolved | Proportion the desktop columns, tighten the rows, and cover the weekday positions and controls in Playwright. |
+| BUG-017 | Habit editing | The editor could rename or recategorize a habit but had no type control. | Resolved | Move the habit between both collections in one save and retain the original dated check-ins. |
 | BUG-017 | Accessibility | Axe found insufficient contrast on small sign-in text over the warm background. | Resolved | Darkened the sign-in text and added a sign-in axe regression test. |
 | DEBT-008 | Data separation | The new unified Plan workspace intentionally does not import older isolated Next preview task/event/habit records, to avoid silently merging user-owned preview data. | Open | Offer an explicit, reviewed copy/import decision only if the user asks to bring those records into the Plan workspace. |
 

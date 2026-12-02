@@ -10,6 +10,8 @@ Use the [synthetic desktop and phone captures](screenshots/2026-12-02/README.md)
 
 Use the dedicated avoidance Habits captures to review the dark reference alignment. Keep weekday columns evenly spaced on desktop and the table horizontally scrollable within the card on phones.
 
+The weekly redesign uses native date checkboxes. Upcoming dates in the displayed week can be checked and stay visually muted when unchecked. Week completion and current streak are measured through today. When editing a habit's type, preserve its dated check-ins as it moves to the other table.
+
 ## Plan-only design and interaction brief
 
 Work in the existing Mizan project at `C:\Users\HP\OneDrive\المستندات\ChatGPT\planning system`. Focus this pass on Today, Week planner, Calendar, Tasks, and Habits. Keep other menu sections and backend work out of scope.

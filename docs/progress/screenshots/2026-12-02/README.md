@@ -12,3 +12,5 @@ These captures use synthetic records on 2 December 2026 in fresh Chrome contexts
 | Habits | [Matrices](habits-dark-desktop.png) | [Matrices](habits-light-desktop.png) | [Positive](habits-dark-phone.png), [avoidance](habits-avoidance-dark-phone.png) |
 
 The avoidance Habits follow-up uses six synthetic habits and frames the full avoidance panel at 1918 × 880. [Desktop](habits-avoidance-reference-desktop.png) · [Phone](habits-avoidance-reference-phone.png)
+
+The weekly Habits redesign shows green positive and pink avoidance check-ins using dated sample records. [Dark desktop](habits-weekly-desktop.png) · [Light phone](habits-weekly-phone.png)
