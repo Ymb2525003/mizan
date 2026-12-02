@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Life Areas verification
+
+- Added Playwright coverage for all four dashboards at desktop, tablet and phone widths in both themes, including scoped axe scans and synthetic captures.
+- Included visible Fitness measurements in their accessible names and exposed full Sadaqah calendar dates and amounts as descriptions. Hydration uses the current date when recorded and refreshes the dashboard after a day change.
+
 ### Screen Time dashboard
 
 - Restored the daily usage ring and allowance, the bedtime fields, app meters and five-minute controls, and the seven-day chart with a current-limit reference line.

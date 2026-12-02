@@ -36,3 +36,5 @@ Fitness & Energy checkpoint (004): restore data-driven stats, fitness focus, goa
 Spirituality checkpoint (004): restore the saved prayer schedule, worship checklist, Quran progress and weekly Sadaqah dashboard. Allow an explicit opt-in to show the same good deed as a linked expense. Verify rollover, validation, currency, responsive layout, and finance totals, editing and deletion.
 
 Screen Time checkpoint (004): restore the usage ring, daily limit and bedtime, per-app controls, and seven-day chart. Preserve previous aggregate totals and retain per-app records when a day rolls over or an app is removed. Verify daily limits, keyboard entry, rollover, persistence, and the four responsive widths.
+
+Life Areas verification (004): review all four dashboards in both supported themes at 1440, 1024, 768 and 390 pixels. Run scoped axe scans at the desktop and phone widths and verify the full browser suite. Keep BUG-010 tracked separately from the Life Areas dashboard delivery.

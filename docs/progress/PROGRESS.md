@@ -18,7 +18,9 @@ The focused Plan, entry, and original-planner browser run passed 19 tests. The f
 
 ## Current
 
-Screen Time now presents today's ring, current allowance, compact settings, app meters and a seven-day chart. Existing values and historical aggregates load under the same `mizan.preview.screen-time.v1` key. Removed apps retain their logged usage; new rollovers record dated per-app usage alongside totals. Earlier aggregate-only days remain aggregate-only.
+**Life Areas verification (2026-12-03).** Lint, production build, type checking and all 30 targeted Playwright cases passed on the final implementation. All four dashboards were exercised in light and dark at 1440, 1024, 768 and 390 pixels. Scoped desktop and phone axe scans passed after accessibility fixes. Synthetic captures are in the `test-results/life-areas-verified` Playwright output. The repository-wide Playwright run reported 51 passes and 12 failures in the older Events, Habits, Tasks and Weekly Review suites, tracked under BUG-010. There are no separate unit or integration commands.
+
+Screen Time now presents today's ring, current allowance, compact settings, app meters and a seven-day chart. Existing values and historical aggregates load under the same `mizan.preview.screen-time.v1` key. Removed apps retain their logged usage. New rollovers record dated per-app usage alongside totals. Earlier days retain their saved aggregates.
 
 Screen Time verification: lint, production build, type checking and all seven focused Playwright tests passed. Checked keyboard entry, live limit and chart updates, settings persistence, date rollover and preservation of usage after an app is removed. The layout passed at 390, 768, 1024 and 1440 pixels.
 
@@ -32,7 +34,9 @@ Fitness checkpoint verification: lint, production build, type checking, and 21 t
 
 The Life Areas restoration has started with Work & Projects. Its dashboard reads existing preview projects and derives open and overdue Work tasks from the shared Plan state. The project store now accepts a blank deadline alongside existing dates. There is no import or rewrite of existing preview or legacy records.
 
-Lint, type checking and the production build passed. All 15 targeted Playwright tests passed, including project editing, milestone persistence, invalid data preservation, shared task edits and deletion, and layouts at 390, 768, 1024 and 1440 pixels. The full Playwright run reproduced BUG-010 in older Events, Finance and Fitness tests and reached its timeout before all specs ran. Milestone 004 remains in progress.
+Lint, type checking and the production build passed. All 15 targeted Playwright tests passed, including project editing, milestone persistence, invalid data preservation, shared task edits and deletion, and layouts at 390, 768, 1024 and 1440 pixels. The full Playwright run at this checkpoint reproduced BUG-010 and reached its timeout before all specs ran.
+
+### Earlier checkpoints
 
 **Today row correction (2026-11-30):** The user showed a second overflow in Today. Shared Plan rows now constrain their text column, wrap and clamp visible task text, and keep the delete action clear. The full description remains in the edit form. A synthetic desktop capture is `docs/progress/screenshots/2026-11-30-today-fix.png`; a browser regression covers 1498 and 390 pixel widths. Build, lint and typecheck pass; all seven focused dashboard tests reported passing, though the runner again held its server teardown open after test completion. Milestone 004 remains in progress.
 
@@ -60,13 +64,13 @@ Finance/expenses is now an isolated `mizan.preview.finance.v1` slice: named colo
 
 ## Upcoming
 
-004 — Migrate the remaining legacy areas in behavior-preserving, isolated slices: (1) screen time (daily totals and limits), (2) finance/expenses (categories, ledger, monthly navigation), (3) debt (records, payments, balances), and (4) settings (profile, theme, currency, export/import). Spirituality is isolated and intentionally does not add sadaqah entries to the finance ledger until that ledger exists as a validated migration slice. Each slice must validate its own storage, preserve `lifepulse.*`, use confirmed deletion where legacy does, and add functional, reload, responsive and legacy-preservation tests. Do not introduce synchronization until the migration and atomic-conflict design is approved. Production authentication and MongoDB persistence follow planner migration.
+004 — Remaining work includes the older browser-suite coverage in BUG-010, debt and full settings parity, and an explicit migration design for standalone data. The four Life Areas and linked preview Expenses retain their existing storage keys and validate saves. Production authentication and MongoDB persistence follow planner migration.
 
 ## Repository synchronization
 
 - Current branch: `codex/dark-plan-reference`.
 - GitHub remote: `origin` points to `https://github.com/Ymb2525003/mizan.git`.
-- Push status: `origin/master` includes the previous Plan checkpoint at `a8a7d1c99bb09307b281a1ea3cd681a3b5f79459`. The dark visual correction and four screenshots were pushed to `origin/codex/dark-plan-reference` at `469923407bc820feef8818acaa459d533b2c418e` and verified with `git ls-remote`. Milestone 004 remains in progress.
+- Push status: Work & Projects (`9a1feb5`), Fitness (`a86d48c`), Spirituality and linked Expenses (`e0458fa`), and Screen Time (`07a8110`) were each pushed and verified on `origin/codex/dark-plan-reference`. Milestone 004 remains in progress.
 - Verification: `npm run lint`, `npm run typecheck`, `npm run build`, and the focused 5-test Plan/Settings Playwright suite pass. The older full browser suite still has stale navigation assumptions (BUG-010). Playwright requires `PLAYWRIGHT_CHROME_PATH` to point to installed Chrome because its bundled Chromium is unavailable in this environment.
 - Current 004 verification: `npm run lint`, `npm run typecheck`, and `npm run build` pass. A controlled Playwright lifecycle starts Next on a dedicated loopback port, removes `CI` so Playwright reuses that server, runs the Node Playwright CLI, and stops the exact server PID. The final 2026-11-27 JSON report recorded 43 expected, 0 unexpected, and 0 skipped results; no Node or Chrome process remained. It also confirms the six Screen Time cases. The default CI-mode server teardown is not used in this environment (ENV-004/ENV-005 resolved). Task, event, habit, review, project, fitness, spirituality, and Screen Time flows do not establish full legacy parity.
 

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import PlannerDialog from './planner-dialog';
 import {
   emptyFitnessHealth, fitnessDate, isBodyWeight, isFitnessDate,
@@ -42,6 +42,12 @@ function FitnessStat({ label, value, note, icon }: { label: string; value: strin
   </section>;
 }
 
+function HistoryValue({ metric, value, date, edit }: { metric: string; value: string; date: string; edit: () => void }) {
+  return <button className="plan-button compact fitness-value" type="button" aria-label={`${metric} ${value} for ${date}`} onClick={edit}>
+    <span>{metric}</span>{' '}{value}
+  </button>;
+}
+
 function WeightTrend({ dates, weights }: { dates: string[]; weights: Record<string, FitnessDay> }) {
   const measured = dates.flatMap((date, index) => isBodyWeight(weights[date]?.weight) ? [{ date, index, weight: weights[date].weight! }] : []);
   const low = Math.min(...measured.map(entry => entry.weight));
@@ -69,8 +75,17 @@ export default function FitnessDashboard({ data, persist }: { data: FitnessData;
   const [error, setError] = useState('');
   const [historyOffset, setHistoryOffset] = useState(0);
   const [trackerType, setTrackerType] = useState<FitnessTracker['type']>('check');
+  const [today, setToday] = useState(fitnessDate);
+  useEffect(() => {
+    const refresh = () => setToday(fitnessDate());
+    const timer = window.setInterval(refresh, 15_000);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', refresh);
+    };
+  }, []);
   const health = data.health ?? emptyFitnessHealth;
-  const today = fitnessDate();
   const dates = weekEnding(today);
   const water = health.days[today]?.water ?? 0;
   const percent = Math.round(water / health.waterGoal * 100);
@@ -93,8 +108,11 @@ export default function FitnessDashboard({ data, persist }: { data: FitnessData;
     return persist({ ...data, health: { ...health, days: { ...health.days, [date]: { ...health.days[date], ...patch } } } });
   }
   function changeWater(amount: number) {
-    const next = Math.max(0, water + amount);
-    if (next !== water && Number.isSafeInteger(next)) saveDay(today, { water: next });
+    const day = fitnessDate();
+    const previous = health.days[day]?.water ?? 0;
+    const next = Math.max(0, previous + amount);
+    if (next !== previous && Number.isSafeInteger(next)) saveDay(day, { water: next });
+    if (day !== today) setToday(day);
   }
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -298,11 +316,12 @@ export default function FitnessDashboard({ data, persist }: { data: FitnessData;
         const label = date === today ? 'Today' : shortDate(date);
         return <li key={date} className={date === today ? 'current' : undefined}>
           <button className="plan-button compact" type="button" onClick={() => open({ kind: 'day', date })}>{label}</button>
-          <button className="plan-button compact fitness-value" type="button" aria-label={`Weight for ${label}`} onClick={() => open({ kind: 'weight', date })}><span>Weight</span>{day?.weight ? `${kg.format(day.weight)} kg` : '—'}</button>
-          <button className="plan-button compact fitness-value" type="button" aria-label={`Water for ${label}`} onClick={() => open({ kind: 'water', date })}><span>Water</span>{liters(day?.water ?? 0)}</button>
+          <HistoryValue metric="Weight" value={day?.weight ? `${kg.format(day.weight)} kg` : '—'} date={label} edit={() => open({ kind: 'weight', date })} />
+          <HistoryValue metric="Water" value={liters(day?.water ?? 0)} date={label} edit={() => open({ kind: 'water', date })} />
           {visibleTrackers.map(tracker => tracker.archived
             ? <span key={tracker.id} className="fitness-value fitness-archived"><span>{tracker.name}</span>{trackerValue(tracker, day?.values?.[tracker.id])}</span>
-            : <button key={tracker.id} className="plan-button compact fitness-value" type="button" aria-label={`${tracker.name} for ${label}`} onClick={() => open({ kind: 'value', tracker, date })}><span>{tracker.name}</span>{trackerValue(tracker, day?.values?.[tracker.id])}</button>)}
+            : <HistoryValue key={tracker.id} metric={tracker.name} value={trackerValue(tracker, day?.values?.[tracker.id])}
+              date={label} edit={() => open({ kind: 'value', tracker, date })} />)}
         </li>;
       })}</ul>
     </section>

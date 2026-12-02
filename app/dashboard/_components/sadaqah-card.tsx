@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useId, useState, type FormEvent } from 'react';
 import PlannerDialog from './planner-dialog';
 import { isCalendarDate, localDate, type SadaqahEntry } from '../_lib/spirituality';
 
@@ -43,6 +43,7 @@ export default function SadaqahCard({ entries, today, money, update }: Props) {
   const [deleting, setDeleting] = useState<SadaqahEntry | null>(null);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
+  const calendarId = useId();
   const dates = sadaqahWeek(today, offset);
   const entriesThisWeek = sadaqahInWeek(entries, dates);
   const lastDate = offset === 0 ? today : dates[6];
@@ -101,11 +102,13 @@ export default function SadaqahCard({ entries, today, money, update }: Props) {
     <div className="sadaqah-week-days">{dates.map(date => {
       const total = sadaqahTotal(entriesThisWeek.filter(entry => entry.date === date));
       const day = weekday.format(parse(date));
+      const descriptionId = calendarId + date;
       return <button className={total ? 'has-deeds' : undefined} key={date} type="button" aria-current={date === today ? 'date' : undefined}
-        aria-pressed={date === selected} aria-label={`${day}, ${short(date)}: ${money.format(total)}`} disabled={date > today}
+        aria-pressed={date === selected} aria-describedby={descriptionId} disabled={date > today}
         onClick={() => setDraft({ ...draft, date })}>
         <span>{date === today ? 'Today' : day[0]}</span>
         <strong>{total ? total.toLocaleString('en', { notation: 'compact', maximumFractionDigits: 2 }) : '—'}</strong>
+        <span id={descriptionId} hidden>{day}, {short(date)}: {money.format(total)}</span>
       </button>;
     })}</div>
     <form className="sadaqah-form life-fields" onSubmit={save} noValidate>

@@ -6,7 +6,7 @@ The optional local `mizan-mongodb` Codex MCP server uses the `preconfigured` con
 
 ## Continue after the Plan reference checkpoint
 
-The four Life Areas dashboards have been restored from the original implementation and supplied references. Verify their shared styles, both themes and cross-page behavior. Screen Time keeps removed apps' usage in history and retains existing daily totals. The Work panel and Tasks share Plan records. Fitness adds optional health fields, and Spirituality projects opted-in monetary deeds into Expenses. Keep the standalone legacy data intact pending a broader import design.
+The four Life Areas dashboards have been restored from the original implementation and supplied references. The shared theme, layout and accessibility checks are in `tests/next-life-areas.spec.js`. Screen Time keeps removed apps' usage in history and retains existing daily totals. The Work panel and Tasks share Plan records. Fitness adds optional health fields, and Spirituality projects opted-in monetary deeds into Expenses. The broader milestone remains open for BUG-010, debt and full settings parity, and the standalone data import design.
 
 Use the [synthetic desktop and phone captures](screenshots/2026-12-02/README.md) when reviewing changes to the five Plan views. The earlier isolated-editor browser tests still need navigation or updated coverage under BUG-010. The supplied screenshots are local references. The light Today screenshot is `plan-08-today-light.png`. Client data stores remain separate.
 

@@ -485,6 +485,30 @@ button:hover { background: #145333; }
 .plan-form label.fitness-boolean { align-items: center; display: flex; }
 .mizan-dashboard .plan-form label.fitness-boolean input { accent-color: var(--accent); min-height: 0; width: auto; }
 .mizan-dashboard .fitness-workouts { background: var(--surface); padding: var(--plan-padding); }
+.mizan-dashboard .fitness-workouts .fitness-summary { display: block; margin: .35rem 0; padding: 0; }
+.fitness-workouts :is(.fitness-routine-form, .fitness-routines, .fitness-sessions, .active-workout) {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: clamp(12px, 1.2vw, 20px);
+}
+.fitness-workouts h3 { margin: 0 0 .4rem; }
+.mizan-dashboard .fitness-workouts :is(input, button) { font-size: var(--plan-small); min-height: var(--compact-height); }
+.mizan-dashboard .fitness-workouts input[type="checkbox"] { accent-color: var(--accent); min-height: 0; }
+.mizan-dashboard .fitness-workouts button {
+  background: var(--card);
+  border: 1px solid var(--line);
+  color: var(--dashink);
+  margin-top: 0;
+}
+.mizan-dashboard .fitness-workouts :is(button[type="submit"], button:hover:not(:disabled)) {
+  border-color: var(--accent);
+}
+.mizan-dashboard .fitness-workouts button[type="submit"] {
+  background: var(--dashink);
+  border-color: var(--dashink);
+  color: var(--primary-ink);
+  justify-self: start;
+}
 @container (max-width: 840px) {
   .fitness-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .fitness-columns { grid-template-columns: minmax(0, 1fr); }
