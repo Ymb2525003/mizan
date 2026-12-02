@@ -18,6 +18,10 @@ The focused Plan, entry, and original-planner browser run passed 19 tests. The f
 
 ## Current
 
+Fitness & Energy now displays weight, water, custom trackers and hydration consistency. Check-ins and goals use the already saved weekly workout goal. Optional `health` fields are saved inside `mizan.preview.fitness.v1` when used. Existing Fitness records load without conversion. Fitness retains recorded values when a tracker is removed.
+
+Fitness checkpoint verification: lint, production build, type checking, and 21 targeted Playwright tests passed. The browser run included the restored Fitness dashboard and existing workout workflows, Work & Projects, shared Plan views, and sign-in accessibility. Reviewed the light Fitness captures at desktop and phone widths.
+
 The Life Areas restoration has started with Work & Projects. Its dashboard reads existing preview projects and derives open and overdue Work tasks from the shared Plan state. The project store now accepts a blank deadline alongside existing dates. There is no import or rewrite of existing preview or legacy records.
 
 Lint, type checking and the production build passed. All 15 targeted Playwright tests passed, including project editing, milestone persistence, invalid data preservation, shared task edits and deletion, and layouts at 390, 768, 1024 and 1440 pixels. The full Playwright run reproduced BUG-010 in older Events, Finance and Fitness tests and reached its timeout before all specs ran. Milestone 004 remains in progress.

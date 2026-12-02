@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Fitness & Energy dashboard
+
+- Restored the fitness focus, goals and weigh-in dialogs, summary cards, weight trend, hydration logging and seven-day history. Existing workout routines and sessions remain accessible below the dashboard.
+- Added optional health fields to the existing validated Fitness store. Custom tracker removal keeps recorded values in history.
+
 ### Work & Projects dashboard
 
 - Restored the project and task summary cards, deadline and milestone progress, and compact project dialogs. Work tasks now use the Tasks page's existing edit, completion, and deletion actions.

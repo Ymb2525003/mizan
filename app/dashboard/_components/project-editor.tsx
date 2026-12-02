@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import PlannerDialog from './planner-dialog';
 import { isProjectDeadline, type Project, projectCategories, PROJECT_KEY, readProjects } from '../_lib/projects';
 
 const emptyProject = { name: '', outcome: '', due: '', tag: 'Work' };
@@ -17,10 +18,9 @@ type Props = {
   overdueCount: number;
   taskError: string;
   taskRows: ReactNode[];
-  renderDialog: (title: string, close: () => void, children: ReactNode) => ReactNode;
 };
 
-export default function ProjectEditor({ today, taskCount, overdueCount, taskError, taskRows, renderDialog }: Props) {
+export default function ProjectEditor({ today, taskCount, overdueCount, taskError, taskRows }: Props) {
   const [projects, setProjects] = useState<Project[]>([]);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState('');
@@ -128,7 +128,7 @@ export default function ProjectEditor({ today, taskCount, overdueCount, taskErro
         {taskError ? <p role="alert">{taskError}</p> : taskRows.length ? taskRows : <p>All clear.</p>}
       </section>
     </div>
-    {editing && renderDialog(editing === 'new' ? 'New project' : 'Edit project', closeDialog, <form onSubmit={save}>
+    {editing && <PlannerDialog title={editing === 'new' ? 'New project' : 'Edit project'} close={closeDialog}><form onSubmit={save}>
       <div className="plan-form">
         {error && <p role="alert">{error}</p>}
         <label>Project name<input required data-initial-focus value={draft.name} onChange={event => setDraft({ ...draft, name: event.target.value })} /></label>
@@ -146,14 +146,14 @@ export default function ProjectEditor({ today, taskCount, overdueCount, taskErro
         <button className="plan-button" type="button" onClick={closeDialog}>Cancel</button>
         <button className="plan-button primary" type="submit">{editing === 'new' ? 'Add project' : 'Save project'}</button>
       </footer>
-    </form>)}
-    {projectToDelete && renderDialog('Delete project', closeDialog, <>
+    </form></PlannerDialog>}
+    {projectToDelete && <PlannerDialog title="Delete project" close={closeDialog}>
       <p className="plan-dialog-message">Delete {projectToDelete.name} and its milestones?</p>
       {error && <p className="plan-dialog-message" role="alert">{error}</p>}
       <footer>
         <button type="button" className="plan-button" onClick={() => { setDeleting(null); openEditor(projectToDelete); }}>Cancel deletion</button>
         <button type="button" className="plan-button danger" onClick={() => { if (persist(projects.filter(item => item.id !== deleting))) closeDialog(); }}>Confirm delete</button>
       </footer>
-    </>)}
+    </PlannerDialog>}
   </section>;
 }

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import ProjectEditor from './project-editor';
+import Modal from './planner-dialog';
 
 export type PlanView = 'today' | 'week' | 'calendar' | 'tasks' | 'habits' | 'projects';
 type Task = { id: string; title: string; date: string; time: string; tag: string; description: string; done: boolean; duration?: number; focus?: boolean };
@@ -41,35 +42,6 @@ type Editor =
   | { kind: 'event'; date: string; item?: Event }
   | { kind: HabitKind; item: Habit }
   | { kind: 'delete'; collection: keyof Omit<Plan, 'v'>; id: string; name: string };
-
-function Modal({ title, close, children }: { title: string; close: () => void; children: ReactNode }) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    const element = dialog.current;
-    if (!element) return;
-    const trigger = document.activeElement;
-    element.showModal();
-    element.querySelector<HTMLElement>('[data-initial-focus]')?.focus();
-    return () => {
-      element.close();
-      queueMicrotask(() => {
-        if (trigger instanceof HTMLElement && trigger.isConnected && !document.querySelector('dialog[open]')) {
-          trigger.focus({ preventScroll: true });
-        }
-      });
-    };
-  }, []);
-  return <dialog className="plan-dialog" ref={dialog} aria-labelledby="plan-dialog-title"
-    onCancel={event => { event.preventDefault(); close(); }}
-    onClick={event => {
-      if (event.target !== event.currentTarget) return;
-      const bounds = event.currentTarget.getBoundingClientRect();
-      if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) close();
-    }}>
-    <header><h2 id="plan-dialog-title">{title}</h2><button type="button" className="week-collapse" aria-label="Close dialog" onClick={close}>×</button></header>
-    {children}
-  </dialog>;
-}
 
 function PlanHeader({ label, title, children }: { label: string; title: string; children: ReactNode }) {
   return <header className="plan-header"><div><p>{label}</p><h1>{title}</h1></div>{children}</header>;
@@ -574,7 +546,6 @@ export default function PlanWorkspace({ view, openView, onTaskCount, commandOpen
     overdueCount={workTasks.filter(task => task.date && task.date < date).length}
     taskError={storageError}
     taskRows={workTasks.map(task => row(task, true, true))}
-    renderDialog={(title, close, children) => <Modal title={title} close={close}>{children}</Modal>}
   /> : storageError ? <section className="planner-section"><p role="alert">{storageError}</p></section>
     : ({ today: renderToday, week: renderWeek, calendar: renderCalendar, tasks: renderTasks, habits: renderHabits })[view]();
   const query = command.trim().toLowerCase();
