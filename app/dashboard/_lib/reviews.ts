@@ -1,5 +1,5 @@
 import { isCalendarDate } from './finance';
-import { monday, today } from './plan';
+import { monday } from './plan';
 
 export const REVIEW_KEY = 'mizan.preview.reviews.v1';
 
@@ -132,6 +132,13 @@ export function importLegacyReview(raw: string, existing: ReviewStore): { review
       const score = typeof entry.score === 'number' ? entry.score : undefined;
       completed.set(entry.week, { week: entry.week, at: entry.at, answers, score, legacy: entry });
       added++;
+    } else {
+      const known = new Set([...previous.answers.map(answer => answer.questionId), ...Object.keys(existing.drafts[entry.week] ?? {})]);
+      const additional = answers.filter(answer => !known.has(answer.questionId));
+      if (additional.length) {
+        completed.set(entry.week, { ...previous, answers: [...previous.answers, ...additional] });
+        added++;
+      }
     }
   }
 
@@ -166,7 +173,8 @@ export function importLegacyReview(raw: string, existing: ReviewStore): { review
 }
 
 function reviewWeekForFlatExport(data: Record<string, unknown>) {
-  return isCalendarDate(data.day) ? monday(data.day) : '';
+  const date = data.spiritDay ?? data.day;
+  return isCalendarDate(date) ? monday(date) : '';
 }
 
 export function writeReviews(reviews: ReviewStore, expected: string | null) {
@@ -180,5 +188,3 @@ export function writeReviews(reviews: ReviewStore, expected: string | null) {
     throw new Error('Review changes could not be saved. Check browser storage and try again.');
   }
 }
-
-export const currentReviewWeek = () => monday(today());

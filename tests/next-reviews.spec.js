@@ -95,6 +95,26 @@ test('review figures use dated planner, fitness and ledger data and update after
   await page.getByRole('button', { name: 'Mark Pending focus complete' }).click();
   await openReview(page);
   await expect(cards.locator('strong')).toHaveText(['70%', '2/2', '3h 15m', '1', /RM\s*80\.00/]);
+  await page.getByRole('button', { name: 'Tasks', exact: true }).click();
+  await page.getByRole('button', { name: 'Done', exact: true }).click();
+  await page.getByRole('button', { name: 'Mark Pending focus incomplete' }).click();
+  await page.getByRole('button', { name: 'To do', exact: true }).click();
+  await page.getByRole('button', { name: /Pending focus.*45m/ }).click();
+  await page.getByLabel('Task date').fill('2027-01-04');
+  await page.getByRole('dialog').getByRole('button', { name: 'Save', exact: true }).click();
+  await openReview(page);
+  await expect(cards.locator('strong')).toHaveText(['70%', '1/1', '2h 30m', '1', /RM\s*80\.00/]);
+
+  await page.getByRole('button', { name: 'Tasks', exact: true }).click();
+  await page.getByLabel('Add a task').fill('New weekly task');
+  await page.getByRole('button', { name: 'Save quick task' }).click();
+  await openReview(page);
+  await expect(cards.locator('strong')).toHaveText(['50%', '1/2', '2h 30m', '1', /RM\s*80\.00/]);
+  await page.getByRole('button', { name: 'Tasks', exact: true }).click();
+  await page.getByRole('button', { name: 'Delete New weekly task' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Delete task' }).click();
+  await openReview(page);
+  await expect(cards.locator('strong')).toHaveText(['70%', '1/1', '2h 30m', '1', /RM\s*80\.00/]);
 });
 
 test('legacy import is repeatable, retains removed questions in history and protects newer notes', async ({ page }) => {

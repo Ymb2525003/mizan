@@ -6,6 +6,10 @@ The Mizan CI workflow runs lint, production build, type checking, and Playwright
 
 The optional local `mizan-mongodb` Codex MCP server uses the `preconfigured` connection to the development container `mizan-mongodb-dev` on loopback port 37017. Start it with `docker start mizan-mongodb-dev` if needed. A live read verified the synthetic `mizan_dev.setup_checks` fixture with database write tools disabled. The application's authentication and MongoDB persistence remain scoped to milestones 005 and 006.
 
+## Reflect checkpoint handoff
+
+Check Weekly Review and Settings on the Next.js dashboard. To bring over original review answers, choose **Copy data as JSON** in the original planner, then open **Settings → Your data → Import legacy weekly review** in the preview and paste the export. The import will keep newer preview answers and preserve the legacy source. Track remaining suite regressions under BUG-010. Production authentication and cross-device ownership remain planned in 005 and 006.
+
 ## Continue after the Plan reference checkpoint
 
 The four Life Areas dashboards have been restored from the original implementation and supplied references. The shared theme, layout and accessibility checks are in `tests/next-life-areas.spec.js`. Screen Time keeps removed apps' usage in history and retains existing daily totals. The Work panel and Tasks share Plan records. Fitness adds optional health fields, and Spirituality projects opted-in monetary deeds into Expenses. The broader milestone remains open for BUG-010, debt and full settings parity, and the standalone data import design.

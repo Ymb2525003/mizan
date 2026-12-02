@@ -79,8 +79,9 @@ function parseQuick(value: string, date: string) {
   return { ...blankTask, title, date: tomorrow ? addDays(date, 1) : date, time, duration, tag, focus };
 }
 
-export default function PlanWorkspace({ view, openView, onTaskCount, commandOpen, setCommandOpen }: {
-  view: PlanView;
+export default function PlanWorkspace({ view, openView, onTaskCount, commandOpen, setCommandOpen, greetingName }: {
+  view: PlanView | null;
+  greetingName: string;
   openView: (view: PlanView) => void;
   onTaskCount: (count: number) => void;
   commandOpen: boolean;
@@ -207,8 +208,11 @@ export default function PlanWorkspace({ view, openView, onTaskCount, commandOpen
     const complete = tasks.filter(item => item.done).length;
     const percent = tasks.length ? Math.round(complete / tasks.length * 100) : 0;
     const items = dayRows(date);
+    const hours = new Date().getHours();
+    const greeting = hours < 12 ? 'Good morning' : hours < 17 ? 'Good afternoon' : 'Good evening';
     return <section className="plan-page today-page">
       <PlanHeader label="Today" title={formatDay(date)}><button className="plan-button primary" onClick={() => addTask(date)}><span aria-hidden="true">+</span> Add task</button></PlanHeader>
+      {greetingName.trim() && <p className="today-greeting">{greeting}, {greetingName.trim()}</p>}
       <section className="plan-progress">
         <b>{complete} of {tasks.length} tasks completed</b><span>{percent}%</span>
         <i role="progressbar" aria-label="Today's task completion" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100}><em style={{ width: percent + '%' }} /></i>
@@ -513,11 +517,11 @@ export default function PlanWorkspace({ view, openView, onTaskCount, commandOpen
     </Modal>;
   }
 
-  if (!ready) return <section className="planner-section"><p>Loading your Plan workspace…</p></section>;
+  if (!ready) return view ? <section className="planner-section"><p>Loading your Plan workspace…</p></section> : null;
   const workTasks = view === 'projects' && !storageError
     ? ordered(plan.tasks.filter(task => task.tag === 'Work' && !task.done))
     : [];
-  const content = view === 'projects' ? <ProjectEditor
+  const content = view === null ? null : view === 'projects' ? <ProjectEditor
     today={date}
     taskCount={storageError ? undefined : workTasks.length}
     overdueCount={workTasks.filter(task => task.date && task.date < date).length}
@@ -536,7 +540,7 @@ export default function PlanWorkspace({ view, openView, onTaskCount, commandOpen
           {planViews.filter(([, label]) => label.toLowerCase().includes(query)).map(([target, label]) =>
             <button type="button" className="plan-button" key={target} onClick={() => { closeCommand(); openView(target); }}>{label}</button>)}
           {!storageError && query && plan.tasks.filter(task => task.title.toLowerCase().includes(query)).slice(0, 6).map(task =>
-            <button type="button" className="plan-button" key={task.id} onClick={() => { closeCommand(); taskEditor(task, true); }}>{task.title}</button>)}
+            <button type="button" className="plan-button" key={task.id} onClick={() => { if (view === null) openView('tasks'); closeCommand(); taskEditor(task, true); }}>{task.title}</button>)}
           {!storageError && query && parseQuick(command, date).title && <button className="plan-button primary" type="submit">＋ Add “{parseQuick(command, date).title}”</button>}
         </div>
       </form>

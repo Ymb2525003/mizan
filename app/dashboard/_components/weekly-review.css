@@ -37,3 +37,4 @@
 .review-score output { background: var(--accent-soft); border-radius: 999px; color: var(--accent); padding: .25em .65em; }
 .review-footer { align-items: center; }
 .review-saved-note { white-space: pre-wrap; }
+.mizan-dashboard .review-complete { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }

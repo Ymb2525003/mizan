@@ -43,4 +43,6 @@
 | BUG-017 | Accessibility | Axe found insufficient contrast on small sign-in text over the warm background. | Resolved | Darkened the sign-in text and added a sign-in axe regression test. |
 | DEBT-008 | Data separation | The new unified Plan workspace intentionally does not import older isolated Next preview task/event/habit records, to avoid silently merging user-owned preview data. | Open | Offer an explicit, reviewed copy/import decision only if the user asks to bring those records into the Plan workspace. |
 
+The Reflect checkpoint fixes the missing weekly review dashboard and the Settings wide-screen density override. Two remaining limitations apply to Reflect. Reviews still use a stale-snapshot check without an atomic cross-tab lock. Independently entered Sadaqah copies without a stable shared identifier cannot be matched with confidence.
+
 No application defects have been identified during milestone 001 so far.

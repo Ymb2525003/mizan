@@ -32,6 +32,12 @@
 - Restored the fitness focus, goals and weigh-in dialogs, summary cards, weight trend, hydration logging and seven-day history. Existing workout routines and sessions remain accessible below the dashboard.
 - Added optional health fields to the existing validated Fitness store. Custom tracker removal keeps recorded values in history.
 
+### Reflect restoration
+
+- Restored the weekly statistics cards, original default questions, compact rating and notes panels, and a selector for previously recorded weeks.
+- Restored compact Settings cards and both appearance modes. The command palette opens over Reflect and returns focus after Escape.
+- Moved legacy review import into Settings and added a scoped preview JSON export and confirmed preview reset.
+
 ### Work & Projects dashboard
 
 - Restored the project and task summary cards, deadline and milestone progress, and compact project dialogs. Work tasks now use the Tasks page's existing edit, completion, and deletion actions.

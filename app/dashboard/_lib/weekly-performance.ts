@@ -1,4 +1,4 @@
-import { cents, FINANCE_KEY, readFinance } from './finance';
+import { cents, FINANCE_KEY, isCalendarDate, readFinance } from './finance';
 import { FITNESS_KEY, readFitness } from './fitness';
 import { addDays, PLAN_KEY, readPlan } from './plan';
 import { readSpirituality, SPIRITUALITY_KEY } from './spirituality';
@@ -22,10 +22,10 @@ export function readWeeklyActivity() {
 
 export function weeklyPerformance(activity: ReturnType<typeof readWeeklyActivity>, week: string, today: string) {
   const end = addDays(week, 6);
-  const inWeek = (date: string) => date >= week && date <= end;
+  const inWeek = (date: string) => isCalendarDate(date) && date >= week && date <= end;
   const tasks = activity.plan?.tasks.filter(task => inWeek(task.date)) ?? [];
   const done = tasks.filter(task => task.done);
-  const focus = done.reduce((minutes, task) => minutes + (task.focus ? task.duration ?? 0 : 0), 0);
+  const focus = done.reduce((minutes, task) => minutes + (task.focus ? task.duration ?? 30 : 0), 0);
   const workoutSets = activity.fitness?.sessions.filter(session => inWeek(session.date))
     .map(session => session.exercises.flatMap(exercise => exercise.sets).filter(set => set.done))
     .filter(sets => sets.length > 0) ?? [];

@@ -183,7 +183,7 @@ export default function WeeklyReviewEditor({ currency }: { currency: string }) {
         {saved?.score !== undefined && !isCurrent && <p>Recorded discipline score · {saved.score}%</p>}
         {isCurrent && answers.length > 0 && <div className="review-row review-footer">
           <p>{saved ? 'Review saved ' + formatDay(saved.at, { day: 'numeric', month: 'short' }) + '.' : 'Answers save as you type.'}</p>
-          <button className="plan-button primary" type="button" onClick={completeReview}>{saved ? 'Update review' : 'Complete review'}</button>
+          <button className="plan-button review-complete" type="button" onClick={completeReview}>{saved ? 'Update review' : 'Complete review'}</button>
         </div>}
         {message && <p role="status">{message}</p>}
       </>}
