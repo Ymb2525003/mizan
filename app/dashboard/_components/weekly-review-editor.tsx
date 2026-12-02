@@ -1,21 +1,202 @@
 'use client';
 
-import { FormEvent, useEffect, useMemo, useState } from 'react';
-import { importLegacyReview, REVIEW_KEY, ReviewQuestion, ReviewStore, readReviews } from '../_lib/reviews';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import Modal from './planner-dialog';
+import { addDays, formatDay, monday, today } from '../_lib/plan';
+import { answersForWeek, reflectionRating, REVIEW_KEY, readReviews, writeReviews, type ReviewAnswer, type ReviewQuestion, type ReviewStore } from '../_lib/reviews';
+import { focusDuration, readWeeklyActivity, weeklyPerformance, weeklySourceKeys } from '../_lib/weekly-performance';
+import './weekly-review.css';
 
-const today = () => { const date = new Date(); return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`; };
-const weekStart = () => { const date = new Date(); date.setHours(0, 0, 0, 0); date.setDate(date.getDate() - ((date.getDay() + 6) % 7)); return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`; };
-const ratingLabel = (ratings: Array<number | null>) => { const rated = ratings.filter((rating): rating is number => rating !== null); return rated.length ? `${(rated.reduce((sum, rating) => sum + rating, 0) / rated.length).toFixed(1)}/10` : 'Unrated'; };
+function weekLabel(start: string) {
+  const end = addDays(start, 6);
+  const yearsDiffer = start.slice(0, 4) !== end.slice(0, 4);
+  const options = { month: 'short', day: 'numeric', year: yearsDiffer ? 'numeric' : undefined } as const;
+  return formatDay(start, options) + ' – ' + formatDay(end, options);
+}
 
-export default function WeeklyReviewEditor() {
-  const [reviews, setReviews] = useState<ReviewStore>({ questions: [], drafts: {}, completed: [] });
-  const [ready, setReady] = useState(false), [snapshot, setSnapshot] = useState<string | null>(null), [error, setError] = useState(''), [message, setMessage] = useState(''), [importText, setImportText] = useState(''), [prompt, setPrompt] = useState(''), [editing, setEditing] = useState<string | null>(null);
-  const week = weekStart();
-  useEffect(() => { const timer = window.setTimeout(() => { try { setReviews(readReviews()); setSnapshot(localStorage.getItem(REVIEW_KEY)); setReady(true); } catch { setError('Review data could not be read. No changes will be saved.'); } }, 0); return () => window.clearTimeout(timer); }, []);
-  function persist(next: ReviewStore) { try { if (localStorage.getItem(REVIEW_KEY) !== snapshot) { setError('Reviews changed in another tab. Reload before saving; your changes were not saved.'); return false; } const serialized = JSON.stringify(next); localStorage.setItem(REVIEW_KEY, serialized); setSnapshot(serialized); setReviews(next); setError(''); return true; } catch { setError('Review changes could not be saved. Please check browser storage.'); return false; } }
-  const answers = useMemo(() => reviews.questions.map((question) => ({ question, draft: reviews.drafts[week]?.[question.id] ?? { note: '', rating: null } })), [reviews, week]);
-  function saveQuestion(event: FormEvent<HTMLFormElement>) { event.preventDefault(); const value = prompt.trim(); if (!value || value.length > 200) return; if (editing) { if (persist({ ...reviews, questions: reviews.questions.map((question) => question.id === editing ? { ...question, prompt: value } : question) })) { setEditing(null); setPrompt(''); } } else if (persist({ ...reviews, questions: [...reviews.questions, { id: crypto.randomUUID(), prompt: value }] })) setPrompt(''); }
-  function setAnswer(question: ReviewQuestion, change: { note?: string; rating?: number | null }) { const current = reviews.drafts[week]?.[question.id] ?? { note: '', rating: null }; const drafts = { ...reviews.drafts, [week]: { ...reviews.drafts[week], [question.id]: { ...current, ...change } } }; persist({ ...reviews, drafts }); }
-  function complete() { if (!answers.length) { setError('Add a review question before completing the review.'); return; } const entry = { week, at: today(), answers: answers.map(({ question, draft }) => ({ questionId: question.id, prompt: question.prompt, note: draft.note, rating: draft.rating })) }; const index = reviews.completed.findIndex((item) => item.week === week); const completed = [...reviews.completed]; if (index >= 0) completed[index] = entry; else completed.push(entry); if (persist({ ...reviews, completed })) setMessage(index >= 0 ? 'Weekly review updated.' : 'Weekly review saved.'); }
-  return <section className="planner-section" id="review" aria-labelledby="review-heading"><p className="eyebrow">Reflect</p><h2 id="review-heading">Weekly review</h2><p>Reviews are stored separately on this device. Importing creates a validated copy and never changes or synchronizes your legacy planner.</p>{error && <p role="alert">{error}</p>}{ready && <><details><summary>Import legacy weekly review</summary><p>In the legacy planner, open Settings and choose Copy data as JSON. Paste the version 2 export here.</p><label htmlFor="legacy-review-export">Legacy review planner JSON</label><textarea id="legacy-review-export" value={importText} onChange={(event) => setImportText(event.target.value)} /><button type="button" onClick={() => { try { const result = importLegacyReview(importText, reviews); if (persist(result.reviews)) { setMessage(`Imported ${result.added} review records. Legacy data was not changed.`); setImportText(''); } } catch (cause) { setError(cause instanceof Error ? cause.message : 'Import failed; nothing was changed.'); } }}>Import review copy</button></details><form onSubmit={saveQuestion}><label htmlFor="review-question">Review question</label><input id="review-question" maxLength={200} required value={prompt} onChange={(event) => setPrompt(event.target.value)} /><button type="submit">{editing ? 'Save question' : 'Add question'}</button>{editing && <button type="button" onClick={() => { setEditing(null); setPrompt(''); }}>Cancel editing</button>}</form>{answers.length ? <><p>Your week rating <output aria-live="polite">{ratingLabel(answers.map(({ draft }) => draft.rating))}</output></p><ul className="review-list">{answers.map(({ question, draft }) => <li key={question.id}><h3>{question.prompt}</h3><button type="button" onClick={() => { setEditing(question.id); setPrompt(question.prompt); }}>Edit question</button><button type="button" onClick={() => { const drafts = { ...reviews.drafts }; for (const draft of Object.values(drafts)) delete draft[question.id]; persist({ ...reviews, questions: reviews.questions.filter((item) => item.id !== question.id), drafts }); }}>Delete question</button><label htmlFor={`review-rating-${question.id}`}>Rating for {question.prompt}</label><select id={`review-rating-${question.id}`} value={draft.rating ?? ''} onChange={(event) => setAnswer(question, { rating: event.target.value === '' ? null : Number(event.target.value) })}><option value="">Unrated</option>{Array.from({ length: 10 }, (_, index) => <option key={index + 1} value={index + 1}>{index + 1}/10</option>)}</select><label htmlFor={`review-note-${question.id}`}>Note for {question.prompt}</label><textarea id={`review-note-${question.id}`} value={draft.note} onChange={(event) => setAnswer(question, { note: event.target.value })} /></li>)}</ul><button type="button" onClick={complete}>{reviews.completed.some((entry) => entry.week === week) ? 'Update review' : 'Complete review'}</button></> : <p>Add a question to start your review.</p>}{message && <p role="status">{message}</p>}{reviews.completed.length > 0 && <section aria-labelledby="past-reviews-heading"><h3 id="past-reviews-heading">Past reviews</h3><ul className="review-list">{[...reviews.completed].reverse().map((entry) => <li key={entry.week}><strong>Week of {entry.week}</strong><p>{ratingLabel(entry.answers.map((answer) => answer.rating))}</p></li>)}</ul></section>}</>}</section>;
+type QuestionDialog = { action: 'add' } | { action: 'edit' | 'remove'; question: ReviewQuestion };
+
+export default function WeeklyReviewEditor({ currency }: { currency: string }) {
+  const [data, setData] = useState<ReviewStore | null>(null);
+  const [activity, setActivity] = useState<ReturnType<typeof readWeeklyActivity> | null>(null);
+  const [date, setDate] = useState('');
+  const [selection, setSelection] = useState('');
+  const [dialog, setDialog] = useState<QuestionDialog | null>(null);
+  const [error, setError] = useState('');
+  const [message, setMessage] = useState('');
+  const snapshot = useRef<string | null>(null);
+  const addButton = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    function refreshActivity() {
+      setActivity(readWeeklyActivity());
+      setDate(today());
+    }
+    const startup = window.setTimeout(() => {
+      refreshActivity();
+      try {
+        const raw = localStorage.getItem(REVIEW_KEY);
+        setData(readReviews(raw));
+        snapshot.current = raw;
+      } catch {
+        setError('Review data could not be read. The saved copy was preserved.');
+      }
+    }, 0);
+    const tick = window.setInterval(() => setDate(today()), 1000);
+    function onStorage(event: StorageEvent) {
+      if (event.key === null || weeklySourceKeys.some(key => key === event.key)) refreshActivity();
+    }
+    window.addEventListener('storage', onStorage);
+    window.addEventListener('focus', refreshActivity);
+    return () => {
+      window.clearTimeout(startup);
+      window.clearInterval(tick);
+      window.removeEventListener('storage', onStorage);
+      window.removeEventListener('focus', refreshActivity);
+    };
+  }, []);
+
+  const currentWeek = date ? monday(date) : '';
+  const week = selection || currentWeek;
+  const isCurrent = week === currentWeek;
+  const range = week ? weekLabel(monday(week)) : '';
+  const answers = data && week ? answersForWeek(data, week, isCurrent) : [];
+  const performance = activity && week ? weeklyPerformance(activity, monday(week), date) : null;
+  const saved = data?.completed.find(entry => entry.week === week);
+  const pastWeeks = data ? [...new Set([...Object.keys(data.drafts), ...data.completed.map(entry => entry.week)])]
+    .filter(item => item < currentWeek).sort().reverse() : [];
+  const spent = performance && new Intl.NumberFormat('en-MY', { style: 'currency', currency }).format(performance.spent);
+
+  function persist(next: ReviewStore) {
+    try {
+      snapshot.current = writeReviews(next, snapshot.current);
+      setData(next);
+      setError('');
+      return true;
+    } catch (error) {
+      setError(error instanceof Error ? error.message : 'Review changes could not be saved.');
+      return false;
+    }
+  }
+
+  function saveQuestion(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!data || !dialog || dialog.action === 'remove') return;
+    const input = event.currentTarget.elements.namedItem('prompt') as HTMLInputElement;
+    const prompt = input.value.trim();
+    if (!prompt) {
+      input.setCustomValidity('Enter a question.');
+      input.reportValidity();
+      return;
+    }
+    if (dialog.action === 'add') {
+      if (persist({ ...data, questions: [...data.questions, { id: crypto.randomUUID(), prompt }] })) setDialog(null);
+      return;
+    }
+    const question = dialog.question;
+    const questions = data.questions.map(item => item.id === question.id ? { ...item, prompt } : item);
+    const drafts = Object.fromEntries(Object.entries(data.drafts).map(([day, draft]) => {
+      const answer = Object.hasOwn(draft, question.id) ? draft[question.id] : undefined;
+      return [day, answer ? { ...draft, [question.id]: { ...answer, prompt: day === week ? prompt : answer.prompt ?? question.prompt } } : draft];
+    }));
+    if (persist({ ...data, questions, drafts })) setDialog(null);
+  }
+
+  function removeQuestion(question: ReviewQuestion) {
+    if (!data) return;
+    const questions = data.questions.map(item => item.id === question.id ? { ...item, archived: true } : item);
+    if (persist({ ...data, questions })) {
+      setDialog(null);
+      queueMicrotask(() => addButton.current?.focus());
+    }
+  }
+
+  function setAnswer(answer: ReviewAnswer, change: Partial<Pick<ReviewAnswer, 'note' | 'rating'>>) {
+    if (!data) return;
+    const { questionId, ...fields } = answer;
+    const draft = { ...data.drafts[week], [questionId]: { ...fields, ...change } };
+    persist({ ...data, drafts: { ...data.drafts, [week]: draft } });
+  }
+
+  function completeReview() {
+    if (!data || !answers.length) return;
+    const activeIds = new Set(answers.map(answer => answer.questionId));
+    const previous = saved?.answers.filter(answer => !activeIds.has(answer.questionId)) ?? [];
+    const entry = { ...saved, week, at: date, answers: [...answers, ...previous] };
+    const completed = [...data.completed.filter(review => review.week !== week), entry];
+    if (persist({ ...data, completed })) setMessage(saved ? 'Weekly review updated.' : 'Weekly review saved.');
+  }
+
+  return <section className="plan-page life-page review-page" aria-labelledby="review-heading">
+    <header className="plan-header">
+      <div><p>Weekly review{range && ' · ' + range}</p><h1 id="review-heading">Look back, then plan</h1></div>
+      {pastWeeks.length > 0 && <label className="review-history">Review week
+        <select value={selection} onChange={event => { setMessage(''); setSelection(event.target.value); }}>
+          <option value="">Current week</option>
+          {pastWeeks.map(item => <option value={item} key={item}>Week of {formatDay(item, { day: 'numeric', month: 'short', year: 'numeric' })}</option>)}
+        </select>
+      </label>}
+    </header>
+    <div className="life-stats review-stats" role="group" aria-label="Weekly performance">
+      {[
+        ['Discipline score', performance && performance.discipline + '%', 'tasks, habits & training', '◉'],
+        ['Tasks done', performance && activity?.plan && performance.done + '/' + performance.tasks, 'this week', '✓'],
+        ['Deep focus', performance && activity?.plan && focusDuration(performance.focus), 'completed focus blocks', 'ϟ'],
+        ['Workouts', performance && !activity?.errors.includes('Fitness') ? performance.workouts : null, performance && !activity?.errors.includes('Fitness') ? performance.volume.toLocaleString('en-MY') + ' kg lifted' : 'kg lifted', '⌂'],
+        ['Spent this week', activity?.finance && spent, 'from the ledger', '▤'],
+      ].map(([title, value, detail, icon]) => <div className="life-card life-stat" key={title}>
+        <div><span>{title}</span><span aria-hidden="true">{icon}</span></div><strong>{value ?? '—'}</strong><p>{detail}</p>
+      </div>)}
+    </div>
+    {activity?.errors.length ? <p role="status">Some activity is unavailable from {activity.errors.join(', ')}. Weekly figures use the records that could be read.</p> : null}
+    <section className="life-card review-questions" aria-labelledby="review-questions-heading">
+      <div className="review-row">
+        <div><h2 id="review-questions-heading">Your review questions</h2><p>Rate each question from 1 to 10. Your score is the average of the questions you rate.</p></div>
+        {data && isCurrent && <button ref={addButton} type="button" className="plan-button" onClick={() => setDialog({ action: 'add' })}><span aria-hidden="true">＋</span> Add question</button>}
+      </div>
+      {error && <p role="alert">{error}</p>}
+      {data && <>
+        {answers.length === 0 && <p>{isCurrent ? 'Add a question to start rating your week.' : 'No answers were saved for this week.'}</p>}
+        {answers.map(answer => {
+          const question = isCurrent ? data.questions.find(item => item.id === answer.questionId) : undefined;
+          return <article className="review-question" key={week + ':' + answer.questionId}>
+            <div className="review-row">
+              <h3>{answer.prompt}</h3>
+              {question && <div className="review-actions">
+                <button type="button" className="plan-button compact" aria-label={'Edit question: ' + answer.prompt} onClick={() => setDialog({ action: 'edit', question })}>Edit</button>
+                <button type="button" className="plan-button compact danger" aria-label={'Remove question: ' + answer.prompt} onClick={() => setDialog({ action: 'remove', question })}>Remove</button>
+              </div>}
+            </div>
+            {isCurrent ? <>
+              <label className="review-rating">Rating <select aria-label={'Rating for ' + answer.prompt} value={answer.rating ?? ''} onChange={event => setAnswer(answer, { rating: event.target.value ? Number(event.target.value) : null })}>
+                <option value="">Unrated</option>
+                {Array.from({ length: 10 }, (_, index) => <option key={index + 1} value={index + 1}>{index + 1}/10</option>)}
+              </select></label>
+              <textarea aria-label={'Note for ' + answer.prompt} rows={2} placeholder="Add a note (optional)" defaultValue={answer.note} onChange={event => setAnswer(answer, { note: event.target.value })} />
+            </> : <>
+              <p>{answer.rating === null ? 'Unrated' : answer.rating + '/10'}</p>
+              {answer.note && <p className="review-saved-note">{answer.note}</p>}
+            </>}
+          </article>;
+        })}
+        <div className="review-score">Your week rating <output aria-live="polite">{reflectionRating(answers)}</output></div>
+        {saved?.score !== undefined && !isCurrent && <p>Recorded discipline score · {saved.score}%</p>}
+        {isCurrent && answers.length > 0 && <div className="review-row review-footer">
+          <p>{saved ? 'Review saved ' + formatDay(saved.at, { day: 'numeric', month: 'short' }) + '.' : 'Answers save as you type.'}</p>
+          <button className="plan-button primary" type="button" onClick={completeReview}>{saved ? 'Update review' : 'Complete review'}</button>
+        </div>}
+        {message && <p role="status">{message}</p>}
+      </>}
+    </section>
+    {dialog && <Modal title={dialog.action === 'add' ? 'Add question' : dialog.action === 'edit' ? 'Edit question' : 'Remove question'} close={() => setDialog(null)}>
+      {dialog.action === 'remove' ? <>
+        <p className="plan-dialog-message">Remove “{dialog.question.prompt}” from current and future reviews? Past answers will stay in your history.</p>
+        <footer><button className="plan-button" type="button" onClick={() => setDialog(null)} data-initial-focus>Cancel</button><button className="plan-button danger" type="button" onClick={() => removeQuestion(dialog.question)}>Remove question</button></footer>
+      </> : <form className="plan-form" onSubmit={saveQuestion}>
+        <div className="plan-dialog-fields"><label>Review question<input name="prompt" defaultValue={dialog.action === 'edit' ? dialog.question.prompt : ''} maxLength={200} required data-initial-focus onInput={event => event.currentTarget.setCustomValidity('')} /></label></div>
+        <footer><button className="plan-button" type="button" onClick={() => setDialog(null)}>Cancel</button><button className="plan-button primary" type="submit">Save question</button></footer>
+      </form>}
+      {error && <p className="plan-dialog-message" role="alert">{error}</p>}
+    </Modal>}
+  </section>;
 }

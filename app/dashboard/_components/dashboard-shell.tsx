@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useState, type ReactNode } from 'react';
 import WeeklyReviewEditor from './weekly-review-editor';
+import ReviewImport from './review-import';
 import FitnessEditor from './fitness-editor';
 import SpiritualityEditor from './spirituality-editor';
 import ScreenTimeEditor from './screen-time-editor';
@@ -64,7 +65,7 @@ export default function DashboardShell() {
   const editors: Partial<Record<View, ReactNode>> = {
     fitness: <FitnessEditor />, spirituality: <SpiritualityEditor location={settings.location} currency={settings.currency} />,
     'screen-time': <ScreenTimeEditor />, finance: <FinanceEditor currency={settings.currency} openSpirituality={() => openView('spirituality')} />,
-    debt: <DebtEditor currency={settings.currency} />, review: <WeeklyReviewEditor />,
+    debt: <DebtEditor currency={settings.currency} />,
   };
   const isPlan = ['today', 'week', 'calendar', 'tasks', 'habits', 'projects'].includes(view);
   useEffect(() => {
@@ -97,8 +98,9 @@ export default function DashboardShell() {
         <section className="settings-card appearance-card"><div className="appearance-head"><div><h2>Appearance</h2><p>Switch between warm light and dark mode.</p></div><button className={`appearance-switch ${dark ? 'on' : ''}`} type="button" role="switch" aria-checked={dark} aria-label="Toggle dark mode" onClick={toggleTheme}><span>☀</span><span>☾</span></button></div><div className="appearance-choice"><div><strong>{dark ? 'Dark mode' : 'Warm light mode'}</strong><p>{dark ? 'Obsidian glass with ember accents' : 'Cream glass with terracotta accents'}</p></div><i aria-hidden="true" /></div></section>
         <div className="settings-columns"><section className="settings-card"><h2>Profile</h2><label>Full name<input value={settings.name} onChange={event => updateSettings('name', event.target.value)} /></label><label>Greeting name<input value={settings.greeting} onChange={event => updateSettings('greeting', event.target.value)} /></label><label>Location<input value={settings.location} onChange={event => updateSettings('location', event.target.value)} /></label></section>
         <section className="settings-card"><h2>Preferences</h2><label>Currency<select value={settings.currency} onChange={event => updateSettings('currency', event.target.value)}>{['AED', 'EUR', 'GBP', 'MYR', 'USD'].map(code => <option key={code} value={code}>{code} · {new Intl.DisplayNames(['en'], { type: 'currency' }).of(code)}</option>)}</select></label><p>Existing amounts keep their numeric values when you switch currency.</p><div className="settings-field"><span>Time zone</span><strong>{timeZone}</strong><p>Follows your device automatically. Daily tracking resets at local midnight.</p></div><div className="settings-field"><span>Keyboard</span><p><kbd>Esc</kbd> closes dialogs. Use Ctrl+K or ⌘K to open Plan search.</p></div></section></div>
+        <section className="settings-card"><h2>Your data</h2><ReviewImport /></section>
         <p className="settings-footnote">These settings are stored only in this preview. Legacy planner settings and financial records are unchanged.</p>
-      </section> : Object.entries(editors).map(([name, editor]) => visited.has(name as View) && <section hidden={view !== name} key={name}>{editor}</section>)}
+      </section> : view === 'review' ? <WeeklyReviewEditor currency={settings.currency} /> : Object.entries(editors).map(([name, editor]) => visited.has(name as View) && <section hidden={view !== name} key={name}>{editor}</section>)}
     </div>
     <nav className="mobile-tabbar" aria-label="Mobile planner navigation">{([
       ['today', 'Today'], ['tasks', 'Tasks'], ['fitness', 'Fitness'],

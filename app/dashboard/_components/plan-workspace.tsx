@@ -3,34 +3,11 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import ProjectEditor from './project-editor';
 import Modal from './planner-dialog';
+import { addDays, emptyPlan, formatDay, monday, PLAN_KEY, readPlan, today, type Event, type Habit, type Plan, type Task } from '../_lib/plan';
 
 export type PlanView = 'today' | 'week' | 'calendar' | 'tasks' | 'habits' | 'projects';
-type Task = { id: string; title: string; date: string; time: string; tag: string; description: string; done: boolean; duration?: number; focus?: boolean };
-type Event = { id: string; title: string; date: string; time: string; description: string };
-type Habit = { id: string; name: string; tag: string; days: Record<string, true> };
-type Plan = { v: 1; tasks: Task[]; events: Event[]; habits: Habit[]; avoidance: Habit[] };
-
-const KEY = 'mizan.preview.plan.v1';
 const blankTask = { title: '', date: '', time: '', tag: 'Uncategorized', description: '' };
-const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
-const addDays = (date: string, amount: number) => { const d = new Date(`${date}T12:00:00`); d.setDate(d.getDate() + amount); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
-const monday = (date: string) => { const d = new Date(`${date}T12:00:00`); return addDays(date, -(d.getDay() + 6) % 7); };
-const formatDay = (date: string, options: Intl.DateTimeFormatOptions = { weekday: 'long', month: 'short', day: 'numeric' }) => {
-  const parsed = new Date(`${date}T12:00:00`);
-  return Number.isNaN(parsed.getTime()) ? date : new Intl.DateTimeFormat('en-GB', options).format(parsed);
-};
 const ordered = <T extends { date: string; time: string; title?: string }>(items: T[]) => [...items].sort((a, b) => a.date.localeCompare(b.date) || (a.time || '99:99').localeCompare(b.time || '99:99') || (a.title || '').localeCompare(b.title || ''));
-const emptyPlan = (): Plan => ({ v: 1, tasks: [], events: [], habits: [], avoidance: [] });
-const record = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object' && !Array.isArray(value);
-const validTask = (value: unknown): value is Task => record(value) && typeof value.id === 'string' && !!value.id && typeof value.title === 'string' && typeof value.date === 'string' && typeof value.time === 'string' && typeof value.tag === 'string' && typeof value.description === 'string' && typeof value.done === 'boolean' && (value.duration === undefined || (typeof value.duration === 'number' && Number.isInteger(value.duration) && value.duration >= 5 && value.duration <= 600)) && (value.focus === undefined || typeof value.focus === 'boolean');
-const validEvent = (value: unknown): value is Event => record(value) && typeof value.id === 'string' && !!value.id && typeof value.title === 'string' && typeof value.date === 'string' && typeof value.time === 'string' && typeof value.description === 'string';
-const validHabit = (value: unknown): value is Habit => record(value) && typeof value.id === 'string' && !!value.id && typeof value.name === 'string' && typeof value.tag === 'string' && record(value.days) && Object.values(value.days).every(day => day === true);
-function load(raw: string | null): Plan {
-  if (raw === null) return emptyPlan();
-  const value: unknown = JSON.parse(raw);
-  if (!record(value) || value.v !== 1 || !Array.isArray(value.tasks) || !value.tasks.every(validTask) || !Array.isArray(value.events) || !value.events.every(validEvent) || !Array.isArray(value.habits) || !value.habits.every(validHabit) || !Array.isArray(value.avoidance) || !value.avoidance.every(validHabit)) throw new Error('Plan data could not be read. The saved value has been left unchanged.');
-  return value as Plan;
-}
 
 const categories = ['Work', 'Health', 'Soul', 'Money', 'Screen', 'Personal', 'Uncategorized'];
 const habitCategories = categories.filter(category => category !== 'Money');
@@ -129,8 +106,8 @@ export default function PlanWorkspace({ view, openView, onTaskCount, commandOpen
   useEffect(() => {
     const timer = window.setTimeout(() => {
       try {
-        const raw = localStorage.getItem(KEY);
-        const saved = load(raw);
+        const raw = localStorage.getItem(PLAN_KEY);
+        const saved = readPlan(raw);
         snapshot.current = raw;
         setPlan(saved);
         onTaskCount(openCount(saved.tasks));
@@ -146,12 +123,12 @@ export default function PlanWorkspace({ view, openView, onTaskCount, commandOpen
   function save(next: Plan) {
     if (storageError) return false;
     try {
-      if (localStorage.getItem(KEY) !== snapshot.current) {
+      if (localStorage.getItem(PLAN_KEY) !== snapshot.current) {
         setStorageError('Plan data changed in another tab. Reload before editing; nothing was overwritten.');
         return false;
       }
       const raw = JSON.stringify(next);
-      localStorage.setItem(KEY, raw);
+      localStorage.setItem(PLAN_KEY, raw);
       snapshot.current = raw;
       setPlan(next);
       onTaskCount(openCount(next.tasks));

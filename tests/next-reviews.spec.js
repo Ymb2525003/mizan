@@ -1,48 +1,144 @@
 const { test, expect } = require('@playwright/test');
 
-test('weekly reviews save, update, and preserve legacy planner storage', async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('lifepulse.os.v2', '{"v":2,"keep":"legacy"}'));
+const reviewKey = 'mizan.preview.reviews.v1';
+const legacyKey = 'lifepulse.os.v2';
+const today = new Date('2026-12-31T12:00:00+08:00');
+test.use({ timezoneId: 'Asia/Kuala_Lumpur' });
+
+async function openReview(page) {
+  await page.getByRole('button', { name: 'Weekly review', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Look back, then plan' })).toBeVisible();
+}
+
+async function openImport(page) {
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await page.getByText('Import legacy weekly review', { exact: true }).click();
+}
+
+function rating(page, question) { return page.getByLabel('Rating for ' + question, { exact: true }); }
+
+test('reviews keep ratings and multiline notes, support editing and preserve archived responses on rollover', async ({ page }) => {
+  await page.clock.install({ time: today });
+  await page.addInitScript(key => localStorage.setItem(key, '{"v":2,"keep":"legacy"}'), legacyKey);
   await page.goto('/dashboard');
-  await page.getByLabel('Review question').fill('What mattered?');
-  await page.getByRole('button', { name: 'Add question' }).click();
-  await page.getByLabel('Rating for What mattered?').selectOption('8');
-  await page.getByLabel('Note for What mattered?').fill('Protected quiet mornings.');
-  await expect(page.getByText('8.0/10')).toBeVisible();
+  await openReview(page);
+  await expect(page.getByText('Weekly review · 28 Dec 2026 – 3 Jan 2027')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Top priority for next week' })).toBeVisible();
+  await page.getByRole('button', { name: 'Add question', exact: true }).click();
+  await page.getByLabel('Review question', { exact: true }).fill('What mattered?');
+  await page.getByRole('button', { name: 'Save question' }).click();
+  await rating(page, 'What mattered?').selectOption('8');
+  await rating(page, 'What went well this week?').selectOption('6');
+  await rating(page, 'What caused friction?').selectOption('9');
+  await expect(page.getByText('7.67/10', { exact: true })).toBeVisible();
+  await rating(page, 'What caused friction?').selectOption('');
+  await expect(page.locator('.review-score output')).toHaveText('7/10');
+  const note = 'Protected quiet mornings.\nKeep the first hour free.';
+  await page.getByLabel('Note for What mattered?').fill(note);
+  await page.getByLabel('Note for What caused friction?').fill('A note without a rating');
   await page.getByRole('button', { name: 'Complete review' }).click();
   await expect(page.getByText('Weekly review saved.', { exact: true })).toBeVisible();
+
   await page.reload();
-  await expect(page.getByLabel('Note for What mattered?')).toHaveValue('Protected quiet mornings.');
-  await page.getByRole('button', { name: 'Edit question' }).click();
-  await page.getByLabel('Review question').fill('What truly mattered?');
+  await openReview(page);
+  await expect(page.getByLabel('Note for What mattered?')).toHaveValue(note);
+  await expect(page.getByLabel('Note for What caused friction?')).toHaveValue('A note without a rating');
+  await page.getByRole('button', { name: 'Edit question: What mattered?' }).click();
+  await page.getByLabel('Review question', { exact: true }).fill('What truly mattered?');
   await page.getByRole('button', { name: 'Save question' }).click();
+  await expect(rating(page, 'What truly mattered?')).toHaveValue('8');
   await page.getByRole('button', { name: 'Update review' }).click();
-  expect(await page.evaluate(() => localStorage.getItem('lifepulse.os.v2'))).toBe('{"v":2,"keep":"legacy"}');
+  await page.getByRole('button', { name: 'Remove question: What truly mattered?' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Remove question', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'What truly mattered?' })).toHaveCount(0);
+  await expect(page.locator('.review-score output')).toHaveText('6/10');
+
+  await page.clock.setSystemTime(new Date('2027-01-04T00:00:00+08:00'));
+  await page.clock.fastForward(1200);
+  await expect(page.getByText('Weekly review · 4 Jan – 10 Jan')).toBeVisible();
+  await expect(rating(page, 'What went well this week?')).toHaveValue('');
+  await page.getByLabel('Review week').selectOption('2026-12-28');
+  await expect(page.getByRole('heading', { name: 'What truly mattered?' })).toBeVisible();
+  await expect(page.locator('.review-saved-note').first()).toBeVisible();
+  expect(await page.locator('.review-saved-note').filter({ hasText: 'Protected quiet mornings.' }).textContent()).toBe(note);
+  expect(await page.evaluate(key => localStorage.getItem(key), legacyKey)).toBe('{"v":2,"keep":"legacy"}');
 });
 
-test('legacy weekly review import is repeatable and malformed imports preserve both sources', async ({ page }) => {
-  const legacy = JSON.stringify({ v: 2, review: { questions: [{ id: 'q1', prompt: 'How was focus?' }], drafts: { '2026-11-24': { q1: { note: 'Good', rating: 7 } } }, done: [{ week: '2026-11-17', at: '2026-11-23', answers: [{ id: 'q1', prompt: 'How was focus?', note: 'Better', rating: 8 }] }] } });
-  await page.addInitScript((value) => localStorage.setItem('lifepulse.os.v2', value), legacy);
+test('review figures use dated planner, fitness and ledger data and update after a task changes', async ({ page }) => {
+  await page.clock.setFixedTime(today);
+  await page.addInitScript(() => {
+    const task = (id, title, date, done, duration) => ({ id, title, date, done, duration, focus: true, tag: 'Work', time: '', description: '' });
+    localStorage.setItem('mizan.preview.plan.v1', JSON.stringify({
+      v: 1, events: [], avoidance: [{ id: 'avoid', name: 'Avoid', tag: 'Health', days: {} }],
+      habits: [{ id: 'habit', name: 'Read', tag: 'Personal', days: { '2026-12-28': true, '2026-12-29': true, '2027-01-01': true } }],
+      tasks: [task('focus', 'Focus reading', '2026-12-31', true, 150), task('pending', 'Pending focus', '2026-12-31', false, 45), task('other', 'Previous focus', '2026-12-27', true, 60)],
+    }));
+    const session = (id, date, done) => ({ id, date, routineName: 'Workout', exercises: [{ id: 'lift', name: 'Lift', sets: [{ id: 'one', weight: 50, reps: 10, done }, { id: 'two', weight: 80, reps: 10, done: false }] }] });
+    localStorage.setItem('mizan.preview.fitness.v1', JSON.stringify({
+      weeklyGoal: 2, routines: [], sessions: [session('done', '2027-01-01', true), session('plan', '2026-12-31', false), session('later', '2027-01-04', true)],
+    }));
+    localStorage.setItem('mizan.preview.finance.v1', JSON.stringify({
+      categories: [{ id: 'category', name: 'Charity', color: 'rose' }],
+      expenses: [{ id: 'linked', date: '2026-12-31', title: 'Sadaqah', categoryId: 'category', amount: 25, sadaqah: true }, { id: 'manual', date: '2026-12-31', title: 'Expense', categoryId: 'category', amount: 53, sadaqah: false }],
+    }));
+    localStorage.setItem('mizan.preview.spirituality.v1', JSON.stringify({
+      practiceDay: '2026-12-31', practices: [], quran: { today: 0, goal: 1, page: 1 },
+      sadaqah: [{ id: 'linked', date: '2026-12-31', amount: 25, note: '', ledger: true }, { id: 'linked2', date: '2026-12-31', amount: 2, note: '', ledger: true }, { id: 'unlinked', date: '2026-12-31', amount: 100, note: '', ledger: false }],
+    }));
+  });
   await page.goto('/dashboard');
-  await page.getByText('Import legacy weekly review').click();
+  await openReview(page);
+  const cards = page.getByRole('group', { name: 'Weekly performance' }).locator('.life-stat');
+  await expect(cards.locator('strong')).toHaveText(['50%', '1/2', '2h 30m', '1', /RM\s*80\.00/]);
+  await expect(cards.nth(3)).toContainText('500 kg lifted');
+  await page.getByRole('button', { name: 'Tasks', exact: true }).click();
+  await page.getByRole('button', { name: 'Mark Pending focus complete' }).click();
+  await openReview(page);
+  await expect(cards.locator('strong')).toHaveText(['70%', '2/2', '3h 15m', '1', /RM\s*80\.00/]);
+});
+
+test('legacy import is repeatable, retains removed questions in history and protects newer notes', async ({ page }) => {
+  await page.clock.setFixedTime(today);
+  const legacy = JSON.stringify({ v: 2, review: {
+    questions: [{ id: 'q1', prompt: 'How was focus?' }],
+    drafts: { '2026-12-28': { q1: { note: 'Old note', rating: 7 } } },
+    done: [{ week: '2026-12-21', at: '2026-12-27', answers: [{ id: 'removed', prompt: 'Historic question', note: 'Earlier answer', rating: 8 }] }],
+  } });
+  await page.addInitScript(({ key, legacy }) => localStorage.setItem(key, legacy), { key: legacyKey, legacy });
+  await page.goto('/dashboard');
+  await openImport(page);
   await page.getByLabel('Legacy review planner JSON').fill(legacy);
   await page.getByRole('button', { name: 'Import review copy' }).click();
-  await expect(page.getByRole('heading', { name: 'How was focus?', exact: true })).toBeVisible();
-  await expect(page.getByText('Week of 2026-11-17')).toBeVisible();
+  await expect(page.getByText('Imported 3 review records.')).toBeVisible();
+  await openReview(page);
+  await page.getByLabel('Note for How was focus?').fill('New note');
+  await page.getByLabel('Review week').selectOption('2026-12-21');
+  await expect(page.getByRole('heading', { name: 'Historic question' })).toBeVisible();
+  await expect(page.getByText('Earlier answer')).toBeVisible();
+  await openImport(page);
   await page.getByLabel('Legacy review planner JSON').fill(legacy);
   await page.getByRole('button', { name: 'Import review copy' }).click();
-  await expect(page.getByText('Imported 0 review records. Legacy data was not changed.', { exact: true })).toBeVisible();
+  await expect(page.getByText('Imported 0 review records.')).toBeVisible();
+  const previous = await page.evaluate(key => localStorage.getItem(key), reviewKey);
   await page.getByLabel('Legacy review planner JSON').fill('{"v":2,"review":{"questions":[{"id":"q1"}]}}');
   await page.getByRole('button', { name: 'Import review copy' }).click();
-  await expect(page.getByRole('alert').filter({ hasText: 'nothing was imported' })).toBeVisible();
-  expect(await page.evaluate(() => localStorage.getItem('lifepulse.os.v2'))).toBe(legacy);
-  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('mizan.preview.reviews.v1')));
-  expect(saved.questions[0].legacy.prompt).toBe('How was focus?');
+  await expect(page.getByRole('alert').filter({ hasText: 'Nothing was imported' })).toBeVisible();
+  expect(await page.evaluate(key => localStorage.getItem(key), legacyKey)).toBe(legacy);
+  expect(await page.evaluate(key => localStorage.getItem(key), reviewKey)).toBe(previous);
+  await openReview(page);
+  await expect(page.getByLabel('Note for How was focus?')).toHaveValue('New note');
 });
 
-test('invalid stored reviews are not overwritten', async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('mizan.preview.reviews.v1', '{broken'));
+test('invalid stored reviews are preserved and an explicitly empty list stays empty', async ({ page }) => {
   await page.goto('/dashboard');
+  await page.evaluate(key => localStorage.setItem(key, '{broken'), reviewKey);
+  await openReview(page);
   await expect(page.getByRole('alert').filter({ hasText: 'Review data could not be read' })).toBeVisible();
-  await expect(page.getByLabel('Review question')).toHaveCount(0);
-  expect(await page.evaluate(() => localStorage.getItem('mizan.preview.reviews.v1'))).toBe('{broken');
+  await expect(page.getByRole('button', { name: 'Add question' })).toHaveCount(0);
+  expect(await page.evaluate(key => localStorage.getItem(key), reviewKey)).toBe('{broken');
+  await page.evaluate(key => localStorage.setItem(key, '{"questions":[],"drafts":{},"completed":[]}'), reviewKey);
+  await page.getByRole('button', { name: 'Today', exact: true }).filter({ visible: true }).click();
+  await openReview(page);
+  await expect(page.getByText('Add a question to start rating your week.')).toBeVisible();
+  await expect(page.getByText('Unrated', { exact: true })).toBeVisible();
 });
