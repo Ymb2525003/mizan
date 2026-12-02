@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Light and dark Plan reference pass (2026-12-02)
+
+- Applied the original paper and obsidian palettes, local Manrope typography, balance mark, sidebar states, card spacing, and responsive controls to the five Plan views.
+- Restored in-place task and event dialogs, a selected-date Calendar panel, grouped Tasks with quick add and filters, and weekly positive and avoidance habit matrices.
+- Added Plan command search and desktop and phone browser coverage for shared records, form controls, and check-ins.
+
 ### Today task overflow correction (2026-11-30)
 
 - Kept long task titles and descriptions inside Today and Calendar detail rows while retaining the complete text in the editor.

@@ -1,5 +1,31 @@
 # Next session
 
+## Continue after the Plan reference checkpoint
+
+Use the [synthetic desktop and phone captures](screenshots/2026-12-02/README.md) when reviewing changes to the five Plan views. The earlier isolated-editor browser tests still need navigation or updated coverage under BUG-010. The supplied screenshots are local references. The light Today screenshot is `plan-08-today-light.png`. Client data stores remain separate.
+
+## Plan-only design and interaction brief
+
+Work in the existing Mizan project at `C:\Users\HP\OneDrive\المستندات\ChatGPT\planning system`. Focus this pass on Today, Week planner, Calendar, Tasks, and Habits. Keep other menu sections and backend work out of scope.
+
+Before editing, read `AGENTS.md`, `CODEX.md`, and every file in `docs/progress/`. Inspect Git status and the running app. Preserve existing files, uncommitted work, and all legacy and Next.js browser data. Keep their stores separate and use isolated browser data for testing.
+
+Compare the current Plan UI, buttons, and interactions with `LifePulse-source.zip`, the original `index.html` and `planner.js`, `Mizan-artifact.html`, and the screenshots in `docs/reference/legacy-screenshots/`. Use the following screenshots as the dark design target, including their spacing, typography, card layout, and control states:
+
+| View | Screenshot references |
+| --- | --- |
+| Today | [Empty state](../reference/legacy-screenshots/plan-01-today-empty.png), [Add task dialog](../reference/legacy-screenshots/plan-02-today-add-task.png), [Task row](../reference/legacy-screenshots/plan-03-today-with-task.png) |
+| Week planner | [Weekly grid](../reference/legacy-screenshots/plan-04-week-planner.png) |
+| Calendar | [Month grid and selected-date panel](../reference/legacy-screenshots/plan-05-calendar.png) |
+| Tasks | [Filters, quick add, and grouped list](../reference/legacy-screenshots/plan-06-tasks.png) |
+| Habits | [Positive habits](../reference/legacy-screenshots/02-habits.png), [Avoidance habits](../reference/legacy-screenshots/plan-07-habits-to-avoid.png), [Additional avoidance reference](../reference/legacy-screenshots/03-habits-to-avoid.png) |
+
+List the specific UI and button differences before changing the app. Fix them in a focused sequence. Check long text, spacing, typography, responsive layouts, and every visible Plan control. Test the five views together at desktop and mobile widths, including creating, editing, completing, and deleting tasks and events, plus positive and avoidance habit check-ins.
+
+Run applicable checks, capture updated screenshots, and show a working local preview. Update the progress records, commit with a Conventional Commit, push to the configured GitHub branch, and verify the push. Report the fixes, remaining work, and how to open the preview.
+
+## Existing checkpoint notes
+
 1. Read `AGENTS.md`, `CODEX.md`, and all `docs/progress/` records; inspect Git status and `origin/codex/dark-plan-reference`.
 2. Review the 2026-11-30 dark Week/Settings checkpoint and four committed screenshots against the supplied screenshots and ZIP. Desktop and phone were inspected; remaining Plan details, demo profile, and preview-only currency behavior still need work.
    The user's later Week overflow screenshot is addressed by BUG-012; inspect `2026-11-30-week-fix.png` and keep the six-test responsive regression coverage when changing card typography or row layout.

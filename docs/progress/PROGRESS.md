@@ -1,5 +1,9 @@
 # Progress
 
+**Plan appearance and interaction checkpoint (2026-12-02).** Today, Week planner, Calendar, Tasks, and Habits now use the original palette and locally served Manrope. This pass adds in-place forms, the Calendar day panel, Tasks quick add and filters, and weekly positive and avoidance check-ins. The same preview store remains in use, including its malformed-data and competing-write guards. Updated captures use synthetic records in fresh browser contexts.
+
+The focused Plan, entry, and original-planner browser run passed 19 tests. The full run surfaced 35 older isolated-editor cases that still expect editors to mount on dashboard entry, tracked in BUG-010. Three focused failures in that first run were resolved before the 19-test rerun. The project configures no separate unit or integration commands. The production preview runs at `http://127.0.0.1:45129/dashboard`.
+
 ## Current
 
 **Today row correction (2026-11-30):** The user showed a second overflow in Today. Shared Plan rows now constrain their text column, wrap and clamp visible task text, and keep the delete action clear. The full description remains in the edit form. A synthetic desktop capture is `docs/progress/screenshots/2026-11-30-today-fix.png`; a browser regression covers 1498 and 390 pixel widths. Build, lint and typecheck pass; all seven focused dashboard tests reported passing, though the runner again held its server teardown open after test completion. Milestone 004 remains in progress.

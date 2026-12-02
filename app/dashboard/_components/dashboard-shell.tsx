@@ -41,6 +41,7 @@ export default function DashboardShell() {
   const [settings, setSettings] = useState<Settings>(defaults);
   const [taskCount, setTaskCount] = useState(0);
   const [moreOpen, setMoreOpen] = useState(false);
+  const [commandOpen, setCommandOpen] = useState(false);
   const [visited, setVisited] = useState<Set<View>>(() => new Set(['today']));
   useEffect(() => { const timer = window.setTimeout(() => {
     try {
@@ -54,37 +55,48 @@ export default function DashboardShell() {
     } catch { /* Preserve malformed stored values. */ }
   }, 0); return () => window.clearTimeout(timer); }, []);
   useEffect(() => { if (!moreOpen) return; const closeOnEscape = (event: KeyboardEvent) => { if (event.key === 'Escape') setMoreOpen(false); }; window.addEventListener('keydown', closeOnEscape); return () => window.removeEventListener('keydown', closeOnEscape); }, [moreOpen]);
-  const openView = (next: View) => { setVisited(previous => new Set(previous).add(next)); setView(next); setMoreOpen(false); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+  const openView = (next: View) => { setVisited(previous => new Set(previous).add(next)); setView(next); setMoreOpen(false); setCommandOpen(false); window.scrollTo({ top: 0 }); };
   const toggleTheme = () => { const next = !dark; setDark(next); localStorage.setItem(THEME_KEY, next ? 'dark' : 'light'); };
   const updateSettings = (field: keyof Settings, value: string) => { const next = { ...settings, [field]: value }; setSettings(next); localStorage.setItem(SETTINGS_KEY, JSON.stringify(next)); };
   const editors: Partial<Record<View, ReactNode>> = { projects: <ProjectEditor />, fitness: <FitnessEditor />, spirituality: <SpiritualityEditor />, 'screen-time': <ScreenTimeEditor />, finance: <FinanceEditor />, review: <WeeklyReviewEditor /> };
   const isPlan = ['today', 'week', 'calendar', 'tasks', 'habits'].includes(view);
+  useEffect(() => {
+    const onShortcut = (event: KeyboardEvent) => {
+      if ((!event.metaKey && !event.ctrlKey) || event.key.toLowerCase() !== 'k' || document.querySelector('dialog[open]')) return;
+      event.preventDefault();
+      if (!isPlan) setView('tasks');
+      setMoreOpen(false);
+      setCommandOpen(true);
+    };
+    window.addEventListener('keydown', onShortcut);
+    return () => window.removeEventListener('keydown', onShortcut);
+  }, [isPlan]);
   const initials = settings.name.trim().split(/\s+/).map(word => word[0]).join('').slice(0, 2).toUpperCase() || 'DU';
   const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Device local time';
 
   return <main className="mizan-dashboard" data-theme={dark ? 'dark' : 'light'}>
     <aside className="dashboard-sidebar">
-      <Link className="dashboard-brand" href="/"><span className="balance-mark dashboard-mark" aria-hidden="true">⚖</span><span>Mizan</span></Link>
-      <div className="command-hint" aria-label="Search is not available in this preview">⌕ <span>Search or command</span></div>
+      <Link className="dashboard-brand" href="/"><span className="dashboard-mark" aria-hidden="true" /><span>Mizan</span></Link>
+      <button type="button" className="command-hint" aria-label="Search or command" onClick={() => { if (!isPlan) openView('tasks'); setCommandOpen(true); }}><span aria-hidden="true">⌕</span><span>Search or command</span><b aria-hidden="true">Open</b></button>
       <nav aria-label="Planner navigation"><ul className="dashboard-nav">{navigation.map(item => <li key={item.view}>
         {item.group && <p className="nav-group">{item.group}</p>}
-        <button type="button" className={view === item.view ? 'active' : ''} aria-current={view === item.view ? 'page' : undefined} onClick={() => openView(item.view)}><span className="nav-icon" aria-hidden="true"><Icon view={item.view} /></span>{item.label}{item.view === 'tasks' && taskCount > 0 && <span className="nav-count">{taskCount}</span>}</button>
+        <button type="button" className={view === item.view ? 'active' : ''} aria-label={item.label} aria-description={item.view === 'tasks' && taskCount > 0 ? taskCount + ' open today and overdue' : undefined} aria-current={view === item.view ? 'page' : undefined} onClick={() => openView(item.view)}><span className="nav-icon" aria-hidden="true">{item.icon}</span>{item.label}{item.view === 'tasks' && taskCount > 0 && <span className="nav-count">{taskCount}</span>}</button>
       </li>)}</ul></nav>
       <div className="sidebar-bottom"><span className="profile-avatar">{initials}</span><span><strong>{settings.name || 'Demo user'}</strong><small>Local preview profile</small></span></div>
     </aside>
     <div className="dashboard-content">
-      {isPlan ? <PlanWorkspace view={view as PlanView} openView={openView} onTaskCount={setTaskCount} /> : view === 'settings' ? <section className="settings-page">
+      {isPlan ? <PlanWorkspace view={view as PlanView} openView={openView} onTaskCount={setTaskCount} commandOpen={commandOpen} setCommandOpen={setCommandOpen} /> : view === 'settings' ? <section className="settings-page">
         <header className="plan-header"><div><p>Settings</p><h1>Make it yours</h1></div></header>
         <section className="settings-card appearance-card"><div className="appearance-head"><div><h2>Appearance</h2><p>Switch between warm light and dark mode.</p></div><button className={`appearance-switch ${dark ? 'on' : ''}`} type="button" role="switch" aria-checked={dark} aria-label="Toggle dark mode" onClick={toggleTheme}><span>☀</span><span>☾</span></button></div><div className="appearance-choice"><div><strong>{dark ? 'Dark mode' : 'Warm light mode'}</strong><p>{dark ? 'Obsidian glass with ember accents' : 'Cream glass with terracotta accents'}</p></div><i aria-hidden="true" /></div></section>
         <div className="settings-columns"><section className="settings-card"><h2>Profile</h2><label>Full name<input value={settings.name} onChange={event => updateSettings('name', event.target.value)} /></label><label>Greeting name<input value={settings.greeting} onChange={event => updateSettings('greeting', event.target.value)} /></label><label>Location<input value={settings.location} onChange={event => updateSettings('location', event.target.value)} /></label></section>
-        <section className="settings-card"><h2>Preferences</h2><label>Currency<select value={settings.currency} onChange={event => updateSettings('currency', event.target.value)}>{['AED', 'EUR', 'GBP', 'MYR', 'USD'].map(code => <option key={code} value={code}>{code} · {new Intl.DisplayNames(['en'], { type: 'currency' }).of(code)}</option>)}</select></label><p>Existing amounts keep their numeric values when you switch currency.</p><div className="settings-field"><span>Time zone</span><strong>{timeZone}</strong><p>Follows your device automatically. Daily tracking resets at local midnight.</p></div><div className="settings-field"><span>Keyboard</span><p><kbd>Esc</kbd> closes dialogs. Command search is not connected in this preview.</p></div></section></div>
+        <section className="settings-card"><h2>Preferences</h2><label>Currency<select value={settings.currency} onChange={event => updateSettings('currency', event.target.value)}>{['AED', 'EUR', 'GBP', 'MYR', 'USD'].map(code => <option key={code} value={code}>{code} · {new Intl.DisplayNames(['en'], { type: 'currency' }).of(code)}</option>)}</select></label><p>Existing amounts keep their numeric values when you switch currency.</p><div className="settings-field"><span>Time zone</span><strong>{timeZone}</strong><p>Follows your device automatically. Daily tracking resets at local midnight.</p></div><div className="settings-field"><span>Keyboard</span><p><kbd>Esc</kbd> closes dialogs. Use Ctrl+K or ⌘K to open Plan search.</p></div></section></div>
         <p className="settings-footnote">These settings are stored only in this preview. Legacy planner settings and financial records are unchanged.</p>
       </section> : view === 'debt' ? <section className="settings-page"><header className="plan-header"><div><p>Financial</p><h1>Debt</h1></div></header><p>Debt is available in the original planner; this preview section has not been migrated.</p></section> : Object.entries(editors).map(([name, editor]) => visited.has(name as View) && <section hidden={view !== name} key={name}>{editor}</section>)}
     </div>
     <nav className="mobile-tabbar" aria-label="Mobile planner navigation">{([
       ['today', 'Today'], ['tasks', 'Tasks'], ['fitness', 'Fitness'],
       ['spirituality', 'Spirit'], ['finance', 'Money'],
-    ] as [View, string][]).map(([target, label]) => <button key={target} type="button" className={view === target ? 'active' : ''} onClick={() => openView(target)}><span aria-hidden="true"><Icon view={target} /></span>{label}{target === 'tasks' && taskCount > 0 && <small>{taskCount}</small>}</button>)}<button type="button" className={moreOpen || !['today', 'tasks', 'fitness', 'spirituality', 'finance'].includes(view) ? 'active' : ''} onClick={() => setMoreOpen(true)}><span aria-hidden="true">▦</span>More</button></nav>
+    ] as [View, string][]).map(([target, label]) => <button key={target} type="button" aria-label={label} aria-description={target === 'tasks' && taskCount > 0 ? taskCount + ' open today and overdue' : undefined} aria-current={view === target ? 'page' : undefined} className={view === target ? 'active' : ''} onClick={() => openView(target)}><span aria-hidden="true"><Icon view={target} /></span>{label}{target === 'tasks' && taskCount > 0 && <small>{taskCount}</small>}</button>)}<button type="button" className={moreOpen || !['today', 'tasks', 'fitness', 'spirituality', 'finance'].includes(view) ? 'active' : ''} onClick={() => setMoreOpen(true)}><span aria-hidden="true">▦</span>More</button></nav>
     {moreOpen && <div className="mobile-more-backdrop" onClick={() => setMoreOpen(false)}><section className="mobile-more" role="dialog" aria-modal="true" aria-labelledby="mobile-more-title" onClick={event => event.stopPropagation()}><div className="mobile-more-head"><h2 id="mobile-more-title">All areas</h2><button type="button" aria-label="Close all areas" onClick={() => setMoreOpen(false)}>×</button></div><div className="mobile-more-grid">{navigation.map(item => <button type="button" key={item.view} onClick={() => openView(item.view)}><span aria-hidden="true"><Icon view={item.view} /></span>{item.label}</button>)}</div><div className="mobile-more-profile"><span className="profile-avatar">{initials}</span><strong>{settings.name || 'Demo user'}</strong><small>Local preview profile</small></div></section></div>}
   </main>;
 }
