@@ -10,3 +10,5 @@ These captures use synthetic records on 2 December 2026 in fresh Chrome contexts
 | Calendar | [Calendar](calendar-dark-desktop.png) | [Calendar](calendar-light-desktop.png) | [Calendar](calendar-dark-phone.png) |
 | Tasks | [Tasks](tasks-dark-desktop.png) | [Tasks](tasks-light-desktop.png) | [Tasks](tasks-dark-phone.png) |
 | Habits | [Matrices](habits-dark-desktop.png) | [Matrices](habits-light-desktop.png) | [Positive](habits-dark-phone.png), [avoidance](habits-avoidance-dark-phone.png) |
+
+The avoidance Habits follow-up uses six synthetic habits and frames the full avoidance panel at 1918 × 880. [Desktop](habits-avoidance-reference-desktop.png) · [Phone](habits-avoidance-reference-phone.png)

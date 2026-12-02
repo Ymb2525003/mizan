@@ -4,6 +4,8 @@
 
 Use the [synthetic desktop and phone captures](screenshots/2026-12-02/README.md) when reviewing changes to the five Plan views. The earlier isolated-editor browser tests still need navigation or updated coverage under BUG-010. The supplied screenshots are local references. The light Today screenshot is `plan-08-today-light.png`. Client data stores remain separate.
 
+Use the dedicated avoidance Habits captures to review the dark reference alignment. Keep weekday columns evenly spaced on desktop and the table horizontally scrollable within the card on phones.
+
 ## Plan-only design and interaction brief
 
 Work in the existing Mizan project at `C:\Users\HP\OneDrive\المستندات\ChatGPT\planning system`. Focus this pass on Today, Week planner, Calendar, Tasks, and Habits. Keep other menu sections and backend work out of scope.

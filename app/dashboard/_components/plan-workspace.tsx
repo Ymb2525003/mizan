@@ -407,7 +407,11 @@ export default function PlanWorkspace({ view, openView, onTaskCount, commandOpen
             <span className="plan-chip habit-score">{plan.avoidance.filter(habit => habit.days[date]).length}/{plan.avoidance.length} avoided today</span>
           </header>}
           <div className="habit-scroll" tabIndex={0} role="region" aria-label={title + ' weekly check-ins'}>
-            <table><thead><tr><th scope="col">{avoidance ? 'Habit to avoid' : 'Habit'}</th>
+            <table>
+              {avoidance && <colgroup><col className="habit-name-column" /><col className="habit-day-column" span={7} />
+                <col className="habit-streak-column" /><col />
+              </colgroup>}
+              <thead><tr><th scope="col">{avoidance ? 'Habit to avoid' : 'Habit'}</th>
               {days.map(day => <th scope="col" className={day === date ? 'current' : undefined} key={day}>{formatDay(day, { weekday: 'short' }).slice(0, 2)}<br />{Number(day.slice(8))}</th>)}
               <th scope="col">Streak</th><th scope="col"><span className="plan-visually-hidden">Actions</span></th>
             </tr></thead>
@@ -421,10 +425,14 @@ export default function PlanWorkspace({ view, openView, onTaskCount, commandOpen
                   else updated[day] = true;
                   save({ ...plan, [kind]: plan[kind].map(item => item.id === habit.id ? { ...item, days: updated } : item) });
                 }}>{habit.days[day] ? '✓' : ''}</button></td>)}
-              <td><span aria-hidden="true">◆</span> {streak(habit, date)}</td>
+              <td><span className="habit-streak"><span aria-hidden="true">◆</span>{streak(habit, date)}</span></td>
               <td><div className="habit-actions">
                 <button className="plan-button compact" aria-label={'Edit ' + habit.name} onClick={() => setEditor({ kind, item: habit })}>Edit</button>
-                <button className="plan-icon-button" aria-label={'Delete ' + habit.name} onClick={() => setEditor({ kind: 'delete', collection: kind, id: habit.id, name: habit.name })}><Trash /></button>
+                <button className="plan-icon-button" aria-label={'Delete ' + habit.name} onClick={() => setEditor({ kind: 'delete', collection: kind, id: habit.id, name: habit.name })}>
+                  {avoidance ? <svg className="habit-delete-icon" aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M7 4.5h11v11H7L1.5 10 7 4.5Z M9.5 7.5l5 5m0-5-5 5" />
+                  </svg> : <Trash />}
+                </button>
               </div></td>
             </tr>)}</tbody></table>
           </div>

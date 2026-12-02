@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Avoidance Habits reference refinement (2026-12-02)
+
+- Aligned the weekday and streak columns, tightened the rows, and matched the delete icon and inline add form to the dark reference.
+
 ### Light and dark Plan reference pass (2026-12-02)
 
 - Applied the original paper and obsidian palettes, local Manrope typography, balance mark, sidebar states, card spacing, and responsive controls to the five Plan views.

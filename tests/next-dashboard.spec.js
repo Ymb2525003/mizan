@@ -171,6 +171,40 @@ for (const [theme, viewport] of [['dark', { width: 1918, height: 865 }], ['light
   });
 }
 
+test('avoidance Habits keeps the reference columns and row controls aligned', async ({ page }) => {
+  await page.setViewportSize({ width: 1918, height: 880 });
+  await page.clock.setFixedTime(new Date('2026-12-02T12:00:00'));
+  await page.addInitScript(() => localStorage.setItem('mizan.preview.plan.v1', JSON.stringify({
+    v: 1, tasks: [], events: [], habits: [],
+    avoidance: ['Work', 'Health', 'Soul', 'Screen', 'Personal', 'Uncategorized'].map((tag, index) => ({
+      id: String(index), name: 'Sample habit ' + (index + 1), tag, days: {},
+    })),
+  })));
+  await page.goto('/dashboard');
+  await page.getByRole('button', { name: 'Habits', exact: true }).click();
+  const panel = page.getByRole('region', { name: 'Avoid / leave bad habits', exact: true });
+  await expect(panel.getByText('0/6 avoided today')).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  const rows = panel.locator('tbody tr');
+  await expect(rows).toHaveCount(6);
+  const coordinates = await rows.first().locator('.habit-cell').evaluateAll(cells =>
+    cells.map(cell => cell.getBoundingClientRect().left + cell.getBoundingClientRect().width / 2));
+  expect(coordinates.length).toBe(7);
+  for (let index = 0; index < coordinates.length; index++) {
+    expect(Math.abs(coordinates[index] - (798 + index * 104.3))).toBeLessThan(4);
+  }
+  const pitch = await rows.evaluateAll(items => items[1].getBoundingClientRect().top - items[0].getBoundingClientRect().top);
+  expect(pitch).toBeGreaterThan(77);
+  expect(pitch).toBeLessThan(82);
+  const today = panel.getByRole('button', { name: 'Avoided Sample habit 1 on 2 Dec' });
+  await expect(today).toHaveCSS('border-color', 'rgb(238, 144, 163)');
+  await today.click();
+  await expect(panel.getByText('1/6 avoided today')).toBeVisible();
+  await panel.getByRole('button', { name: 'Delete Sample habit 1', exact: true }).click();
+  await page.getByRole('dialog', { name: 'Delete habit?' }).getByRole('button', { name: 'Cancel' }).click();
+  await expect(rows).toHaveCount(6);
+});
+
 test('dashboard preview adapts to a phone viewport', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/dashboard');
