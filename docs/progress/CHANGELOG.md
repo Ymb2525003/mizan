@@ -11,6 +11,11 @@
 - Unknown ?view= opens the nearest area (screen -> Screen time) or Today, and the address is replaced.
 - Added a tab icon (no more favicon 404); fixed phone tab bar and calendar contrast; command button names match their visible text.
 - Removed unused task-editor, calendar-editor and habit-editor; added a sweep test of all 13 areas x desktop/phone x light/dark (axe, console, overflow).
+- Today, Work tasks, Spirituality practices and the Expenses ledger say what they are for when empty and offer a first action.
+- Calendar has a Month / Week switch; one lucide icon style across the app (worship emoji kept).
+- Sign-in page follows the device dark setting; the Show password button is a full tap target (Lighthouse accessibility 100).
+- Name and title fields have length limits; a routine with no exercise marks and focuses the exercise field.
+- Removed unused habit-preview, planner-agenda and preview-data.
 
 ### Front-end polish
 
