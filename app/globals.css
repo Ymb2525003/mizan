@@ -103,7 +103,7 @@ button:hover { background: #145333; }
 .mizan-dashboard .dashboard-nav button.active { background:#f8f3f4; color:#141214; font-weight:700; }
 .mizan-dashboard .dashboard-nav button.active .nav-icon { color:#141214; }
 .mizan-dashboard .nav-icon { font-size:16px; width:17px; }
-.mizan-dashboard .nav-icon svg { display:block; height:17px; width:17px; }
+.mizan-dashboard .nav-icon svg { display:block; height:16px; width:16px; }
 .mizan-dashboard .nav-count { background:#e78fa9; color:#241016; font-size:11px; min-width:20px; padding:2px 6px; }
 .mizan-dashboard .sidebar-bottom { align-items:center; border:0; display:flex; font-size:12px; gap:10px; padding:8px; }
 .mizan-dashboard .sidebar-bottom strong,.mizan-dashboard .sidebar-bottom small { display:block; }
@@ -120,7 +120,7 @@ button:hover { background: #145333; }
   .mizan-dashboard .dashboard-nav button { font-size:clamp(13.5px,1.05vw,20px); min-height:53px; padding:10px 15px; }
   .mizan-dashboard .nav-group { font-size:15px; padding:22px 15px 8px; }
   .mizan-dashboard .nav-icon { width:22px; }
-  .mizan-dashboard .nav-icon svg { height:22px; width:22px; }
+  .mizan-dashboard .nav-icon svg { height:16px; width:16px; }
   .mizan-dashboard .dashboard-content { padding:28px 58px 60px 48px; }
   .mizan-dashboard .plan-page { max-width:none; }
 }
@@ -134,7 +134,7 @@ button:hover { background: #145333; }
   .mobile-tabbar { align-items:center; background:color-mix(in srgb,var(--desk) 90%,var(--surface)); border-top:1px solid var(--line); bottom:0; display:flex; justify-content:space-around; left:0; padding:6px 8px max(6px,env(safe-area-inset-bottom)); position:fixed; right:0; z-index:30; }
   .mobile-tabbar button { background:transparent; border:0; color:var(--dashmuted); display:flex; flex:1; flex-direction:column; font-size:10px; font-weight:700; gap:2px; min-height:48px; padding:4px 2px; position:relative; }
   .mobile-tabbar button span { color:inherit; font-size:22px; line-height:23px; }
-  .mobile-tabbar button svg { height:22px; width:22px; }
+  .mobile-tabbar button svg { height:20px; width:20px; }
   .mobile-tabbar button.active { color:var(--accent); }
   .mobile-tabbar button small { background:var(--accent); border-radius:10px; color:#161013; font-size:9px; padding:1px 4px; position:absolute; right:4px; top:0; }
   .mobile-more-backdrop { align-items:flex-end; background:#0009; bottom:0; display:flex; left:0; position:fixed; right:0; top:0; z-index:40; }
@@ -231,7 +231,8 @@ button:hover { background: #145333; }
   text-align: left;
   width: 100%;
 }
-.mizan-dashboard .command-hint b { color: var(--accent); font-size: clamp(11px, .82vw, 16px); text-transform: uppercase; }
+.mizan-dashboard .command-hint b { color: var(--accent); font-size: clamp(11px, .82vw, 16px); white-space: nowrap; }
+.mizan-dashboard .command-hint > svg { flex-shrink: 0; }
 .mizan-dashboard .command-hint:hover { background: var(--fill); border-color: var(--accent); }
 .mizan-dashboard .dashboard-nav button.active,
 .mizan-dashboard .dashboard-nav button.active .nav-icon { background: var(--dashink); color: var(--primary-ink); }
@@ -1003,6 +1004,8 @@ button:hover { background: #145333; }
 }
 
 .plan-dialog { background: var(--card); border: 1px solid var(--line); border-radius: clamp(18px, 1.7vw, 32px); box-shadow: var(--shadow); color: var(--dashink); inset: 0; max-height: calc(100dvh - 24px); max-width: calc(100% - 24px); overflow: auto; padding: 0; width: clamp(520px, 42.2vw, 810px); }
+/* Search sits near the top so it never touches the screen edge or jumps while results filter. */
+.plan-dialog:has(.command-form) { margin-top: clamp(16px, 12vh, 120px); max-height: calc(100dvh - clamp(16px, 12vh, 120px) - 16px); }
 .plan-dialog::backdrop { backdrop-filter: blur(4px); background: var(--scrim); }
 .plan-dialog header, .plan-dialog footer { align-items: center; display: flex; gap: 8px; padding: calc(var(--plan-padding) * .85) var(--plan-padding); }
 .plan-dialog header { justify-content: space-between; }
@@ -1029,6 +1032,11 @@ button:hover { background: #145333; }
 .task-options input[type='checkbox'] { accent-color: var(--accent); height: 20px; min-height: 0; width: 20px; }
 .plan-dialog-message { font-size: var(--plan-text); margin: 0; overflow-wrap: anywhere; padding: 0 var(--plan-padding) var(--plan-padding); }
 .command-results { display: flex; flex-wrap: wrap; gap: 6px; }
+.mizan-dashboard .field-error { color: var(--danger); display: block; font-size: var(--plan-small); font-weight: 600; margin: 0; }
+.mizan-dashboard .habit-form .field-error { grid-column: 1 / -1; }
+.mizan-dashboard .empty-action { align-items: center; display: flex; flex-wrap: wrap; gap: .75em 1em; justify-content: space-between; }
+.mizan-dashboard .empty-action p { margin: 0; }
+.mizan-dashboard .fitness-chart-empty .plan-button { margin-top: .75em; }
 .command-results button { max-width: 100%; overflow-wrap: anywhere; }
 .plan-visually-hidden { clip-path: inset(50%); height: 1px; overflow: hidden; position: absolute; white-space: nowrap; width: 1px; }
 

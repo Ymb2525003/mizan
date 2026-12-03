@@ -65,6 +65,7 @@ export default function SettingsPage({ theme, settings, error, changeTheme, upda
   function resetData() {
     try {
       for (const key of previewKeys) localStorage.removeItem(key);
+      window.history.replaceState(null, '', '/dashboard'); // reset lands on Today
       window.location.reload();
     } catch {
       setDataError(true);

@@ -94,7 +94,8 @@ export default function ProjectEditor({ today, taskCount, overdueCount, taskErro
     </div>
     <div className="life-columns">
       <div className="life-stack">
-        {ready && projects.length === 0 && <p className="life-card life-empty">No projects yet.</p>}
+        {ready && projects.length === 0 && <div className="life-card life-empty empty-action"><p>No projects yet. Give each piece of deep work an outcome, a deadline and milestones.</p>
+          <button className="plan-button compact" type="button" onClick={() => openEditor('new')}>Add first project</button></div>}
         {projects.map(project => {
           const complete = project.milestones.filter(milestone => milestone.done).length;
           const total = project.milestones.length;

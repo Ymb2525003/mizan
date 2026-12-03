@@ -154,3 +154,15 @@ for (const theme of ['light', 'dark']) {
     }
   });
 }
+
+test('empty Add expense shows an inline error instead of the browser bubble', async ({ page }) => {
+  await page.goto('/dashboard?view=finance');
+  const form = page.getByRole('form', { name: 'Add expense' });
+  await form.getByRole('button', { name: '+ Add expense' }).click();
+  const description = form.getByLabel('Description');
+  await expect(form.getByRole('alert')).toHaveText('This field is required.');
+  await expect(description).toHaveAttribute('aria-invalid', 'true');
+  await expect(description).toBeFocused();
+  await description.fill('Lunch');
+  await expect(form.getByRole('alert')).toHaveCount(0);
+});

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import PlannerDialog from './planner-dialog';
+import { FieldMessage, fieldProps, useFieldError, type FieldError } from './use-field-error';
 import LegacyFinanceDialog from './legacy-finance-dialog';
 import { categoryColors, cents, FINANCE_KEY, financeDays, isCalendarDate, isMoney, readFinance, shiftMonth, writeFinancialSnapshot, type Expense, type FinanceCategory, type FinanceData } from '../_lib/finance';
 import { legacyExpenses } from '../_lib/legacy-finance';
@@ -33,17 +34,17 @@ export function FinanceStat({ label, value, detail, icon, tone }: {
   </>;
 }
 
-function ExpenseFields({ date, item, categories, currency, categoryId }: {
-  date: string; item?: Expense; categories: FinanceCategory[]; currency: string; categoryId?: string;
+function ExpenseFields({ date, item, categories, currency, categoryId, error }: {
+  date: string; item?: Expense; categories: FinanceCategory[]; currency: string; categoryId?: string; error: FieldError;
 }) {
   return <>
-    <label>Date<input type="date" name="date" required defaultValue={item?.date ?? date} /></label>
-    <label>Description<input name="title" maxLength={200} required placeholder="e.g. Groceries at Jaya Grocer" defaultValue={item?.title} data-initial-focus /></label>
-    <label>Category<select name="category" aria-label="Expense category" required defaultValue={item?.categoryId ?? categoryId ?? categories[0]?.id ?? ''}>
+    <label>Date<input type="date" name="date" aria-label="Date" required defaultValue={item?.date ?? date} {...fieldProps(error, 'date')} /><FieldMessage error={error} name="date" /></label>
+    <label>Description<input name="title" aria-label="Description" maxLength={200} required pattern={String.raw`.*\S.*`} placeholder="e.g. Groceries at Jaya Grocer" defaultValue={item?.title} data-initial-focus {...fieldProps(error, 'title')} /><FieldMessage error={error} name="title" /></label>
+    <label>Category<select name="category" aria-label="Expense category" required defaultValue={item?.categoryId ?? categoryId ?? categories[0]?.id ?? ''} {...fieldProps(error, 'category')}>
       {!categories.length && <option value="">Choose a category</option>}
       {categories.map(category => <option key={category.id} value={category.id}>{category.name}</option>)}
-    </select></label>
-    <label>Amount ({currency})<input name="amount" type="number" min="0.01" max="1000000" step="0.01" inputMode="decimal" required placeholder="0.00" defaultValue={item?.amount} /></label>
+    </select><FieldMessage error={error} name="category" /></label>
+    <label>Amount ({currency})<input name="amount" aria-label={`Amount (${currency})`} type="number" min="0.01" max="1000000" step="0.01" inputMode="decimal" required placeholder="0.00" defaultValue={item?.amount} {...fieldProps(error, 'amount')} /><FieldMessage error={error} name="amount" /></label>
   </>;
 }
 
@@ -65,6 +66,8 @@ export default function FinanceEditor({ currency, openSpirituality }: { currency
   const [color, setColor] = useState<string>(categoryColors[0]);
   const [excludedLegacyExpenses, setExcludedLegacyExpenses] = useState<string[]>([]);
   const [error, setError] = useState('');
+  const { error: quickError, check: checkQuick, clear: clearQuick } = useFieldError();
+  const { error: dialogError, check: checkDialog, clear: clearDialog } = useFieldError();
   const [message, setMessage] = useState('');
 
   useEffect(() => {
@@ -128,7 +131,7 @@ export default function FinanceEditor({ currency, openSpirituality }: { currency
     }
   }
 
-  function closeDialog() { setDialog(null); setError(''); }
+  function closeDialog() { setDialog(null); setError(''); clearDialog(); }
   function openDialog(next: FinanceDialog) { setError(''); setMessage(''); setDialog(next); }
 
   const currentMonth = today.slice(0, 7);
@@ -177,6 +180,7 @@ export default function FinanceEditor({ currency, openSpirituality }: { currency
   async function saveExpense(event: FormEvent<HTMLFormElement>, item?: Expense) {
     event.preventDefault();
     const form = event.currentTarget;
+    if (!(item ? checkDialog : checkQuick)(form)) return;
     const fields = new FormData(form);
     const date = fields.get('date');
     const title = String(fields.get('title') ?? '').trim();
@@ -245,8 +249,8 @@ export default function FinanceEditor({ currency, openSpirituality }: { currency
       </div>
     </header>
 
-    <form className="life-card finance-form finance-expense-entry" aria-label="Add expense" key={quickDate + ':' + saved.categories.map(category => category.id).join(',')} onSubmit={saveExpense}>
-      <ExpenseFields date={quickDate} categories={saved.categories} currency={currencyLabel} categoryId={saved.categories.some(category => category.id === lastCategory) ? lastCategory : undefined} />
+    <form className="life-card finance-form finance-expense-entry" aria-label="Add expense" noValidate key={quickDate + ':' + saved.categories.map(category => category.id).join(',')} onSubmit={saveExpense} onInput={clearQuick}>
+      <ExpenseFields error={quickError} date={quickDate} categories={saved.categories} currency={currencyLabel} categoryId={saved.categories.some(category => category.id === lastCategory) ? lastCategory : undefined} />
       <button type="submit" className="plan-button primary" disabled={!saved.categories.length}>+ Add expense</button>
     </form>
     {!dialog && feedback}
@@ -380,8 +384,8 @@ export default function FinanceEditor({ currency, openSpirituality }: { currency
       </form>
     </PlannerDialog>}
     {dialog?.kind === 'expense' && <PlannerDialog title="Edit expense" close={closeDialog}>
-      <form onSubmit={event => saveExpense(event, dialog.item)}>
-        <div className="finance-dialog-body"><ExpenseFields date={quickDate} item={dialog.item} categories={saved.categories} currency={currencyLabel} />{feedback}</div>
+      <form noValidate onSubmit={event => saveExpense(event, dialog.item)} onInput={clearDialog}>
+        <div className="finance-dialog-body"><ExpenseFields error={dialogError} date={quickDate} item={dialog.item} categories={saved.categories} currency={currencyLabel} />{feedback}</div>
         <footer>{cancel}<button type="submit" className="plan-button primary">Save expense</button></footer>
       </form>
     </PlannerDialog>}

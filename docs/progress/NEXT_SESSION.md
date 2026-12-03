@@ -1,5 +1,7 @@
 # Next session
 
+**Front-end polish (from FRONTEND-FIX-PLAN.md):** the top 5 fixes are in. Still open: the nine BUG-010 tests, the Tasks quick-add browser bubble, the background diagonal line, cut-off calendar chips, the green "You owe" amount, the identical habit tables, per-area tab titles and a Skip to content link.
+
 The preview now offers **Import legacy expenses** and **Import legacy debt** at the bottom of the relevant dashboards. In the original planner, open Settings and select **Copy data as JSON**. Use the same currency in both planners, paste the export, review the totals, skip Sadaqah expenses already logged in the preview, and confirm each section separately. The original export and other planner records remain available. There can be one successful legacy import per section in a browser profile.
 
 Continue milestone 004 with the nine older Events, Habits and Tasks tests in BUG-010. The Reflect restoration and financial import checkpoints are included in the consolidated project. Production authentication and per-user database storage follow in 005 and 006.
