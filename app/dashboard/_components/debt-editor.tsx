@@ -25,7 +25,7 @@ function BalanceFields({ currency, debt, error = null }: { currency: string; deb
   return <>
     <label>Person<input name="person" aria-label="Person" required pattern={String.raw`.*\S.*`} maxLength={200} placeholder="e.g. Ahmad" defaultValue={debt?.person} data-initial-focus {...fieldProps(error, 'person')} /><FieldMessage error={error} name="person" /></label>
     <label>Borrowed ({currency})<input name="borrowed" type="number" min="0" max="1000000" step="0.01" inputMode="decimal" placeholder="0.00" defaultValue={debt?.borrowed} /></label>
-    <label>Money I gave ({currency})<input name="given" type="number" min="0" max="1000000" step="0.01" inputMode="decimal" placeholder="0.00" defaultValue={debt?.given} /></label>
+    <label>Lent ({currency})<input name="given" type="number" min="0" max="1000000" step="0.01" inputMode="decimal" placeholder="0.00" defaultValue={debt?.given} /></label>
     <label>Note (optional)<input name="note" maxLength={1000} placeholder="What it was for" defaultValue={debt?.note} /></label>
   </>;
 }
@@ -142,10 +142,10 @@ export default function DebtEditor({ currency }: { currency: string }) {
   return <section className="plan-page finance-page debt-page" id="debt" aria-labelledby="debt-heading">
     {header}
     <section className="finance-grid finance-stats" aria-label="Debt totals">
-      <div className="life-card finance-stat"><FinanceStat label="You owe" value={money(payable)} detail="still to pay back" icon="◉" tone={payable ? 'bad' : 'good'} /></div>
+      <div className="life-card finance-stat"><FinanceStat label="You owe" value={money(payable)} detail="still to pay back" icon="◉" /></div>
       <div className="life-card finance-stat"><FinanceStat label="They owe you" value={money(receivable)} detail="money you will receive" icon="↙" tone="good" /></div>
       <div className="life-card finance-stat"><FinanceStat label="Total borrowed" value={money(borrowed)} detail="across all people" icon="·" /></div>
-      <div className="life-card finance-stat"><FinanceStat label="Money I gave" value={money(given)} detail="across all people" icon="·" tone="good" /></div>
+      <div className="life-card finance-stat"><FinanceStat label="Total lent" value={money(given)} detail="across all people" icon="·" tone="good" /></div>
     </section>
 
     <form className="life-card finance-form debt-entry" aria-label="Add balance" noValidate ref={balanceForm} onSubmit={saveBalance} onInput={clearBalance}>
@@ -168,7 +168,7 @@ export default function DebtEditor({ currency }: { currency: string }) {
           </header>
           <div className="debt-balance">
             <strong data-tone={tone}>{money(balance)}</strong>
-            <p>borrowed {money(cents(debt.borrowed))} · gave {money(cents(debt.given))}</p>
+            <p>borrowed {money(cents(debt.borrowed))} · lent {money(cents(debt.given))}</p>
           </div>
           <progress className="finance-progress" value={repaymentProgress(debt, balance)} max={100} aria-label={'Repayment progress for ' + debt.person} />
           <div className="finance-row-actions">

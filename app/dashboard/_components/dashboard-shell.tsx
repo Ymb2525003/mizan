@@ -99,9 +99,12 @@ export default function DashboardShell() {
     window.addEventListener('keydown', onShortcut);
     return () => window.removeEventListener('keydown', onShortcut);
   }, []);
+  const areaLabel = navigation.find(item => item.view === view)?.label;
   const initials = settings.name.trim().split(/\s+/).map(word => word[0]).join('').slice(0, 2).toUpperCase() || 'M';
 
-  return <main className="mizan-dashboard" data-theme={theme}>
+  return <div className="mizan-dashboard" data-theme={theme}>
+    <title>{areaLabel + ' · Mizan'}</title>
+    <a className="skip-link" href="#main-content">Skip to content</a>
     <aside className="dashboard-sidebar">
       <Link className="dashboard-brand" href="/"><span className="dashboard-mark" aria-hidden="true" /><span>Mizan</span></Link>
       <button type="button" className="command-hint" aria-label="Search or command" onClick={() => setCommandOpen(true)}><Search size={16} aria-hidden="true" /><span>Search or command</span><b aria-hidden="true">{isMac ? '⌘K' : 'Ctrl K'}</b></button>
@@ -111,16 +114,16 @@ export default function DashboardShell() {
       </li>)}</ul></nav>
       <div className="sidebar-bottom"><span className="profile-avatar">{initials}</span><span><strong>{settings.name.trim() || 'Mizan'}</strong><small>Local preview profile</small></span></div>
     </aside>
-    <div className="dashboard-content">
+    <main className="dashboard-content" id="main-content" tabIndex={-1}>
       {(isPlan || commandOpen) && <PlanWorkspace view={isPlan ? view as PlanView : null} areas={navigation} openView={openView} onTaskCount={setTaskCount} commandOpen={commandOpen} setCommandOpen={setCommandOpen} greetingName={settings.greeting} />}
       {view === 'settings' && <SettingsPage theme={theme} settings={settings} error={settingsError} changeTheme={changeTheme} updateSettings={updateSettings} />}
       {view === 'review' && <WeeklyReviewEditor currency={settings.currency} />}
       {!isPlan && view !== 'settings' && view !== 'review' && Object.entries(editors).map(([name, editor]) => visited.has(name as View) && <section hidden={view !== name} key={name}>{editor}</section>)}
-    </div>
+    </main>
     <nav className="mobile-tabbar" aria-label="Mobile planner navigation">{([
       ['today', 'Today', Sun], ['tasks', 'Tasks', SquareCheckBig], ['fitness', 'Fitness', Dumbbell],
       ['spirituality', 'Spirit', Moon], ['finance', 'Money', Wallet],
     ] as [View, string, LucideIcon][]).map(([target, label, TabIcon]) => <button key={target} type="button" aria-label={label} aria-description={target === 'tasks' && taskCount > 0 ? taskCount + ' open today and overdue' : undefined} aria-current={view === target ? 'page' : undefined} className={view === target ? 'active' : ''} onClick={() => openView(target)}><span aria-hidden="true"><TabIcon size={20} /></span>{label}{target === 'tasks' && taskCount > 0 && <small>{taskCount}</small>}</button>)}<button type="button" className={moreOpen || !['today', 'tasks', 'fitness', 'spirituality', 'finance'].includes(view) ? 'active' : ''} onClick={() => setMoreOpen(true)}><span aria-hidden="true"><LayoutGrid size={20} /></span>More</button></nav>
     {moreOpen && <div className="mobile-more-backdrop" onClick={() => setMoreOpen(false)}><section className="mobile-more" role="dialog" aria-modal="true" aria-labelledby="mobile-more-title" onClick={event => event.stopPropagation()}><div className="mobile-more-head"><h2 id="mobile-more-title">All areas</h2><button type="button" aria-label="Close all areas" onClick={() => setMoreOpen(false)}>×</button></div><div className="mobile-more-grid">{navigation.map(item => <button type="button" key={item.view} onClick={() => openView(item.view)}><span aria-hidden="true"><item.icon size={20} /></span>{item.label}</button>)}</div><div className="mobile-more-profile"><span className="profile-avatar">{initials}</span><strong>{settings.name.trim() || 'Mizan'}</strong><small>Local preview profile</small></div></section></div>}
-  </main>;
+  </div>;
 }

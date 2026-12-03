@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### Front-end polish
+
+- Tasks quick-add shows an inline error under the box instead of the browser bubble.
+- Removed the diagonal background line in both themes.
+- Calendar chips keep their truncation but show the full title on hover and in the day button's accessible name.
+- Debt: "You owe" uses a neutral colour; "Money I gave" is now "Lent" / "Total lent" (and "lent" on each person).
+- Habits: the "Avoid / leave bad habits" card has a light red tint.
+- The tab title follows the area ("Today · Mizan", "Debt · Mizan"); a "Skip to content" link is the first Tab stop and jumps to the main content.
+- BUG-010: the Events, Habits and Tasks specs now use the Plan workspace views; legacy habit/task import tests removed with the feature.
+
 ### Front-end top 5 fixes
 
 - Each dashboard area has its own address (`/dashboard?view=<area>`); Back, Forward and refresh keep the area.

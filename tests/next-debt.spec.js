@@ -11,7 +11,7 @@ async function addDebt(page, name, borrowed, given) {
   const form = page.getByRole('form', { name: 'Add balance' });
   await form.getByLabel('Person').fill(name);
   if (borrowed) await form.getByLabel('Borrowed (RM)').fill(borrowed);
-  if (given) await form.getByLabel('Money I gave (RM)').fill(given);
+  if (given) await form.getByLabel('Lent (RM)').fill(given);
   await form.getByRole('button', { name: '+ Add balance' }).click();
 }
 

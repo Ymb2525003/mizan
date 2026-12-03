@@ -1,6 +1,6 @@
 # Next session
 
-**Front-end polish (from FRONTEND-FIX-PLAN.md):** the top 5 fixes are in. Still open: the nine BUG-010 tests, the Tasks quick-add browser bubble, the background diagonal line, cut-off calendar chips, the green "You owe" amount, the identical habit tables, per-area tab titles and a Skip to content link.
+**Front-end polish (from FRONTEND-FIX-PLAN.md):** done - top 5 fixes, the smaller polish list and the nine BUG-010 tests (full Playwright run 83 passed, 0 failed).
 
 The preview now offers **Import legacy expenses** and **Import legacy debt** at the bottom of the relevant dashboards. In the original planner, open Settings and select **Copy data as JSON**. Use the same currency in both planners, paste the export, review the totals, skip Sadaqah expenses already logged in the preview, and confirm each section separately. The original export and other planner records remain available. There can be one successful legacy import per section in a browser profile.
 

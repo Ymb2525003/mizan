@@ -331,3 +331,26 @@ test('each area has its own URL that survives Back, Forward and refresh', async 
   await search.getByRole('button', { name: 'Expenses' }).click();
   await expect(page).toHaveURL(/\?view=finance$/);
 });
+
+test('tab title follows the open area', async ({ page }) => {
+  await page.goto('/dashboard');
+  await expect(page).toHaveTitle('Today · Mizan');
+  await page.getByRole('navigation', { name: 'Planner navigation' }).getByRole('button', { name: 'Debt' }).click();
+  await expect(page).toHaveTitle('Debt · Mizan');
+  await page.goBack();
+  await expect(page).toHaveTitle('Today · Mizan');
+  await page.goto('/dashboard?view=habits');
+  await expect(page).toHaveTitle('Habits · Mizan');
+});
+
+test('skip to content link is the first stop and jumps to the main content', async ({ page }) => {
+  await page.goto('/dashboard?view=tasks');
+  await expect(page.getByRole('heading', { name: 'Tasks', exact: true })).toBeVisible();
+  const skip = page.getByRole('link', { name: 'Skip to content' });
+  await expect(skip).not.toBeInViewport();
+  await page.keyboard.press('Tab');
+  await expect(skip).toBeFocused();
+  await expect(skip).toBeInViewport();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('main')).toBeFocused();
+});
