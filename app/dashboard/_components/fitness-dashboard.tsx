@@ -48,17 +48,18 @@ function HistoryValue({ metric, value, date, edit }: { metric: string; value: st
   </button>;
 }
 
-function WeightTrend({ dates, weights }: { dates: string[]; weights: Record<string, FitnessDay> }) {
+function WeightTrend({ dates, weights, logWeight }: { dates: string[]; weights: Record<string, FitnessDay>; logWeight: () => void }) {
   const measured = dates.flatMap((date, index) => isBodyWeight(weights[date]?.weight) ? [{ date, index, weight: weights[date].weight! }] : []);
   const low = Math.min(...measured.map(entry => entry.weight));
   const high = Math.max(...measured.map(entry => entry.weight));
   const first = measured[0]?.weight;
   const last = measured[measured.length - 1]?.weight;
-  const direction = measured.length < 2 || first === last ? 'Steady' : last > first ? 'Up' : 'Down';
+  const direction = first === last ? 'Steady' : last > first ? 'Up' : 'Down';
   const points = measured.map(entry => ({ ...entry, x: 24 + entry.index * 112, y: 120 - (high === low ? 50 : (entry.weight - low) / (high - low) * 92) }));
   return <section className="life-card fitness-trend">
-    <header className="life-card-heading"><div><p className="plan-eyebrow">7-day analytics</p><h2>Weight trend</h2></div><span className="life-badge">{direction}</span></header>
-    {measured.length < 2 ? <p className="fitness-chart-empty">Log two weigh-ins to see your trend.</p> :
+    <header className="life-card-heading"><div><p className="plan-eyebrow">7-day analytics</p><h2>Weight trend</h2></div>{measured.length >= 2 && <span className="life-badge">{direction}</span>}</header>
+    {measured.length < 2 ? <div className="fitness-chart-empty"><div><p>Log two weigh-ins to see your trend.</p>
+      <button className="plan-button compact" type="button" onClick={logWeight}>{measured.length ? 'Log another weigh-in' : 'Log first weigh-in'}</button></div></div> :
       <svg className="fitness-chart" viewBox="0 0 720 144" role="img" aria-label={measured.map(entry => `${shortDate(entry.date)}, ${kg.format(entry.weight)} kg`).join('; ')}>
         <polyline points={points.map(point => `${point.x},${point.y}`).join(' ')} />
         {points.map(point => <circle key={point.date} cx={point.x} cy={point.y} r={5} />)}
@@ -284,7 +285,7 @@ export default function FitnessDashboard({ data, persist }: { data: FitnessData;
       <button className="plan-button compact" type="button" onClick={() => open({ kind: 'focus' })}>Update answers</button>
     </div>
     <div className="life-columns fitness-columns">
-      <WeightTrend dates={dates} weights={health.days} />
+      <WeightTrend dates={dates} weights={health.days} logWeight={() => open({ kind: 'weight', date: today })} />
       <section className="life-card fitness-checkin">
         <p className="plan-eyebrow">Today’s check-in</p><h2>Small actions, clear signal</h2>
         <div className="fitness-water">

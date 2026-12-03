@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Front-end top 5 fixes
+
+- Each dashboard area has its own address (`/dashboard?view=<area>`); Back, Forward and refresh keep the area.
+- The search dialog lists every area and filters as you type; its button shows Ctrl K (or ⌘K on Mac).
+- Work & projects, Habits, Debt and Fitness show a purpose line and an in-place add button when empty; Fitness hides the trend badge until two weigh-ins.
+- Expense, task/event, debt and habit forms show inline field errors instead of browser validation bubbles.
+- Sidebar, phone tabs, More sheet and search use lucide-react icons.
+
 ### Legacy financial import
 
 - Added an import review for original Settings JSON exports, with record counts and financial totals before confirmation.

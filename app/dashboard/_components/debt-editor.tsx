@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { FinanceStat } from './finance-editor';
 import LegacyFinanceDialog from './legacy-finance-dialog';
 import PlannerDialog from './planner-dialog';
+import { FieldMessage, fieldProps, useFieldError, type FieldError } from './use-field-error';
 import { DEBT_KEY, debtBalance, readDebtData, repaymentProgress, validDebt, type Debt, type DebtPayment } from '../_lib/debt';
 import { cents, isCalendarDate, isMoney, writeFinancialSnapshot } from '../_lib/finance';
 import { legacyDebts } from '../_lib/legacy-finance';
@@ -20,9 +21,9 @@ const dateFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'sh
 const shortDate = (date: string) => dateFormat.format(new Date(date + 'T00:00:00Z'));
 const field = (fields: FormData, name: string) => String(fields.get(name) ?? '').trim();
 
-function BalanceFields({ currency, debt }: { currency: string; debt?: Debt }) {
+function BalanceFields({ currency, debt, error = null }: { currency: string; debt?: Debt; error?: FieldError }) {
   return <>
-    <label>Person<input name="person" required maxLength={200} placeholder="e.g. Ahmad" defaultValue={debt?.person} data-initial-focus /></label>
+    <label>Person<input name="person" aria-label="Person" required pattern={String.raw`.*\S.*`} maxLength={200} placeholder="e.g. Ahmad" defaultValue={debt?.person} data-initial-focus {...fieldProps(error, 'person')} /><FieldMessage error={error} name="person" /></label>
     <label>Borrowed ({currency})<input name="borrowed" type="number" min="0" max="1000000" step="0.01" inputMode="decimal" placeholder="0.00" defaultValue={debt?.borrowed} /></label>
     <label>Money I gave ({currency})<input name="given" type="number" min="0" max="1000000" step="0.01" inputMode="decimal" placeholder="0.00" defaultValue={debt?.given} /></label>
     <label>Note (optional)<input name="note" maxLength={1000} placeholder="What it was for" defaultValue={debt?.note} /></label>
@@ -38,6 +39,8 @@ export default function DebtEditor({ currency }: { currency: string }) {
   const saving = useRef(false);
   const [dialog, setDialog] = useState<DebtDialog | null>(null);
   const [error, setError] = useState('');
+  const { error: balanceError, check: checkBalance, clear: clearBalance } = useFieldError();
+  const balanceForm = useRef<HTMLFormElement>(null);
   const [message, setMessage] = useState('');
 
   useEffect(() => {
@@ -96,6 +99,7 @@ export default function DebtEditor({ currency }: { currency: string }) {
   async function saveBalance(event: FormEvent<HTMLFormElement>, debt?: Debt) {
     event.preventDefault();
     const form = event.currentTarget;
+    if (!debt && !checkBalance(form)) return;
     const fields = new FormData(form);
     const date = debt ? field(fields, 'date') : localDate();
     const item = {
@@ -144,8 +148,8 @@ export default function DebtEditor({ currency }: { currency: string }) {
       <div className="life-card finance-stat"><FinanceStat label="Money I gave" value={money(given)} detail="across all people" icon="·" tone="good" /></div>
     </section>
 
-    <form className="life-card finance-form debt-entry" aria-label="Add balance" onSubmit={saveBalance}>
-      <BalanceFields currency={currencyLabel} />
+    <form className="life-card finance-form debt-entry" aria-label="Add balance" noValidate ref={balanceForm} onSubmit={saveBalance} onInput={clearBalance}>
+      <BalanceFields currency={currencyLabel} error={balanceError} />
       <button type="submit" className="plan-button primary">+ Add balance</button>
     </form>
     {!dialog && feedback}
@@ -185,7 +189,8 @@ export default function DebtEditor({ currency }: { currency: string }) {
           </section>}
         </article>;
       })}
-      {!cards.length && <p className="life-card finance-empty">No balances yet. Add a person and amount above.</p>}
+      {!cards.length && <div className="life-card finance-empty empty-action"><p>No balances yet. Keep track of money you borrowed or lent, and what is left to pay.</p>
+        <button type="button" className="plan-button compact" onClick={() => (balanceForm.current?.elements.namedItem('person') as HTMLInputElement | null)?.focus()}>Add first balance</button></div>}
     </section>
     {!!cards.length && <div className="life-card debt-net"><strong>Net debt balance</strong><strong data-tone={payable > receivable ? 'bad' : 'good'}>{money(payable - receivable)}</strong></div>}
     <div className="finance-import-actions"><button type="button" className="plan-button compact" onClick={() => open({ kind: 'import' })}>Import legacy debt</button></div>

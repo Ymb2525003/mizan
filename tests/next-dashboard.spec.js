@@ -306,3 +306,28 @@ test('long Today task text stays inside its row while preserving edit and delete
     await expect(page.getByLabel('Task description')).toHaveValue(description);
   }
 });
+
+test('each area has its own URL that survives Back, Forward and refresh', async ({ page }) => {
+  await page.goto('/dashboard');
+  const nav = page.getByRole('navigation', { name: 'Planner navigation' });
+  await nav.getByRole('button', { name: 'Expenses' }).click();
+  await expect(page).toHaveURL(/\/dashboard\?view=finance$/);
+  await expect(page.locator('#finance-heading')).toBeVisible();
+  await nav.getByRole('button', { name: 'Debt' }).click();
+  await expect(page).toHaveURL(/\?view=debt$/);
+  await page.goBack();
+  await expect(page).toHaveURL(/\?view=finance$/);
+  await expect(page.locator('#finance-heading')).toBeVisible();
+  await expect(nav.getByRole('button', { name: 'Expenses' })).toHaveAttribute('aria-current', 'page');
+  await page.goForward();
+  await expect(page.locator('#debt')).toBeVisible();
+  await page.reload();
+  await expect(page.locator('#debt')).toBeVisible();
+  await page.goto('/dashboard?view=nope');
+  await expect(nav.getByRole('button', { name: 'Today' })).toHaveAttribute('aria-current', 'page');
+  await page.keyboard.press('Control+k');
+  const search = page.getByRole('dialog', { name: 'Search or command' });
+  await search.getByLabel('Search Plan').fill('expen');
+  await search.getByRole('button', { name: 'Expenses' }).click();
+  await expect(page).toHaveURL(/\?view=finance$/);
+});
