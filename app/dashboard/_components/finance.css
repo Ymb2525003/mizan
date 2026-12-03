@@ -30,7 +30,7 @@
 .finance-dialog-body { padding: 0 var(--plan-padding) var(--plan-padding); }
 .finance-dialog-body p { margin: 0; overflow-wrap: anywhere; }
 .finance-form label, .finance-dialog-body label { display: grid; font-size: var(--plan-small); gap: .35rem; min-width: 0; }
-.mizan-dashboard :is(.finance-form, .finance-dialog-body, .finance-search-row) :is(input:not([type='radio']), select) {
+.mizan-dashboard :is(.finance-form, .finance-dialog-body, .finance-search-row) :is(input:not([type='radio'], [type='checkbox']), select, textarea) {
   background: var(--field);
   border: 1px solid var(--line);
   border-radius: 10px;
@@ -133,6 +133,9 @@
 .finance-table td.finance-empty { text-align: center; }
 .finance-grid .finance-empty { grid-column: 1 / -1; margin: 0; }
 .mizan-dashboard .finance-feedback { color: var(--danger); margin: .55rem 0; }
+.finance-import-actions { display: flex; justify-content: end; margin-top: var(--plan-gap); }
+.finance-legacy-copies { border: 1px solid var(--line); border-radius: 10px; margin: 0; min-width: 0; }
+.finance-legacy-copies label { align-items: start; grid-template-columns: auto minmax(0, 1fr); margin-block: .4rem; overflow-wrap: anywhere; }
 
 @container (max-width: 900px) {
   .finance-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }

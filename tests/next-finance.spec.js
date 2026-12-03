@@ -106,6 +106,17 @@ test('finance does not overwrite a competing snapshot', async ({ page }) => {
   expect(await page.evaluate(() => localStorage.getItem('mizan.preview.finance.v1'))).toBe(competing);
 });
 
+test('a rapid repeated submit adds one transaction', async ({ page }) => {
+  await page.goto('/dashboard');
+  await openExpenses(page);
+  const form = page.getByRole('form', { name: 'Add expense' });
+  await form.getByLabel('Description').fill('One transaction');
+  await form.getByLabel('Amount (RM)').fill('18');
+  await form.evaluate(element => { element.requestSubmit(); element.requestSubmit(); });
+  await expect(page.getByRole('table').getByRole('row', { name: /One transaction/ })).toHaveCount(1);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('mizan.preview.finance.v1')).expenses.length)).toBe(1);
+});
+
 test('category cards filter, preserve historical expenses on removal, and fit on a phone', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/dashboard');

@@ -2,14 +2,17 @@
 
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { FinanceStat } from './finance-editor';
+import LegacyFinanceDialog from './legacy-finance-dialog';
 import PlannerDialog from './planner-dialog';
-import { DEBT_KEY, debtBalance, readDebts, repaymentProgress, validDebt, type Debt, type DebtPayment } from '../_lib/debt';
-import { cents, isCalendarDate, isMoney } from '../_lib/finance';
+import { DEBT_KEY, debtBalance, readDebtData, repaymentProgress, validDebt, type Debt, type DebtPayment } from '../_lib/debt';
+import { cents, isCalendarDate, isMoney, writeFinancialSnapshot } from '../_lib/finance';
+import { legacyDebts } from '../_lib/legacy-finance';
 import { localDate } from '../_lib/spirituality';
 import './debt.css';
 
 type DebtDialog =
   | { kind: 'edit-debt' | 'delete-debt'; debt: Debt }
+  | { kind: 'import' }
   | { kind: 'payment'; debt: Debt; payment?: DebtPayment }
   | { kind: 'delete-payment'; debt: Debt; payment: DebtPayment };
 
@@ -30,8 +33,9 @@ export default function DebtEditor({ currency }: { currency: string }) {
   const currencyLabel = currency === 'MYR' ? 'RM' : currency;
   const formatter = new Intl.NumberFormat('en-MY', { style: 'currency', currency });
   const money = (amount: number) => (amount < 0 ? '-' : '') + formatter.format(Math.abs(amount) / 100);
-  const [data, setData] = useState<Debt[]>();
+  const [data, setData] = useState<ReturnType<typeof readDebtData>>();
   const snapshot = useRef<string | null>(null);
+  const saving = useRef(false);
   const [dialog, setDialog] = useState<DebtDialog | null>(null);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
@@ -40,7 +44,7 @@ export default function DebtEditor({ currency }: { currency: string }) {
     const initial = window.setTimeout(() => {
       try {
         const raw = localStorage.getItem(DEBT_KEY);
-        const loaded = readDebts(raw);
+        const loaded = readDebtData(raw);
         snapshot.current = raw;
         setData(loaded);
       } catch {
@@ -53,29 +57,32 @@ export default function DebtEditor({ currency }: { currency: string }) {
   function open(next: DebtDialog) { setDialog(next); setError(''); setMessage(''); }
   function close() { setDialog(null); setError(''); }
 
-  function save(next: Debt[], success: string) {
+  async function save(next: Debt[], success: string, legacyImported = data?.legacyImported ?? false) {
+    if (saving.current) return false;
+    saving.current = true;
     try {
-      if (localStorage.getItem(DEBT_KEY) !== snapshot.current) {
+      const raw = JSON.stringify(legacyImported ? { debts: next, legacyImported } : next);
+      if (!await writeFinancialSnapshot(DEBT_KEY, snapshot.current, raw)) {
         setError('Debt changed in another tab. Reload before saving.');
         return false;
       }
-      const raw = JSON.stringify(next);
-      localStorage.setItem(DEBT_KEY, raw);
       snapshot.current = raw;
-      setData(next);
+      setData({ debts: next, legacyImported });
       close();
       setMessage(success);
       return true;
     } catch {
       setError('Debt changes could not be saved. Check browser storage.');
       return false;
+    } finally {
+      saving.current = false;
     }
   }
 
   const feedback = error && <p className="finance-feedback" role="alert">{error}</p>;
   const header = <header className="plan-header"><div><p>Financial · Debt</p><h1 id="debt-heading">Money I owe</h1></div></header>;
   if (!data) return <section className="plan-page finance-page" id="debt" aria-labelledby="debt-heading">{header}{feedback}</section>;
-  const debts = data;
+  const debts = data.debts;
   const cards = debts.map(debt => ({ debt, balance: debtBalance(debt) })).sort((a, b) => Math.abs(b.balance) - Math.abs(a.balance));
   const payable = cards.reduce((sum, item) => sum + Math.max(0, item.balance), 0);
   const receivable = cards.reduce((sum, item) => sum + Math.max(0, -item.balance), 0);
@@ -86,7 +93,7 @@ export default function DebtEditor({ currency }: { currency: string }) {
     return save(debts.map(item => item.id === debt.id ? debt : item), success);
   }
 
-  function saveBalance(event: FormEvent<HTMLFormElement>, debt?: Debt) {
+  async function saveBalance(event: FormEvent<HTMLFormElement>, debt?: Debt) {
     event.preventDefault();
     const form = event.currentTarget;
     const fields = new FormData(form);
@@ -98,8 +105,8 @@ export default function DebtEditor({ currency }: { currency: string }) {
       note: field(fields, 'note'), payments: debt?.payments ?? [],
     };
     if (!validDebt(item)) { setError('Enter a person, a valid date and a borrowed or given amount above zero.'); return; }
-    if (debt) update(item, 'Balance updated.');
-    else if (save([...debts, item], 'Balance added.')) form.reset();
+    if (debt) await update(item, 'Balance updated.');
+    else if (await save([...debts, item], 'Balance added.')) form.reset();
   }
 
   const paymentDialog = dialog?.kind === 'payment' ? dialog : null;
@@ -181,7 +188,16 @@ export default function DebtEditor({ currency }: { currency: string }) {
       {!cards.length && <p className="life-card finance-empty">No balances yet. Add a person and amount above.</p>}
     </section>
     {!!cards.length && <div className="life-card debt-net"><strong>Net debt balance</strong><strong data-tone={payable > receivable ? 'bad' : 'good'}>{money(payable - receivable)}</strong></div>}
+    <div className="finance-import-actions"><button type="button" className="plan-button compact" onClick={() => open({ kind: 'import' })}>Import legacy debt</button></div>
 
+    {dialog?.kind === 'import' && <LegacyFinanceDialog title="Import legacy debt" close={close}
+      imported={data.legacyImported} writeError={error}
+      review={raw => legacyDebts(raw, currency, debts)}
+      describe={preview => <>
+        <p>{preview.debtCount} {preview.debtCount === 1 ? 'balance' : 'balances'} · {preview.paymentCount} {preview.paymentCount === 1 ? 'payment' : 'payments'}</p>
+        <p>You owe {money(preview.owed)} · They owe you {money(preview.receivable)}</p>
+      </>}
+      save={preview => save(preview.next, 'Legacy debt imported.', true)} />}
     {dialog?.kind === 'edit-debt' && <PlannerDialog title={'Edit debt · ' + dialog.debt.person} close={close}>
       <form onSubmit={event => saveBalance(event, dialog.debt)}>
         <div className="finance-dialog-body">

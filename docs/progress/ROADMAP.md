@@ -44,3 +44,5 @@ Life Areas verification (004): review all four dashboards in both supported them
 Financial restoration (004) proceeds in three checkpoints. Restore Expenses, including monthly income and totals, category management, and the ledger. Verify date arithmetic, data preservation, linked Sadaqah, accessibility, and both themes at 390, 768, 1024 and 1440 pixels. Migrate Debt with the original dashboard and a two-way payment history, then verify independent payables and receivables and persisted settled balances. Finally, validate an explicit legacy JSON import that preserves IDs, separates currencies, and can be rerun safely.
 
 The Expenses dashboard checkpoint was pushed and verified at `7271b2e`. The Debt checkpoint restores financial summaries and two-way payment history using browser storage pending the production authentication and persistence milestones.
+
+The Debt checkpoint was pushed and verified at `9b0adbe`. The financial import checkpoint adds per-section JSON review and explicit confirmation. It reads exports from the original planner, keeps existing preview records, and leaves other legacy planner data outside the import.

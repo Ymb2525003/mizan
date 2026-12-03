@@ -22,13 +22,17 @@ export function validDebt(value: unknown): value is Debt {
     && new Set(value.payments.map(payment => payment.id)).size === value.payments.length;
 }
 
-export function readDebts(raw: string | null): Debt[] {
-  if (raw === null) return [];
-  const value: unknown = JSON.parse(raw);
+export function validateDebts(value: unknown): Debt[] {
   if (!Array.isArray(value) || !value.every(validDebt) || new Set(value.map(debt => debt.id)).size !== value.length) {
     throw new Error('Invalid debt data');
   }
   return value;
+}
+
+export function readDebtData(raw: string | null) {
+  const value: unknown = raw === null ? [] : JSON.parse(raw);
+  if (isRecord(value) && value.legacyImported === true) return { debts: validateDebts(value.debts), legacyImported: true };
+  return { debts: validateDebts(value), legacyImported: false };
 }
 
 export function debtBalance(debt: Debt, omitPayment?: string) {

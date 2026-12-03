@@ -2,14 +2,16 @@
 
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import PlannerDialog from './planner-dialog';
-import { categoryColors, cents, FINANCE_KEY, financeDays, isCalendarDate, isMoney, readFinance, shiftMonth, type Expense, type FinanceCategory, type FinanceData } from '../_lib/finance';
+import LegacyFinanceDialog from './legacy-finance-dialog';
+import { categoryColors, cents, FINANCE_KEY, financeDays, isCalendarDate, isMoney, readFinance, shiftMonth, writeFinancialSnapshot, type Expense, type FinanceCategory, type FinanceData } from '../_lib/finance';
+import { legacyExpenses } from '../_lib/legacy-finance';
 import { localDate, readSpirituality, SADAQAH_CHANGED, SPIRITUALITY_KEY, type SadaqahEntry } from '../_lib/spirituality';
 import './finance.css';
 
 const linkedCategory = { id: 'spirituality:sadaqah', name: 'Charity', color: 'rose' };
 type LedgerExpense = Expense & { source?: 'spirituality' };
 type FinanceDialog =
-  | { kind: 'income' }
+  | { kind: 'income' | 'import' }
   | { kind: 'category'; item?: FinanceCategory }
   | { kind: 'expense'; item: Expense }
   | { kind: 'delete-category'; item: FinanceCategory }
@@ -46,10 +48,12 @@ function ExpenseFields({ date, item, categories, currency, categoryId }: {
 }
 
 export default function FinanceEditor({ currency, openSpirituality }: { currency: string; openSpirituality: () => void }) {
-  const money = (value: number) => new Intl.NumberFormat('en-MY', { style: 'currency', currency }).format(value / 100);
+  const formatter = new Intl.NumberFormat('en-MY', { style: 'currency', currency });
+  const money = (value: number) => formatter.format(value / 100);
   const currencyLabel = currency === 'MYR' ? 'RM' : currency;
   const [data, setData] = useState<FinanceData>();
   const snapshot = useRef<string | null>(null);
+  const saving = useRef(false);
   const [today, setToday] = useState(localDate);
   const [month, setMonth] = useState(() => today.slice(0, 7));
   const [linkedEntries, setLinkedEntries] = useState<SadaqahEntry[]>([]);
@@ -59,6 +63,7 @@ export default function FinanceEditor({ currency, openSpirituality }: { currency
   const [lastCategory, setLastCategory] = useState('');
   const [dialog, setDialog] = useState<FinanceDialog | null>(null);
   const [color, setColor] = useState<string>(categoryColors[0]);
+  const [excludedLegacyExpenses, setExcludedLegacyExpenses] = useState<string[]>([]);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
 
@@ -78,8 +83,9 @@ export default function FinanceEditor({ currency, openSpirituality }: { currency
     function refreshToday() { setToday(localDate()); }
     const initial = window.setTimeout(() => {
       try {
-        const loaded = readFinance();
-        snapshot.current = localStorage.getItem(FINANCE_KEY);
+        const raw = localStorage.getItem(FINANCE_KEY);
+        const loaded = readFinance(raw);
+        snapshot.current = raw;
         setData(loaded);
       } catch {
         setError('Finance data could not be read. Reload to try again.');
@@ -100,14 +106,15 @@ export default function FinanceEditor({ currency, openSpirituality }: { currency
     };
   }, []);
 
-  function persist(next: FinanceData, success: string) {
+  async function persist(next: FinanceData, success: string) {
+    if (saving.current) return false;
+    saving.current = true;
     try {
-      if (localStorage.getItem(FINANCE_KEY) !== snapshot.current) {
+      const raw = JSON.stringify(next);
+      if (!await writeFinancialSnapshot(FINANCE_KEY, snapshot.current, raw)) {
         setError('Finance changed in another tab. Reload before saving.');
         return false;
       }
-      const raw = JSON.stringify(next);
-      localStorage.setItem(FINANCE_KEY, raw);
       snapshot.current = raw;
       setData(next);
       setError('');
@@ -116,6 +123,8 @@ export default function FinanceEditor({ currency, openSpirituality }: { currency
     } catch {
       setError('Finance changes could not be saved. Check browser storage.');
       return false;
+    } finally {
+      saving.current = false;
     }
   }
 
@@ -133,7 +142,8 @@ export default function FinanceEditor({ currency, openSpirituality }: { currency
   </section>;
 
   const saved = data;
-  const charity = saved.categories.find(category => category.name.trim().toLowerCase() === 'charity');
+  const charity = saved.categories.find(category => category.id === saved.charityCategoryId)
+    ?? saved.categories.find(category => category.name.trim().toLowerCase() === 'charity');
   const projectedCategory = charity ?? linkedCategory;
   const categories = !charity && linkedEntries.length ? [...saved.categories, linkedCategory] : saved.categories;
   const categoriesById = new Map(categories.map(category => [category.id, category]));
@@ -145,8 +155,10 @@ export default function FinanceEditor({ currency, openSpirituality }: { currency
   const spent = totalCents(monthExpenses);
   const previousSpent = totalCents(expenses.filter(item => item.date.startsWith(previousMonth)));
   const comparison = previousSpent ? Math.round((spent - previousSpent) / previousSpent * 100) : null;
-  const income = saved.income?.[month];
-  const remaining = income === undefined ? undefined : cents(income) - spent;
+  const savedIncome = saved.income?.[month];
+  const income = savedIncome !== undefined ? cents(savedIncome) : saved.legacyIncome
+    ? cents(saved.legacyIncome.salary) + cents(saved.legacyIncome.allowance) : undefined;
+  const remaining = income === undefined ? undefined : income - spent;
   const days = financeDays(month, today);
   const categoryTotals = new Map<string, { count: number; total: number }>();
   for (const item of monthExpenses) {
@@ -162,7 +174,7 @@ export default function FinanceEditor({ currency, openSpirituality }: { currency
     && (item.title.toLowerCase().includes(search) || categoriesById.get(item.categoryId)?.name.toLowerCase().includes(search)))
     .sort((a, b) => b.date.localeCompare(a.date) || b.title.localeCompare(a.title));
 
-  function saveExpense(event: FormEvent<HTMLFormElement>, item?: Expense) {
+  async function saveExpense(event: FormEvent<HTMLFormElement>, item?: Expense) {
     event.preventDefault();
     const form = event.currentTarget;
     const fields = new FormData(form);
@@ -177,7 +189,7 @@ export default function FinanceEditor({ currency, openSpirituality }: { currency
     }
     const expense = { id: item?.id ?? crypto.randomUUID(), date, title, categoryId, amount: cents(amount) / 100, sadaqah: item?.sadaqah ?? false };
     const next = item ? saved.expenses.map(record => record.id === item.id ? expense : record) : [...saved.expenses, expense];
-    if (persist({ ...saved, expenses: next }, item ? 'Expense updated.' : 'Expense added.')) {
+    if (await persist({ ...saved, expenses: next }, item ? 'Expense updated.' : 'Expense added.')) {
       form.reset();
       if (!item) setLastCategory(categoryId);
       setMonth(date.slice(0, 7));
@@ -185,7 +197,7 @@ export default function FinanceEditor({ currency, openSpirituality }: { currency
     }
   }
 
-  function saveCategory(event: FormEvent<HTMLFormElement>, item?: FinanceCategory) {
+  async function saveCategory(event: FormEvent<HTMLFormElement>, item?: FinanceCategory) {
     event.preventDefault();
     const name = String(new FormData(event.currentTarget).get('name') ?? '').trim();
     if (!name || name.length > 80) { setError('Enter a category name.'); return; }
@@ -195,25 +207,27 @@ export default function FinanceEditor({ currency, openSpirituality }: { currency
     }
     const category = { id: item?.id ?? crypto.randomUUID(), name, color };
     const next = item ? saved.categories.map(record => record.id === item.id ? category : record) : [...saved.categories, category];
-    if (persist({ ...saved, categories: next }, item ? 'Category updated.' : 'Category added.')) setDialog(null);
+    const charityCategoryId = charity?.id ?? (name.toLowerCase() === 'charity' ? category.id : undefined);
+    if (await persist({ ...saved, categories: next, charityCategoryId }, item ? 'Category updated.' : 'Category added.')) setDialog(null);
   }
 
-  function saveIncome(event: FormEvent<HTMLFormElement>) {
+  async function saveIncome(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const amount = Number(new FormData(event.currentTarget).get('income'));
     if (!isMoney(amount)) { setError('Enter a valid monthly income.'); return; }
-    if (persist({ ...saved, income: { ...saved.income, [month]: cents(amount) / 100 } }, 'Monthly income updated.')) setDialog(null);
+    if (await persist({ ...saved, income: { ...saved.income, [month]: cents(amount) / 100 } }, 'Monthly income updated.')) setDialog(null);
   }
 
   const deletingCategory = dialog?.kind === 'delete-category' ? dialog.item : undefined;
   const reassignment = deletingCategory ? saved.categories.filter(item => item.id !== deletingCategory.id) : [];
   const used = deletingCategory ? saved.expenses.filter(item => item.categoryId === deletingCategory.id).length : 0;
-  function deleteCategory(event: FormEvent<HTMLFormElement>, item: FinanceCategory) {
+  async function deleteCategory(event: FormEvent<HTMLFormElement>, item: FinanceCategory) {
     event.preventDefault();
     const moveTo = new FormData(event.currentTarget).get('moveTo');
     if (used && !reassignment.some(category => category.id === moveTo)) { setError('Choose a category for these expenses.'); return; }
     const next = saved.expenses.map(record => record.categoryId === item.id && typeof moveTo === 'string' ? { ...record, categoryId: moveTo } : record);
-    if (persist({ ...saved, categories: reassignment, expenses: next }, 'Category deleted.')) {
+    const charityCategoryId = charity?.id === item.id ? undefined : saved.charityCategoryId;
+    if (await persist({ ...saved, categories: reassignment, expenses: next, charityCategoryId }, 'Category deleted.')) {
       if (filter === item.id) setFilter('all');
       setDialog(null);
     }
@@ -225,9 +239,9 @@ export default function FinanceEditor({ currency, openSpirituality }: { currency
     <header className="plan-header">
       <div><p>Financial · Expenses</p><h1 id="finance-heading" aria-live="polite">{monthLabel}</h1></div>
       <div className="plan-actions">
-        <button type="button" className="plan-button compact" aria-label="Previous finance month" onClick={() => setMonth(shiftMonth(month, -1))}>‹ Previous</button>
+        <button type="button" className="plan-button compact" aria-label="Previous finance month" disabled={month === '0001-01'} onClick={() => setMonth(shiftMonth(month, -1))}>‹ Previous</button>
         <button type="button" className="plan-button compact" onClick={() => { const now = localDate(); setToday(now); setMonth(now.slice(0, 7)); }}>This month</button>
-        <button type="button" className="plan-button compact" aria-label="Next finance month" onClick={() => setMonth(shiftMonth(month, 1))}>Next ›</button>
+        <button type="button" className="plan-button compact" aria-label="Next finance month" disabled={month === '9999-12'} onClick={() => setMonth(shiftMonth(month, 1))}>Next ›</button>
       </div>
     </header>
 
@@ -242,7 +256,7 @@ export default function FinanceEditor({ currency, openSpirituality }: { currency
     <section className="finance-grid finance-stats" aria-label="Monthly statistics">
       <div className="life-card finance-stat"><FinanceStat label="Spent this month" value={money(spent)} detail={monthExpenses.length + ' expense' + (monthExpenses.length === 1 ? '' : 's') + ' logged'} icon="▤" /></div>
       <button type="button" className="life-card finance-stat finance-income" onClick={() => openDialog({ kind: 'income' })}>
-        <FinanceStat label="Left from income" value={remaining === undefined ? '—' : money(remaining)} detail={income === undefined ? 'Set monthly income' : 'of ' + money(cents(income)) + ' income · tap to edit'} icon="✎" tone={remaining === undefined ? undefined : remaining >= 0 ? 'good' : 'bad'} />
+        <FinanceStat label="Left from income" value={remaining === undefined ? '—' : money(remaining)} detail={income === undefined ? 'Set monthly income' : 'of ' + money(income) + ' income · tap to edit'} icon="✎" tone={remaining === undefined ? undefined : remaining >= 0 ? 'good' : 'bad'} />
       </button>
       <div className="life-card finance-stat"><FinanceStat label="Daily average" value={days ? money(Math.round(spent / days)) : '—'} detail={days ? 'over ' + days + (days === 1 ? ' day' : ' days') : 'Month not started'} icon="▦" /></div>
       <div className="life-card finance-stat"><FinanceStat label="Vs last month" value={comparison === null ? '—' : (comparison > 0 ? '+' : '') + comparison + '%'}
@@ -315,9 +329,42 @@ export default function FinanceEditor({ currency, openSpirituality }: { currency
       </div>
     </section>
 
+    <div className="finance-import-actions"><button type="button" className="plan-button compact" onClick={() => {
+      setExcludedLegacyExpenses([]);
+      openDialog({ kind: 'import' });
+    }}>Import legacy expenses</button></div>
+
+    {dialog?.kind === 'import' && <LegacyFinanceDialog title="Import legacy expenses" close={closeDialog}
+      imported={!!saved.legacyImported} writeError={error}
+      review={raw => legacyExpenses(raw, currency, saved, snapshot.current === null)}
+      describe={preview => {
+        const skipped = preview.charityCopies.filter(expense => excludedLegacyExpenses.includes(expense.id));
+        const count = preview.expenseCount - skipped.length;
+        return <>
+          <p>{count} {count === 1 ? 'expense' : 'expenses'} across {preview.categoryCount} legacy categories · {money(preview.total - totalCents(skipped))} total</p>
+          <p>{money(preview.income)} legacy monthly income. Saved monthly overrides take priority.</p>
+          {!!preview.charityCopies.length && <fieldset className="finance-legacy-copies">
+            <legend>Legacy Sadaqah expenses</legend>
+            <p>Skip any donation already recorded in this preview.</p>
+            {preview.charityCopies.map(expense => <label key={expense.id}>
+              <input type="checkbox" checked={excludedLegacyExpenses.includes(expense.id)} onChange={event => {
+                setExcludedLegacyExpenses(event.target.checked
+                  ? [...excludedLegacyExpenses, expense.id] : excludedLegacyExpenses.filter(id => id !== expense.id));
+              }} /> Skip {expense.title} · {expense.date} · {money(cents(expense.amount))}
+            </label>)}
+          </fieldset>}
+        </>;
+      }}
+      save={async preview => {
+        const next = { ...preview.next, expenses: preview.next.expenses.filter(expense => !excludedLegacyExpenses.includes(expense.id)) };
+        if (await persist(next, 'Legacy expenses imported.')) setDialog(null);
+      }}>
+      <p>Review any legacy Sadaqah expenses if you have also logged those donations in this preview.</p>
+    </LegacyFinanceDialog>}
+
     {dialog?.kind === 'income' && <PlannerDialog title={'Monthly income · ' + monthLabel} close={closeDialog}>
       <form onSubmit={saveIncome}>
-        <div className="finance-dialog-body"><label>Income ({currencyLabel})<input name="income" type="number" min="0" max="1000000" step="0.01" inputMode="decimal" defaultValue={income} required data-initial-focus /></label>{feedback}</div>
+        <div className="finance-dialog-body"><label>Income ({currencyLabel})<input name="income" type="number" min="0" max="1000000" step="0.01" inputMode="decimal" defaultValue={income === undefined ? undefined : income / 100} required data-initial-focus /></label>{feedback}</div>
         <footer>{cancel}<button type="submit" className="plan-button primary">Save income</button></footer>
       </form>
     </PlannerDialog>}
@@ -350,8 +397,8 @@ export default function FinanceEditor({ currency, openSpirituality }: { currency
     </PlannerDialog>}
     {dialog?.kind === 'delete-expense' && <PlannerDialog title="Delete expense?" close={closeDialog}>
       <div className="finance-dialog-body"><p>{dialog.item.title} · {money(cents(dialog.item.amount))}</p>{feedback}</div>
-      <footer>{cancel}<button type="button" className="plan-button finance-delete" onClick={() => {
-        if (persist({ ...saved, expenses: saved.expenses.filter(item => item.id !== dialog.item.id) }, 'Expense deleted.')) setDialog(null);
+      <footer>{cancel}<button type="button" className="plan-button finance-delete" onClick={async () => {
+        if (await persist({ ...saved, expenses: saved.expenses.filter(item => item.id !== dialog.item.id) }, 'Expense deleted.')) setDialog(null);
       }}>Confirm delete</button></footer>
     </PlannerDialog>}
   </section>;

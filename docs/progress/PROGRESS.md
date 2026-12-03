@@ -1,5 +1,17 @@
 # Progress
 
+## Financial import (004)
+
+The original `lifepulse.os.v2` data remains in the original browser context. The preview imports a JSON export only after review and confirmation, independently for Expenses and Debt. Financial identifiers are retained, currency must match, and conflicting record IDs abort the import. Existing category names are preserved when an import adds a separate category with the same name. Legacy payments retain their original direction as repayments made by the user. No authentication or database changes were needed for the preview.
+
+Existing monthly overrides take priority over the imported salary and allowance. The original export cannot identify corresponding Sadaqah deeds and expense copies by ID. The import review lets the user skip these expenses explicitly. Each financial section records its import on the same write as the records, which prevents a rerun from adding copies or restoring deleted entries.
+
+Lint, type checking and the production build passed. All 25 focused Playwright tests passed, including financial calculations, Sadaqah synchronization, the import, duplicate prevention, Life Areas regressions, and both restored pages at 390, 768, 1024 and 1440 pixels. The [synthetic financial screenshots](screenshots/2026-12-03-finance/) capture the desktop light and phone dark layouts.
+
+The full suite in an isolated build reported 63 passed and 12 failed. All financial checks passed. The failures are the previously tracked Events, Habits, Tasks and Weekly Review tests under BUG-010. The isolated run supersedes the shared-workspace run, whose artifacts were affected by overlapping build and test activity.
+
+The combined publication check passed lint, type checking, the production build and all 24 focused Expenses, Debt and Reflect Playwright tests. The latest full run passed 71 of 80 tests. Nine older Events, Habits and Tasks tests remain open under BUG-010.
+
 ## Debt restoration (004)
 
 Debt now persists balances and their nested payment histories in `mizan.preview.debt.v1`. Balances add signed cents, and outstanding payables and receivables roll up independently. Creating, editing or deleting payments recalculates the dashboard. The progress indicator starts at zero on an unpaid receivable. Debt stays independent from the ordinary expense ledger.

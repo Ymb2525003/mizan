@@ -1,6 +1,8 @@
 # Next session
 
-Continue Financial restoration under milestone 004 after the Debt checkpoint. Add an explicit import from the original Settings JSON export. Preserve legacy `amount`, `lent`, and `pays`, where legacy payments were made by the user, and validate the imported totals and identifiers.
+The preview now offers **Import legacy expenses** and **Import legacy debt** at the bottom of the relevant dashboards. In the original planner, open Settings and select **Copy data as JSON**. Use the same currency in both planners, paste the export, review the totals, skip Sadaqah expenses already logged in the preview, and confirm each section separately. The original export and other planner records remain available. There can be one successful legacy import per section in a browser profile.
+
+Continue milestone 004 with the nine older Events, Habits and Tasks tests in BUG-010. The Reflect restoration and financial import checkpoints are included in the consolidated project. Production authentication and per-user database storage follow in 005 and 006.
 
 The Mizan CI workflow runs lint, production build, type checking, and Playwright. Check the `playwright-failures` artifact for screenshots and traces while addressing BUG-010. Run the sign-in accessibility check locally with `npm test -- tests/next-accessibility.spec.js` after `npm run build`.
 

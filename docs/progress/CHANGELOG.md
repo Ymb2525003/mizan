@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Legacy financial import
+
+- Added an import review for original Settings JSON exports, with record counts and financial totals before confirmation.
+- Preserved category, expense, debt and payment identifiers. Legacy salary and allowance supply a default income, and a saved month keeps its own amount. Previously recorded Sadaqah expenses can be skipped in the review.
+- Serialized cooperating preview tab saves with Web Locks where available, and retained the stale-snapshot check in all browsers.
+
 ### Debt dashboard and payments
 
 - Restored the four debt summary cards, compact balance entry, person cards and net balance. Payables and receivables are calculated separately in cents.
