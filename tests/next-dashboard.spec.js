@@ -57,6 +57,7 @@ test('Plan tasks and events are shared by Today, Week and Calendar without readi
   await page.getByLabel('Event title').fill('Shared planning event');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await page.getByRole('navigation', { name: 'Planner navigation' }).getByRole('button', { name: 'Today' }).click();
+  await expect(page).toHaveTitle('Today · Mizan');
   await expect(page.getByText('Shared planning event')).toBeVisible();
   await expect(page.evaluate(() => localStorage.getItem('lifepulse.os.v2'))).resolves.toBe(JSON.stringify({ preserved: true }));
 });

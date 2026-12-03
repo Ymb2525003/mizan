@@ -7,12 +7,14 @@ async function openDebt(page) {
   await expect(page.getByRole('heading', { name: 'Money I owe' })).toBeVisible();
 }
 
-async function addDebt(page, name, borrowed, given) {
+async function addDebt(page, name, borrowed, given, saved = true) {
   const form = page.getByRole('form', { name: 'Add balance' });
   await form.getByLabel('Person').fill(name);
   if (borrowed) await form.getByLabel('Borrowed (RM)').fill(borrowed);
   if (given) await form.getByLabel('Lent (RM)').fill(given);
   await form.getByRole('button', { name: '+ Add balance' }).click();
+  // Wait for the save to finish (form resets) so the next entry is not typed into a form about to clear.
+  if (saved) await expect(form.getByLabel('Person')).toHaveValue('');
 }
 
 async function recordPayment(page, person, action, amount, note = '') {
@@ -79,7 +81,7 @@ test('preserves an existing debt record on a stale write', async ({ page }) => {
   await openDebt(page);
   await expect(page.getByText('No balances yet.', { exact: false })).toBeVisible();
   await page.evaluate(() => localStorage.setItem('mizan.preview.debt.v1', '[]'));
-  await addDebt(page, 'Stale change', '100');
+  await addDebt(page, 'Stale change', '100', undefined, false);
   await expect(page.locator('#debt').getByRole('alert')).toContainText('Debt changed in another tab');
   expect(await page.evaluate(() => localStorage.getItem('mizan.preview.debt.v1'))).toBe('[]');
 });
