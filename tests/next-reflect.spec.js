@@ -18,6 +18,7 @@ async function navigate(page, name) {
 
 test('Settings saves independent names, applies currency and theme, and keeps command search in place', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-12-03T09:00:00+08:00'));
+  await page.addInitScript(() => { if (!localStorage.getItem('mizan.preview.theme.v1')) localStorage.setItem('mizan.preview.theme.v1', 'dark'); });
   await page.goto('/dashboard');
   await navigate(page, 'Settings');
   await expect(page.getByText('Asia/Kuala_Lumpur')).toBeVisible();

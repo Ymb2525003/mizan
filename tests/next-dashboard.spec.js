@@ -12,6 +12,7 @@ test('focused dashboard navigation opens one isolated editor without legacy-data
 });
 
 test('dark week cards and isolated settings stay usable across reload', async ({ page }) => {
+  await page.addInitScript(() => { if (!localStorage.getItem('mizan.preview.theme.v1')) localStorage.setItem('mizan.preview.theme.v1', 'dark'); });
   await page.addInitScript(() => localStorage.setItem('lifepulse.os.v2', JSON.stringify({ preserved: true })));
   await page.goto('/dashboard');
   await page.getByRole('button', { name: 'Week planner' }).click();
@@ -202,6 +203,7 @@ for (const [theme, viewport] of [['dark', { width: 1918, height: 865 }], ['light
 test('avoidance Habits keeps the reference columns and row controls aligned', async ({ page }) => {
   await page.setViewportSize({ width: 1918, height: 880 });
   await page.clock.setFixedTime(new Date('2026-12-02T12:00:00'));
+  await page.addInitScript(() => { if (!localStorage.getItem('mizan.preview.theme.v1')) localStorage.setItem('mizan.preview.theme.v1', 'dark'); });
   await page.addInitScript(() => localStorage.setItem('mizan.preview.plan.v1', JSON.stringify({
     v: 1, tasks: [], events: [], habits: [],
     avoidance: ['Work', 'Health', 'Soul', 'Screen', 'Personal', 'Uncategorized'].map((tag, index) => ({
