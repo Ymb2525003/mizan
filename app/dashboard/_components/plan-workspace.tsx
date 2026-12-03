@@ -6,7 +6,7 @@ import Modal from './planner-dialog';
 import { FieldMessage, fieldProps, useFieldError, type FieldError } from './use-field-error';
 import type { View } from './dashboard-shell';
 import { addDays, emptyPlan, formatDay, monday, PLAN_KEY, readPlan, today, type Event, type Habit, type Plan, type Task } from '../_lib/plan';
-import { Check, ChevronDown, ChevronRight, Circle, Diamond, Plus, Square, Sun } from 'lucide-react';
+import { Check, ChevronDown, ChevronRight, Circle, Diamond, Plus, Search, Square, Sun } from 'lucide-react';
 
 export type PlanView = 'today' | 'week' | 'calendar' | 'tasks' | 'habits' | 'projects';
 const blankTask = { title: '', date: '', time: '', tag: 'Uncategorized', description: '' };
@@ -342,7 +342,7 @@ export default function PlanWorkspace({ view, areas, openView, onTaskCount, comm
       }}>
         <button type="submit" aria-label="Save quick task"><Plus size={14} aria-hidden="true" /></button>
         <input name="quick" maxLength={200} aria-label="Add a task" placeholder="Add a task · try “Call bank @3pm 15m #money”" required pattern={String.raw`.*\S.*`} data-error="Enter a task title." autoComplete="off" {...fieldProps(quickError, 'quick')} />
-        <button type="button" className="quick-command" aria-label="⌘K Open command search" onClick={() => setCommandOpen(true)}>⌘K</button>
+        <button type="button" className="quick-command" aria-label="Open command search" onClick={() => setCommandOpen(true)}><Search size={14} aria-hidden="true" /></button>
       </form>
       <FieldMessage error={quickError} name="quick" />
       <div className="plan-list">

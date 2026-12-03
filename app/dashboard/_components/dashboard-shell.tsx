@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Briefcase, CalendarDays, CalendarRange, ClipboardCheck, Dumbbell, HandCoins, LayoutGrid, Moon, Repeat, Search, Settings as SettingsIcon, Smartphone, SquareCheckBig, Sun, Wallet, type LucideIcon } from 'lucide-react';
 import WeeklyReviewEditor from './weekly-review-editor';
 import SettingsPage from './settings-page';
@@ -31,8 +31,6 @@ const nearestView = (value: string | null): View => {
   if (!text) return 'today';
   return navigation.find(item => item.view.startsWith(text) || item.label.toLowerCase().startsWith(text) || text.startsWith(item.view))?.view ?? 'today';
 };
-const noSubscribe = () => () => {};
-
 export default function DashboardShell() {
   const requested = useSearchParams().get('view');
   const view: View = isView(requested) ? requested : nearestView(requested);
@@ -40,7 +38,6 @@ export default function DashboardShell() {
     // A bad ?view= (typo, old link) is replaced so the address bar shows the area actually open.
     if (requested !== null && requested !== view) window.history.replaceState(null, '', view === 'today' ? '/dashboard' : '/dashboard?view=' + view);
   }, [requested, view]);
-  const isMac = useSyncExternalStore(noSubscribe, () => /Mac|iPhone|iPad/.test(navigator.platform), () => false);
   const [theme, setTheme] = useState<Theme>('light');
   const [settings, setSettings] = useState<Settings>(defaultSettings);
   const [settingsError, setSettingsError] = useState('');
@@ -117,7 +114,7 @@ export default function DashboardShell() {
     <a className="skip-link" href="#main-content">Skip to content</a>
     <aside className="dashboard-sidebar">
       <Link className="dashboard-brand" href="/"><span className="dashboard-mark" aria-hidden="true" /><span>Mizan</span></Link>
-      <button type="button" className="command-hint" onClick={() => setCommandOpen(true)}><Search size={16} aria-hidden="true" /><span>Search or command</span><b aria-hidden="true">{isMac ? '⌘K' : 'Ctrl K'}</b></button>
+      <button type="button" className="command-hint" aria-label="Search or command" onClick={() => setCommandOpen(true)}><Search size={16} aria-hidden="true" /></button>
       <nav aria-label="Planner navigation"><ul className="dashboard-nav">{navigation.map(item => <li key={item.view}>
         {item.group && <p className="nav-group">{item.group}</p>}
         <button type="button" className={view === item.view ? 'active' : ''} aria-label={item.label} aria-description={item.view === 'tasks' && taskCount > 0 ? taskCount + ' open today and overdue' : undefined} aria-current={view === item.view ? 'page' : undefined} onClick={() => openView(item.view)}><span className="nav-icon" aria-hidden="true"><item.icon size={16} /></span>{item.label}{item.view === 'tasks' && taskCount > 0 && <span className="nav-count">{taskCount}</span>}</button>
