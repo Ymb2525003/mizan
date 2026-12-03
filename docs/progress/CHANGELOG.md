@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Front-end final
+- Review-skill fixes: security headers (no framing, nosniff, referrer policy), sign-in form posts instead of GET, Forgot password shows its own note, sign-in focus ring restored, email spellcheck off, theme colour for phones, no tap delay, 30 unused style rules removed.
 - Every form uses the shared inline error (no browser bubble); the message names the field, focus moves to it and it gets aria-invalid.
 - Tasks and Screen time explain themselves when empty ("Add first task", "Track your first app"); Tasks filters stay hidden until the first task.
 - Settings no longer has a hydration error (fixed currency list incl. SLE and SLL).
