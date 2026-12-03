@@ -186,6 +186,16 @@ export default function WeeklyReviewEditor({ currency }: { currency: string }) {
         {message && <p role="status">{message}</p>}
       </>}
     </section>
+    {data && <section className="life-card review-past" aria-labelledby="review-past-heading">
+      <div className="review-row"><h2 id="review-past-heading">Past reviews</h2>{selection && <button type="button" className="plan-button compact" onClick={() => { setMessage(''); setSelection(''); }}>Back to this week</button>}</div>
+      {pastWeeks.length === 0 ? <p>Your past weekly reviews show here. A new week starts every Monday and the week before moves into this list.</p>
+        : <ul className="review-past-list">{pastWeeks.map(item => {
+          const label = 'Week of ' + formatDay(item, { day: 'numeric', month: 'short', year: 'numeric' });
+          const done = data.completed.some(entry => entry.week === item);
+          return <li key={item}><span><strong>{label}</strong><small>{done ? 'Completed' : 'Draft'} · rating {reflectionRating(answersForWeek(data, item, false))}</small></span>
+            <button type="button" className="plan-button compact" aria-pressed={selection === item} aria-label={'Open review for ' + label} onClick={() => { setMessage(''); setSelection(item); window.scrollTo({ top: 0 }); }}>{selection === item ? 'Showing' : 'Open'}</button></li>;
+        })}</ul>}
+    </section>}
     {dialog && <Modal title={dialog.action === 'add' ? 'Add question' : dialog.action === 'edit' ? 'Edit question' : 'Remove question'} close={() => { setDialog(null); clearQuestion(); }}>
       {dialog.action === 'remove' ? <>
         <p className="plan-dialog-message">Remove “{dialog.question.prompt}” from current and future reviews? Past answers will stay in your history.</p>

@@ -16,6 +16,7 @@
 - Sign-in page follows the device dark setting; the Show password button is a full tap target (Lighthouse accessibility 100).
 - Name and title fields have length limits; a routine with no exercise marks and focuses the exercise field.
 - Removed unused habit-preview, planner-agenda and preview-data.
+- Weekly review has an always-visible Past reviews list (week, completed or draft, rating, Open); a new week starts every Monday.
 
 ### Front-end polish
 

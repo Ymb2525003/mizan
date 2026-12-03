@@ -177,3 +177,22 @@ test('empty Save question names the missing field inline instead of the browser 
   await question.fill('What mattered?');
   await expect(dialog.getByRole('alert')).toHaveCount(0);
 });
+
+test('past weekly reviews stay listed on the page and open read-only', async ({ page }) => {
+  const store = { questions: [{ id: 'q1', prompt: 'How was focus?' }], drafts: {}, completed: [{ week: '2026-01-05', at: '2026-01-11', answers: [{ questionId: 'q1', prompt: 'How was focus?', rating: 8, note: 'Good week' }] }] };
+  await page.addInitScript(([key, value]) => { if (!localStorage.getItem(key)) localStorage.setItem(key, value); }, [reviewKey, JSON.stringify(store)]);
+  await page.goto('/dashboard?view=review');
+  const past = page.getByRole('region', { name: 'Past reviews' });
+  await expect(past.getByRole('listitem')).toHaveCount(1);
+  await expect(past.getByText(/Completed · rating 8/)).toBeVisible();
+  await past.getByRole('button', { name: /^Open review for Week of/ }).click();
+  await expect(page.getByText('Good week')).toBeVisible();
+  await expect(past.getByRole('button', { name: /^Open review for Week of/ })).toHaveAttribute('aria-pressed', 'true');
+  await past.getByRole('button', { name: 'Back to this week' }).click();
+  await expect(page.getByText('Good week')).toHaveCount(0);
+});
+
+test('with no past weeks the Past reviews card explains itself', async ({ page }) => {
+  await page.goto('/dashboard?view=review');
+  await expect(page.getByRole('region', { name: 'Past reviews' }).getByText(/A new week starts every Monday/)).toBeVisible();
+});
