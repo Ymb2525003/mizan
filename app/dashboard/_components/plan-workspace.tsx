@@ -106,6 +106,7 @@ export default function PlanWorkspace({ view, areas, openView, onTaskCount, comm
   const { error: editorError, check: checkEditor, clear: clearEditor } = useFieldError();
   const { error: habitError, check: checkHabit, clear: clearHabit } = useFieldError();
   const { error: avoidanceError, check: checkAvoidance, clear: clearAvoidance } = useFieldError();
+  const { error: quickError, check: checkQuick, clear: clearQuick } = useFieldError();
   const habitForms: Record<HabitKind, { error: FieldError; check: (form: HTMLFormElement) => boolean; clear: () => void }> = {
     habits: { error: habitError, check: checkHabit, clear: clearHabit },
     avoidance: { error: avoidanceError, check: checkAvoidance, clear: clearAvoidance },
@@ -281,11 +282,11 @@ export default function PlanWorkspace({ view, areas, openView, onTaskCount, comm
             const calendarTasks = tasksOn(day);
             const items = [...calendarEvents.map(item => ({ ...item, task: false, done: false })), ...calendarTasks.map(item => ({ ...item, task: true }))];
             return <button className={day.slice(0, 7) !== month ? 'outside' : ''} aria-pressed={day === selected}
-              aria-current={day === date ? 'date' : undefined} aria-label={`${formatDay(day)}, ${calendarEvents.length} events and ${calendarTasks.length} tasks`}
+              aria-current={day === date ? 'date' : undefined} aria-label={`${formatDay(day)}, ${calendarEvents.length} events and ${calendarTasks.length} tasks${items.length ? ': ' + items.map(item => item.title).join(', ') : ''}`}
               key={day} onClick={() => selectDate(day)}>
               <strong>{Number(day.slice(8))}</strong>
               {items.slice(0, 3).map(item => <span key={(item.task ? 'task-' : 'event-') + item.id} className={'plan-chip' + (item.done ? ' calendar-done' : '')}
-                data-category={item.task ? 'Work' : 'Personal'}>{item.title}</span>)}
+                title={item.title} data-category={item.task ? 'Work' : 'Personal'}>{item.title}</span>)}
               {items.length > 3 && <small>+{items.length - 3} more</small>}
             </button>;
           })}
@@ -327,17 +328,20 @@ export default function PlanWorkspace({ view, areas, openView, onTaskCount, comm
       </div></PlanHeader>
       <div className="task-areas" role="group" aria-label="Life area">{['All areas', ...categories].map(category => <button key={category}
         className="plan-chip" data-category={category} aria-pressed={category === area} onClick={() => setArea(category)}>{category}</button>)}</div>
-      <form className="task-quick" onSubmit={event => {
+      <form className="task-quick" noValidate onInput={clearQuick} onSubmit={event => {
         event.preventDefault();
         const form = event.currentTarget;
         const input = form.elements.namedItem('quick') as HTMLInputElement;
-        if (quickAdd(input.value)) form.reset();
-        else { input.setCustomValidity('Enter a task title.'); input.reportValidity(); }
+        if (!checkQuick(form)) return;
+        if (quickAdd(input.value)) { form.reset(); return; }
+        input.setCustomValidity('Enter a task title.');
+        checkQuick(form);
       }}>
         <button type="submit" aria-label="Save quick task">＋</button>
-        <input name="quick" aria-label="Add a task" placeholder="Add a task · try “Call bank @3pm 15m #money”" required autoComplete="off" onInput={event => event.currentTarget.setCustomValidity('')} />
+        <input name="quick" aria-label="Add a task" placeholder="Add a task · try “Call bank @3pm 15m #money”" required pattern={String.raw`.*\S.*`} autoComplete="off" onInput={event => event.currentTarget.setCustomValidity('')} {...fieldProps(quickError, 'quick')} />
         <button type="button" className="quick-command" aria-label="Open command search" onClick={() => setCommandOpen(true)}>⌘K</button>
       </form>
+      <FieldMessage error={quickError} name="quick" />
       <div className="plan-list">
         {!tasks.length && <p className="empty">No tasks match.</p>}
         {group('Overdue', 'move or finish these first', overdue, '•')}

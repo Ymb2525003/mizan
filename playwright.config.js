@@ -10,7 +10,9 @@ module.exports = defineConfig({
     reuseExistingServer: !process.env.CI
   },
   fullyParallel: true,
-  workers: 4,
+  // GitHub runners have 2 cores; 4 workers caused random timeouts there.
+  workers: process.env.CI ? 2 : 4,
+  retries: process.env.CI ? 1 : 0,
   use: {
     baseURL,
     browserName: 'chromium',

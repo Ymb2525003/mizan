@@ -12,6 +12,7 @@ test('focused dashboard navigation opens one isolated editor without legacy-data
 });
 
 test('dark week cards and isolated settings stay usable across reload', async ({ page }) => {
+  await page.addInitScript(() => { if (!localStorage.getItem('mizan.preview.theme.v1')) localStorage.setItem('mizan.preview.theme.v1', 'dark'); });
   await page.addInitScript(() => localStorage.setItem('lifepulse.os.v2', JSON.stringify({ preserved: true })));
   await page.goto('/dashboard');
   await page.getByRole('button', { name: 'Week planner' }).click();
@@ -56,6 +57,7 @@ test('Plan tasks and events are shared by Today, Week and Calendar without readi
   await page.getByLabel('Event title').fill('Shared planning event');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await page.getByRole('navigation', { name: 'Planner navigation' }).getByRole('button', { name: 'Today' }).click();
+  await expect(page).toHaveTitle('Today · Mizan');
   await expect(page.getByText('Shared planning event')).toBeVisible();
   await expect(page.evaluate(() => localStorage.getItem('lifepulse.os.v2'))).resolves.toBe(JSON.stringify({ preserved: true }));
 });
@@ -202,6 +204,7 @@ for (const [theme, viewport] of [['dark', { width: 1918, height: 865 }], ['light
 test('avoidance Habits keeps the reference columns and row controls aligned', async ({ page }) => {
   await page.setViewportSize({ width: 1918, height: 880 });
   await page.clock.setFixedTime(new Date('2026-12-02T12:00:00'));
+  await page.addInitScript(() => { if (!localStorage.getItem('mizan.preview.theme.v1')) localStorage.setItem('mizan.preview.theme.v1', 'dark'); });
   await page.addInitScript(() => localStorage.setItem('mizan.preview.plan.v1', JSON.stringify({
     v: 1, tasks: [], events: [], habits: [],
     avoidance: ['Work', 'Health', 'Soul', 'Screen', 'Personal', 'Uncategorized'].map((tag, index) => ({
@@ -330,4 +333,27 @@ test('each area has its own URL that survives Back, Forward and refresh', async 
   await search.getByLabel('Search Plan').fill('expen');
   await search.getByRole('button', { name: 'Expenses' }).click();
   await expect(page).toHaveURL(/\?view=finance$/);
+});
+
+test('tab title follows the open area', async ({ page }) => {
+  await page.goto('/dashboard');
+  await expect(page).toHaveTitle('Today · Mizan');
+  await page.getByRole('navigation', { name: 'Planner navigation' }).getByRole('button', { name: 'Debt' }).click();
+  await expect(page).toHaveTitle('Debt · Mizan');
+  await page.goBack();
+  await expect(page).toHaveTitle('Today · Mizan');
+  await page.goto('/dashboard?view=habits');
+  await expect(page).toHaveTitle('Habits · Mizan');
+});
+
+test('skip to content link is the first stop and jumps to the main content', async ({ page }) => {
+  await page.goto('/dashboard?view=tasks');
+  await expect(page.getByRole('heading', { name: 'Tasks', exact: true })).toBeVisible();
+  const skip = page.getByRole('link', { name: 'Skip to content' });
+  await expect(skip).not.toBeInViewport();
+  await page.keyboard.press('Tab');
+  await expect(skip).toBeFocused();
+  await expect(skip).toBeInViewport();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('main')).toBeFocused();
 });

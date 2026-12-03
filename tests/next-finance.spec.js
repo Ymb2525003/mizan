@@ -17,10 +17,12 @@ async function addCategory(page, name) {
 
 async function addExpense(page, title, category, amount) {
   const form = page.getByRole('form', { name: 'Add expense' });
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   await form.getByLabel('Description').fill(title);
   await form.getByLabel('Expense category').selectOption({ label: category });
   await form.getByLabel('Amount (RM)').fill(amount);
   await form.getByRole('button', { name: '+ Add expense' }).click();
+  await expect(form.getByLabel('Description')).toHaveValue('');
 }
 
 test('restores monthly totals, income, calendar navigation and transaction edits', async ({ page }) => {
