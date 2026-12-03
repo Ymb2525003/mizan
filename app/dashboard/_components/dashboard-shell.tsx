@@ -13,6 +13,7 @@ import ScreenTimeEditor from './screen-time-editor';
 import FinanceEditor from './finance-editor';
 import DebtEditor from './debt-editor';
 import PlanWorkspace, { type PlanView } from './plan-workspace';
+import { closeOnBackdrop, useModal } from './planner-dialog';
 
 export type View = PlanView | 'fitness' | 'spirituality' | 'screen-time' | 'finance' | 'debt' | 'review' | 'settings';
 const navigation: { view: View; label: string; group?: string; icon: LucideIcon }[] = [
@@ -24,11 +25,21 @@ const navigation: { view: View; label: string; group?: string; icon: LucideIcon 
   { view: 'review', label: 'Weekly review', group: 'Reflect', icon: ClipboardCheck }, { view: 'settings', label: 'Settings', icon: SettingsIcon },
 ];
 const isView = (value: string | null): value is View => navigation.some(item => item.view === value);
+/** Unknown ?view= values go to the area whose name or label starts with it (screen → screen-time, expenses → finance), else Today. */
+const nearestView = (value: string | null): View => {
+  const text = (value ?? '').trim().toLowerCase().replace(/^money$/, 'finance');
+  if (!text) return 'today';
+  return navigation.find(item => item.view.startsWith(text) || item.label.toLowerCase().startsWith(text) || text.startsWith(item.view))?.view ?? 'today';
+};
 const noSubscribe = () => () => {};
 
 export default function DashboardShell() {
   const requested = useSearchParams().get('view');
-  const view: View = isView(requested) ? requested : 'today';
+  const view: View = isView(requested) ? requested : nearestView(requested);
+  useEffect(() => {
+    // A bad ?view= (typo, old link) is replaced so the address bar shows the area actually open.
+    if (requested !== null && requested !== view) window.history.replaceState(null, '', view === 'today' ? '/dashboard' : '/dashboard?view=' + view);
+  }, [requested, view]);
   const isMac = useSyncExternalStore(noSubscribe, () => /Mac|iPhone|iPad/.test(navigator.platform), () => false);
   const [theme, setTheme] = useState<Theme>('light');
   const [settings, setSettings] = useState<Settings>(defaultSettings);
@@ -53,7 +64,6 @@ export default function DashboardShell() {
     }, 0);
     return () => window.clearTimeout(timer);
   }, []);
-  useEffect(() => { if (!moreOpen) return; const closeOnEscape = (event: KeyboardEvent) => { if (event.key === 'Escape') setMoreOpen(false); }; window.addEventListener('keydown', closeOnEscape); return () => window.removeEventListener('keydown', closeOnEscape); }, [moreOpen]);
   const openView = (next: View) => {
     // Native history calls are synced with useSearchParams by Next, so Back/Forward and refresh keep the area.
     if (next !== view) window.history.pushState(null, '', next === 'today' ? '/dashboard' : '/dashboard?view=' + next);
@@ -107,7 +117,7 @@ export default function DashboardShell() {
     <a className="skip-link" href="#main-content">Skip to content</a>
     <aside className="dashboard-sidebar">
       <Link className="dashboard-brand" href="/"><span className="dashboard-mark" aria-hidden="true" /><span>Mizan</span></Link>
-      <button type="button" className="command-hint" aria-label="Search or command" onClick={() => setCommandOpen(true)}><Search size={16} aria-hidden="true" /><span>Search or command</span><b aria-hidden="true">{isMac ? '⌘K' : 'Ctrl K'}</b></button>
+      <button type="button" className="command-hint" onClick={() => setCommandOpen(true)}><Search size={16} aria-hidden="true" /><span>Search or command</span><b aria-hidden="true">{isMac ? '⌘K' : 'Ctrl K'}</b></button>
       <nav aria-label="Planner navigation"><ul className="dashboard-nav">{navigation.map(item => <li key={item.view}>
         {item.group && <p className="nav-group">{item.group}</p>}
         <button type="button" className={view === item.view ? 'active' : ''} aria-label={item.label} aria-description={item.view === 'tasks' && taskCount > 0 ? taskCount + ' open today and overdue' : undefined} aria-current={view === item.view ? 'page' : undefined} onClick={() => openView(item.view)}><span className="nav-icon" aria-hidden="true"><item.icon size={16} /></span>{item.label}{item.view === 'tasks' && taskCount > 0 && <span className="nav-count">{taskCount}</span>}</button>
@@ -124,6 +134,13 @@ export default function DashboardShell() {
       ['today', 'Today', Sun], ['tasks', 'Tasks', SquareCheckBig], ['fitness', 'Fitness', Dumbbell],
       ['spirituality', 'Spirit', Moon], ['finance', 'Money', Wallet],
     ] as [View, string, LucideIcon][]).map(([target, label, TabIcon]) => <button key={target} type="button" aria-label={label} aria-description={target === 'tasks' && taskCount > 0 ? taskCount + ' open today and overdue' : undefined} aria-current={view === target ? 'page' : undefined} className={view === target ? 'active' : ''} onClick={() => openView(target)}><span aria-hidden="true"><TabIcon size={20} /></span>{label}{target === 'tasks' && taskCount > 0 && <small>{taskCount}</small>}</button>)}<button type="button" className={moreOpen || !['today', 'tasks', 'fitness', 'spirituality', 'finance'].includes(view) ? 'active' : ''} onClick={() => setMoreOpen(true)}><span aria-hidden="true"><LayoutGrid size={20} /></span>More</button></nav>
-    {moreOpen && <div className="mobile-more-backdrop" onClick={() => setMoreOpen(false)}><section className="mobile-more" role="dialog" aria-modal="true" aria-labelledby="mobile-more-title" onClick={event => event.stopPropagation()}><div className="mobile-more-head"><h2 id="mobile-more-title">All areas</h2><button type="button" aria-label="Close all areas" onClick={() => setMoreOpen(false)}>×</button></div><div className="mobile-more-grid">{navigation.map(item => <button type="button" key={item.view} onClick={() => openView(item.view)}><span aria-hidden="true"><item.icon size={20} /></span>{item.label}</button>)}</div><div className="mobile-more-profile"><span className="profile-avatar">{initials}</span><strong>{settings.name.trim() || 'Mizan'}</strong><small>Local preview profile</small></div></section></div>}
+    {moreOpen && <MoreSheet close={() => setMoreOpen(false)}><div className="mobile-more-head"><h2 id="mobile-more-title">All areas</h2><button type="button" aria-label="Close all areas" onClick={() => setMoreOpen(false)}>×</button></div><div className="mobile-more-grid">{navigation.map(item => <button type="button" key={item.view} onClick={() => openView(item.view)}><span aria-hidden="true"><item.icon size={20} /></span>{item.label}</button>)}</div><div className="mobile-more-profile"><span className="profile-avatar">{initials}</span><strong>{settings.name.trim() || 'Mizan'}</strong><small>Local preview profile</small></div></MoreSheet>}
   </div>;
+}
+
+/** The phone All areas sheet: a native modal dialog, so focus stays inside, Escape closes and focus returns to More. */
+function MoreSheet({ close, children }: { close: () => void; children: ReactNode }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  useModal(dialog);
+  return <dialog className="mobile-more" ref={dialog} aria-modal="true" aria-labelledby="mobile-more-title" onCancel={event => { event.preventDefault(); close(); }} onClick={event => closeOnBackdrop(event, close)}>{children}</dialog>;
 }

@@ -1,11 +1,13 @@
 'use client';
 
-import { useEffect, useState, type CSSProperties, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import PlannerDialog from './planner-dialog';
+import { FieldMessage, fieldProps, useFieldError } from './use-field-error';
 import {
   defaultScreenTime, isBedtime, isScreenLimit, localDate, readScreenTime, resetForNewDay, SCREEN_TIME_KEY, totalMinutes,
   type ScreenApp, type ScreenTimeData,
 } from '../_lib/screen-time';
+import { Plus } from 'lucide-react';
 
 const clock = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' });
 const weekday = new Intl.DateTimeFormat('en-GB', { weekday: 'short' });
@@ -56,6 +58,8 @@ export default function ScreenTimeEditor() {
   const [day, setDay] = useState(localDate);
   const [snapshot, setSnapshot] = useState<string | null>(null);
   const [name, setName] = useState('');
+  const appInput = useRef<HTMLInputElement>(null);
+  const { error: appError, check: checkApp, clear: clearApp } = useFieldError();
   const [deleting, setDeleting] = useState<ScreenApp | null>(null);
   const [limitDraft, setLimitDraft] = useState('60');
   const [error, setError] = useState('');
@@ -113,6 +117,7 @@ export default function ScreenTimeEditor() {
 
   function addApp(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!checkApp(event.currentTarget)) return;
     const label = name.trim();
     if (!label) return;
     if (update(current => ({ ...current, apps: [...current.apps, { id: crypto.randomUUID(), name: label, minutes: 0 }] }))) {
@@ -195,11 +200,13 @@ export default function ScreenTimeEditor() {
               <button type="button" aria-label={`Five minutes more for ${app.name}`} disabled={used >= 1440} onClick={() => adjustApp(app, 5)}>+</button>
             </div>
             <button className="plan-icon-button" type="button" aria-label={`Delete ${app.name}`} onClick={() => { setError(''); setDeleting(app); }}>×</button>
-          </li>)}</ul> : <p className="screen-empty">No apps are being tracked yet.</p>}
-          <form className="life-inline-form" onSubmit={addApp}>
-            <input aria-label="App name" placeholder="Add an app to track" maxLength={200} required value={name}
-              onChange={event => setName(event.target.value)} />
-            <button className="plan-button" type="submit" aria-label="Add app">＋ Add</button>
+          </li>)}</ul> : <div className="screen-empty empty-action"><p>Screen time shows how long you spend in each app, so you can stay under your daily limit.</p>
+            <button className="plan-button compact" type="button" onClick={() => appInput.current?.focus()}>Track your first app</button></div>}
+          <form className="life-inline-form" noValidate onInput={clearApp} onSubmit={addApp}>
+            <input ref={appInput} name="app" aria-label="App name" placeholder="Add an app to track" maxLength={200} required pattern={String.raw`.*\S.*`} data-error="Enter an app name" value={name}
+              onChange={event => setName(event.target.value)} {...fieldProps(appError, 'app')} />
+            <button className="plan-button" type="submit" aria-label="Add app"><Plus size={14} aria-hidden="true" /> Add</button>
+            <FieldMessage error={appError} name="app" />
           </form>
         </section>
         <ScreenHistory data={data} used={used} />

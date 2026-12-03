@@ -15,13 +15,24 @@ export function useFieldError() {
     check(form: HTMLFormElement) {
       const field = Array.from(form.elements).find(element => (element as Field).willValidate && !(element as Field).validity.valid) as Field | undefined;
       if (!field) { setError(null); return true; }
-      const missing = field.validity.valueMissing || field.validity.patternMismatch;
-      setError({ id: id + field.name, name: field.name, message: missing ? 'This field is required.' : field.validationMessage });
+      setError({ id: id + field.name, name: field.name, message: fieldMessage(field) });
       field.focus();
       return false;
     },
-    clear: () => setError(null),
+    /** Hides the message; as a form's onInput it also drops messages set with setCustomValidity. */
+    clear(event?: { currentTarget: EventTarget | null }) {
+      if (event?.currentTarget instanceof HTMLFormElement) for (const element of Array.from(event.currentTarget.elements)) (element as Field).setCustomValidity?.('');
+      setError(null);
+    },
   };
+}
+
+/** The message names the field: a custom validity message set after other checks, else `data-error`, else "Enter <its label>". */
+function fieldMessage(field: Field) {
+  if (field.validity.customError) return field.validationMessage;
+  if (field.dataset.error) return field.dataset.error;
+  const label = (field.labels?.[0]?.textContent || field.getAttribute('aria-label') || field.name).trim();
+  return (field instanceof HTMLSelectElement ? 'Choose ' : 'Enter ') + label.charAt(0).toLowerCase() + label.slice(1);
 }
 
 /** aria props for the field named `name`. */

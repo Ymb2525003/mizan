@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import PlannerDialog from './planner-dialog';
 import { FieldMessage, fieldProps, useFieldError, type FieldError } from './use-field-error';
 import LegacyFinanceDialog from './legacy-finance-dialog';
@@ -8,6 +8,7 @@ import { categoryColors, cents, FINANCE_KEY, financeDays, isCalendarDate, isMone
 import { legacyExpenses } from '../_lib/legacy-finance';
 import { localDate, readSpirituality, SADAQAH_CHANGED, SPIRITUALITY_KEY, type SadaqahEntry } from '../_lib/spirituality';
 import './finance.css';
+import { BookOpen, CalendarDays, Minus, Pencil, Search, TrendingDown, TrendingUp } from 'lucide-react';
 
 const linkedCategory = { id: 'spirituality:sadaqah', name: 'Charity', color: 'rose' };
 type LedgerExpense = Expense & { source?: 'spirituality' };
@@ -25,7 +26,7 @@ const calendarDate = (date: string) => new Date(date + 'T00:00:00Z');
 const totalCents = (expenses: Expense[]) => expenses.reduce((total, item) => total + cents(item.amount), 0);
 
 export function FinanceStat({ label, value, detail, icon, tone }: {
-  label: string; value: string; detail: string; icon: string; tone?: 'good' | 'bad';
+  label: string; value: string; detail: string; icon: ReactNode; tone?: 'good' | 'bad';
 }) {
   return <>
     <span className="finance-stat-label">{label}<span aria-hidden="true">{icon}</span></span>
@@ -38,13 +39,13 @@ function ExpenseFields({ date, item, categories, currency, categoryId, error }: 
   date: string; item?: Expense; categories: FinanceCategory[]; currency: string; categoryId?: string; error: FieldError;
 }) {
   return <>
-    <label>Date<input type="date" name="date" aria-label="Date" required defaultValue={item?.date ?? date} {...fieldProps(error, 'date')} /><FieldMessage error={error} name="date" /></label>
-    <label>Description<input name="title" aria-label="Description" maxLength={200} required pattern={String.raw`.*\S.*`} placeholder="e.g. Groceries at Jaya Grocer" defaultValue={item?.title} data-initial-focus {...fieldProps(error, 'title')} /><FieldMessage error={error} name="title" /></label>
-    <label>Category<select name="category" aria-label="Expense category" required defaultValue={item?.categoryId ?? categoryId ?? categories[0]?.id ?? ''} {...fieldProps(error, 'category')}>
+    <label>Date<input type="date" name="date" aria-label="Date" required defaultValue={item?.date ?? date} data-error="Choose the expense date" {...fieldProps(error, 'date')} /><FieldMessage error={error} name="date" /></label>
+    <label>Description<input name="title" aria-label="Description" maxLength={200} required pattern={String.raw`.*\S.*`} placeholder="e.g. Groceries at Jaya Grocer" defaultValue={item?.title} data-error="Enter a description" data-initial-focus {...fieldProps(error, 'title')} /><FieldMessage error={error} name="title" /></label>
+    <label>Category<select name="category" aria-label="Expense category" required defaultValue={item?.categoryId ?? categoryId ?? categories[0]?.id ?? ''} data-error="Choose a category" {...fieldProps(error, 'category')}>
       {!categories.length && <option value="">Choose a category</option>}
       {categories.map(category => <option key={category.id} value={category.id}>{category.name}</option>)}
     </select><FieldMessage error={error} name="category" /></label>
-    <label>Amount ({currency})<input name="amount" aria-label={`Amount (${currency})`} type="number" min="0.01" max="1000000" step="0.01" inputMode="decimal" required placeholder="0.00" defaultValue={item?.amount} {...fieldProps(error, 'amount')} /><FieldMessage error={error} name="amount" /></label>
+    <label>Amount ({currency})<input name="amount" aria-label={`Amount (${currency})`} type="number" min="0.01" max="1000000" step="0.01" inputMode="decimal" required placeholder="0.00" defaultValue={item?.amount} data-error="Enter an amount above 0, up to 1,000,000" {...fieldProps(error, 'amount')} /><FieldMessage error={error} name="amount" /></label>
   </>;
 }
 
@@ -132,7 +133,7 @@ export default function FinanceEditor({ currency, openSpirituality }: { currency
   }
 
   function closeDialog() { setDialog(null); setError(''); clearDialog(); }
-  function openDialog(next: FinanceDialog) { setError(''); setMessage(''); setDialog(next); }
+  function openDialog(next: FinanceDialog) { setError(''); setMessage(''); setDialog(next); clearDialog(); }
 
   const currentMonth = today.slice(0, 7);
   const previousMonth = shiftMonth(month, -1);
@@ -203,10 +204,13 @@ export default function FinanceEditor({ currency, openSpirituality }: { currency
 
   async function saveCategory(event: FormEvent<HTMLFormElement>, item?: FinanceCategory) {
     event.preventDefault();
-    const name = String(new FormData(event.currentTarget).get('name') ?? '').trim();
+    const form = event.currentTarget;
+    if (!checkDialog(form)) return;
+    const name = String(new FormData(form).get('name') ?? '').trim();
     if (!name || name.length > 80) { setError('Enter a category name.'); return; }
     if (saved.categories.some(category => category.id !== item?.id && category.name.trim().toLowerCase() === name.toLowerCase())) {
-      setError('Category names must be unique.');
+      (form.elements.namedItem('name') as HTMLInputElement).setCustomValidity('Category names must be unique.');
+      checkDialog(form);
       return;
     }
     const category = { id: item?.id ?? crypto.randomUUID(), name, color };
@@ -217,6 +221,7 @@ export default function FinanceEditor({ currency, openSpirituality }: { currency
 
   async function saveIncome(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!checkDialog(event.currentTarget)) return;
     const amount = Number(new FormData(event.currentTarget).get('income'));
     if (!isMoney(amount)) { setError('Enter a valid monthly income.'); return; }
     if (await persist({ ...saved, income: { ...saved.income, [month]: cents(amount) / 100 } }, 'Monthly income updated.')) setDialog(null);
@@ -227,6 +232,7 @@ export default function FinanceEditor({ currency, openSpirituality }: { currency
   const used = deletingCategory ? saved.expenses.filter(item => item.categoryId === deletingCategory.id).length : 0;
   async function deleteCategory(event: FormEvent<HTMLFormElement>, item: FinanceCategory) {
     event.preventDefault();
+    if (!checkDialog(event.currentTarget)) return;
     const moveTo = new FormData(event.currentTarget).get('moveTo');
     if (used && !reassignment.some(category => category.id === moveTo)) { setError('Choose a category for these expenses.'); return; }
     const next = saved.expenses.map(record => record.categoryId === item.id && typeof moveTo === 'string' ? { ...record, categoryId: moveTo } : record);
@@ -258,14 +264,14 @@ export default function FinanceEditor({ currency, openSpirituality }: { currency
     <p role="status" className="sr-only">{message}</p>
 
     <section className="finance-grid finance-stats" aria-label="Monthly statistics">
-      <div className="life-card finance-stat"><FinanceStat label="Spent this month" value={money(spent)} detail={monthExpenses.length + ' expense' + (monthExpenses.length === 1 ? '' : 's') + ' logged'} icon="▤" /></div>
+      <div className="life-card finance-stat"><FinanceStat label="Spent this month" value={money(spent)} detail={monthExpenses.length + ' expense' + (monthExpenses.length === 1 ? '' : 's') + ' logged'} icon={<BookOpen size={16} aria-hidden="true" />} /></div>
       <button type="button" className="life-card finance-stat finance-income" onClick={() => openDialog({ kind: 'income' })}>
-        <FinanceStat label="Left from income" value={remaining === undefined ? '—' : money(remaining)} detail={income === undefined ? 'Set monthly income' : 'of ' + money(income) + ' income · tap to edit'} icon="✎" tone={remaining === undefined ? undefined : remaining >= 0 ? 'good' : 'bad'} />
+        <FinanceStat label="Left from income" value={remaining === undefined ? '—' : money(remaining)} detail={income === undefined ? 'Set monthly income' : 'of ' + money(income) + ' income · tap to edit'} icon={<Pencil size={16} aria-hidden="true" />} tone={remaining === undefined ? undefined : remaining >= 0 ? 'good' : 'bad'} />
       </button>
-      <div className="life-card finance-stat"><FinanceStat label="Daily average" value={days ? money(Math.round(spent / days)) : '—'} detail={days ? 'over ' + days + (days === 1 ? ' day' : ' days') : 'Month not started'} icon="▦" /></div>
+      <div className="life-card finance-stat"><FinanceStat label="Daily average" value={days ? money(Math.round(spent / days)) : '—'} detail={days ? 'over ' + days + (days === 1 ? ' day' : ' days') : 'Month not started'} icon={<CalendarDays size={16} aria-hidden="true" />} /></div>
       <div className="life-card finance-stat"><FinanceStat label="Vs last month" value={comparison === null ? '—' : (comparison > 0 ? '+' : '') + comparison + '%'}
         detail={money(previousSpent) + ' in ' + shortMonthFormat.format(calendarDate(previousMonth + '-01'))}
-        icon={comparison && comparison > 0 ? '↗' : comparison && comparison < 0 ? '↘' : '·'} tone={comparison && comparison > 0 ? 'bad' : comparison && comparison < 0 ? 'good' : undefined} /></div>
+        icon={comparison && comparison > 0 ? <TrendingUp size={16} aria-hidden="true" /> : comparison && comparison < 0 ? <TrendingDown size={16} aria-hidden="true" /> : <Minus size={16} aria-hidden="true" />} tone={comparison && comparison > 0 ? 'bad' : comparison && comparison < 0 ? 'good' : undefined} /></div>
     </section>
 
     <section className="finance-section" aria-labelledby="finance-categories">
@@ -302,7 +308,7 @@ export default function FinanceEditor({ currency, openSpirituality }: { currency
       </div>
       <div className="life-card finance-ledger-card">
         <div className="finance-search-row">
-          <label className="finance-search"><span aria-hidden="true">⌕</span><input aria-label="Search expenses" type="search" placeholder="Search this month" value={query} onChange={event => setQuery(event.target.value)} /></label>
+          <label className="finance-search"><span aria-hidden="true"><Search size={16} aria-hidden="true" /></span><input aria-label="Search expenses" type="search" placeholder="Search this month" value={query} onChange={event => setQuery(event.target.value)} /></label>
           <select aria-label="Filter by category" value={activeFilter} onChange={event => setFilter(event.target.value)}>
             <option value="all">All categories</option>
             {categories.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
@@ -326,7 +332,7 @@ export default function FinanceEditor({ currency, openSpirituality }: { currency
                   </>}
                 </div></td>
               </tr>;
-            })}{!shown.length && <tr><td colSpan={5} className="finance-empty">{search || activeFilter !== 'all' ? 'No expenses match this filter.' : 'No expenses logged this month.'}</td></tr>}</tbody>
+            })}{!shown.length && <tr><td colSpan={5} className="finance-empty">{search || activeFilter !== 'all' ? 'No expenses match this filter.' : <span className="empty-action"><span>Expenses you log this month show here.</span> <button type="button" className="plan-button compact" onClick={() => document.querySelector<HTMLInputElement>('.finance-expense-entry input')?.focus()}>Log first expense</button></span>}</td></tr>}</tbody>
             {!!shown.length && <tfoot><tr><th colSpan={3} scope="row">Total · {shown.length} {shown.length === 1 ? 'item' : 'items'}</th><td>{money(totalCents(shown))}</td><td /></tr></tfoot>}
           </table>
         </div>
@@ -367,15 +373,15 @@ export default function FinanceEditor({ currency, openSpirituality }: { currency
     </LegacyFinanceDialog>}
 
     {dialog?.kind === 'income' && <PlannerDialog title={'Monthly income · ' + monthLabel} close={closeDialog}>
-      <form onSubmit={saveIncome}>
-        <div className="finance-dialog-body"><label>Income ({currencyLabel})<input name="income" type="number" min="0" max="1000000" step="0.01" inputMode="decimal" defaultValue={income === undefined ? undefined : income / 100} required data-initial-focus /></label>{feedback}</div>
+      <form noValidate onInput={clearDialog} onSubmit={saveIncome}>
+        <div className="finance-dialog-body"><label>Income ({currencyLabel})<input name="income" type="number" min="0" max="1000000" step="0.01" inputMode="decimal" defaultValue={income === undefined ? undefined : income / 100} required data-error="Enter a monthly income from 0 to 1,000,000" data-initial-focus {...fieldProps(dialogError, 'income')} /><FieldMessage error={dialogError} name="income" /></label>{feedback}</div>
         <footer>{cancel}<button type="submit" className="plan-button primary">Save income</button></footer>
       </form>
     </PlannerDialog>}
     {dialog?.kind === 'category' && <PlannerDialog title={dialog.item ? 'Edit category' : 'Add category'} close={closeDialog}>
-      <form onSubmit={event => saveCategory(event, dialog.item)}>
+      <form noValidate onInput={clearDialog} onSubmit={event => saveCategory(event, dialog.item)}>
         <div className="finance-dialog-body">
-          <label>Category name<input name="name" maxLength={80} required defaultValue={dialog.item?.name} data-initial-focus /></label>
+          <label>Category name<input name="name" maxLength={80} required pattern={String.raw`.*\S.*`} defaultValue={dialog.item?.name} data-error="Enter a category name" data-initial-focus {...fieldProps(dialogError, 'name')} /><FieldMessage error={dialogError} name="name" /></label>
           <fieldset className="finance-palette"><legend>Colour</legend><div>
             {categoryColors.map(shade => <label key={shade} data-color={shade}><input type="radio" name="color" value={shade} checked={color === shade} onChange={() => setColor(shade)} /><span className="sr-only">{shade}</span></label>)}
           </div></fieldset>{feedback}
@@ -390,10 +396,10 @@ export default function FinanceEditor({ currency, openSpirituality }: { currency
       </form>
     </PlannerDialog>}
     {dialog?.kind === 'delete-category' && <PlannerDialog title={'Delete ' + dialog.item.name + '?'} close={closeDialog}>
-      <form onSubmit={event => deleteCategory(event, dialog.item)}>
+      <form noValidate onInput={clearDialog} onSubmit={event => deleteCategory(event, dialog.item)}>
         <div className="finance-dialog-body">{used ? reassignment.length ? <>
           <p>{used} {used === 1 ? 'expense uses' : 'expenses use'} this category.</p>
-          <label>Move its expenses to<select name="moveTo" required data-initial-focus>{reassignment.map(category => <option key={category.id} value={category.id}>{category.name}</option>)}</select></label>
+          <label>Move its expenses to<select name="moveTo" required data-error="Choose a category for these expenses" data-initial-focus {...fieldProps(dialogError, 'moveTo')}>{reassignment.map(category => <option key={category.id} value={category.id}>{category.name}</option>)}</select><FieldMessage error={dialogError} name="moveTo" /></label>
         </> : <p>Create another category first so these expenses can be moved.</p> : <p>No saved expense transactions use this category.</p>}
         {feedback}</div>
         <footer>{cancel}<button type="submit" className="plan-button finance-delete" disabled={used > 0 && !reassignment.length}>Confirm delete</button></footer>

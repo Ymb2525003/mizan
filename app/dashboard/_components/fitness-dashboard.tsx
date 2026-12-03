@@ -1,11 +1,13 @@
 'use client';
 
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import PlannerDialog from './planner-dialog';
+import { FieldMessage, fieldProps, useFieldError } from './use-field-error';
 import {
   emptyFitnessHealth, fitnessDate, isBodyWeight, isFitnessDate,
   type FitnessData, type FitnessDay, type FitnessObjective, type FitnessTracker,
 } from '../_lib/fitness';
+import { Activity, Droplets, Plus, Scale, Target } from 'lucide-react';
 
 type Editor =
   | { kind: 'focus' | 'goals' }
@@ -35,7 +37,7 @@ function trackerValue(tracker: FitnessTracker, value: number | boolean | undefin
   return tracker.type === 'percent' ? value + '%' : [number.format(value), tracker.unit].filter(Boolean).join(' ');
 }
 
-function FitnessStat({ label, value, note, icon }: { label: string; value: string; note: string; icon: string }) {
+function FitnessStat({ label, value, note, icon }: { label: string; value: string; note: string; icon: ReactNode }) {
   return <section className="life-card life-stat">
     <div><span>{label}</span><span aria-hidden="true">{icon}</span></div>
     <strong>{value}</strong><p>{note}</p>
@@ -65,7 +67,7 @@ function WeightTrend({ dates, weights, logWeight }: { dates: string[]; weights: 
         {points.map(point => <circle key={point.date} cx={point.x} cy={point.y} r={5} />)}
       </svg>}
     <div className="fitness-chart-dates">{[dates[0], dates[3], dates[6]].map(day => <span key={day}>{shortDate(day)}</span>)}</div>
-    <div className="fitness-insight"><span className="fitness-symbol" aria-hidden="true">⌁</span><div><strong>Trend insight</strong>
+    <div className="fitness-insight"><span className="fitness-symbol" aria-hidden="true"><Activity size={16} aria-hidden="true" /></span><div><strong>Trend insight</strong>
       <p>{measured.length < 2 ? (measured.length ? 'Record another weigh-in to compare changes.' : 'Add your first weigh-in to see trends.') :
         `${kg.format(first)} kg on ${shortDate(measured[0].date)} to ${kg.format(last)} kg on ${shortDate(measured.at(-1)!.date)}.`}</p></div></div>
   </section>;
@@ -74,6 +76,7 @@ function WeightTrend({ dates, weights, logWeight }: { dates: string[]; weights: 
 export default function FitnessDashboard({ data, persist }: { data: FitnessData; persist: (next: FitnessData, message?: string) => boolean }) {
   const [editor, setEditor] = useState<Editor | null>(null);
   const [error, setError] = useState('');
+  const { error: fieldError, check, clear } = useFieldError();
   const [historyOffset, setHistoryOffset] = useState(0);
   const [trackerType, setTrackerType] = useState<FitnessTracker['type']>('check');
   const [today, setToday] = useState(fitnessDate);
@@ -100,6 +103,7 @@ export default function FitnessDashboard({ data, persist }: { data: FitnessData;
 
   function open(next: Editor) {
     setError('');
+    clear();
     if (next.kind === 'tracker') setTrackerType(next.tracker?.type ?? 'check');
     setEditor(next);
   }
@@ -118,7 +122,7 @@ export default function FitnessDashboard({ data, persist }: { data: FitnessData;
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!editor) return;
+    if (!editor || !check(event.currentTarget)) return;
     const fields = new FormData(event.currentTarget);
     const field = (key: string) => String(fields.get(key) ?? '').trim();
     let saved = false;
@@ -207,10 +211,10 @@ export default function FitnessDashboard({ data, persist }: { data: FitnessData;
         fields = <>
           {editor.kind === 'focus' ? <label>Fitness objective<select name="objective" defaultValue={health.objective ?? ''} data-initial-focus>
             <option value="">Choose an objective</option>{objectives.map(item => <option key={item}>{item}</option>)}
-          </select></label> : <label>Target weight (kg)<input name="targetWeight" type="number" min=".01" max="1000" step="any" defaultValue={health.targetWeight} data-initial-focus /></label>}
+          </select></label> : <label>Target weight (kg)<input name="targetWeight" type="number" min=".01" max="1000" step="any" defaultValue={health.targetWeight} data-error="Enter a target weight from 0.01 to 1000 kg" data-initial-focus {...fieldProps(fieldError, 'targetWeight')} /><FieldMessage error={fieldError} name="targetWeight" /></label>}
           <div className="plan-form-pair">
-            <label>Weekly workout goal<input name="weeklyGoal" type="number" min="1" max="14" required defaultValue={data.weeklyGoal} /></label>
-            <label>Daily water goal (ml)<input name="waterGoal" type="number" min="1" max="50000" required defaultValue={health.waterGoal} /></label>
+            <label>Weekly workout goal<input name="weeklyGoal" type="number" min="1" max="14" required defaultValue={data.weeklyGoal} data-error="Enter a weekly workout goal from 1 to 14" {...fieldProps(fieldError, 'weeklyGoal')} /><FieldMessage error={fieldError} name="weeklyGoal" /></label>
+            <label>Daily water goal (ml)<input name="waterGoal" type="number" min="1" max="50000" required defaultValue={health.waterGoal} data-error="Enter a daily water goal from 1 to 50000 ml" {...fieldProps(fieldError, 'waterGoal')} /><FieldMessage error={fieldError} name="waterGoal" /></label>
           </div>
           {editor.kind === 'goals' && trackers.length > 0 && <div className="fitness-tracker-settings"><h3>Custom trackers</h3>{trackers.map(tracker => <div key={tracker.id}>
             <span>{tracker.name}{tracker.target !== undefined && <small>Goal {trackerValue(tracker, tracker.target)}</small>}</span>
@@ -225,21 +229,21 @@ export default function FitnessDashboard({ data, persist }: { data: FitnessData;
         title = editor.kind === 'weight' ? 'Log weight' : editor.kind === 'water' ? 'Log water' : `Check-in · ${shortDate(editor.date)}`;
         const entry = health.days[editor.date];
         fields = <>
-          {editor.kind !== 'water' && <label>Weight (kg)<input name="weight" type="number" min=".01" max="1000" step="any" defaultValue={entry?.weight} required={editor.kind === 'weight'} data-initial-focus /></label>}
-          {editor.kind === 'weight' && <label>Measurement date<input name="date" type="date" defaultValue={editor.date} max={today} required /></label>}
-          {editor.kind !== 'weight' && <label>Water (ml)<input name="water" type="number" min="0" required defaultValue={entry?.water ?? 0} /></label>}
+          {editor.kind !== 'water' && <label>Weight (kg)<input name="weight" type="number" min=".01" max="1000" step="any" defaultValue={entry?.weight} required={editor.kind === 'weight'} data-error="Enter your weight" data-initial-focus {...fieldProps(fieldError, 'weight')} /><FieldMessage error={fieldError} name="weight" /></label>}
+          {editor.kind === 'weight' && <label>Measurement date<input name="date" type="date" defaultValue={editor.date} max={today} required data-error="Enter a measurement date, today or earlier" {...fieldProps(fieldError, 'date')} /><FieldMessage error={fieldError} name="date" /></label>}
+          {editor.kind !== 'weight' && <label>Water (ml)<input name="water" type="number" min="0" required defaultValue={entry?.water ?? 0} data-error="Enter water in ml, 0 or more" {...fieldProps(fieldError, 'water')} /><FieldMessage error={fieldError} name="water" /></label>}
         </>;
         break;
       }
       case 'tracker':
         title = editor.tracker ? 'Edit tracker' : 'Add a tracker';
         fields = <>
-          <label>Tracker name<input name="name" defaultValue={editor.tracker?.name} required data-initial-focus /></label>
+          <label>Tracker name<input name="name" maxLength={200} defaultValue={editor.tracker?.name} required pattern={String.raw`.*\S.*`} data-error="Enter a tracker name" data-initial-focus {...fieldProps(fieldError, 'name')} /><FieldMessage error={fieldError} name="name" /></label>
           <label>Tracker type<select value={trackerType} onChange={event => setTrackerType(event.target.value as FitnessTracker['type'])} disabled={!!editor.tracker}>
             {trackerTypes.map(type => <option key={type.value} value={type.value}>{type.label}</option>)}
           </select></label>
-          {(trackerType === 'number' || trackerType === 'counter') && <label>Unit<input name="unit" defaultValue={editor.tracker?.unit} /></label>}
-          {trackerType !== 'check' && <label>Daily target<input name="target" type="number" min="0" max={trackerType === 'percent' ? 100 : undefined} step={trackerType === 'counter' ? 1 : 'any'} defaultValue={editor.tracker?.target} /></label>}
+          {(trackerType === 'number' || trackerType === 'counter') && <label>Unit<input name="unit" maxLength={20} defaultValue={editor.tracker?.unit} /></label>}
+          {trackerType !== 'check' && <label>Daily target<input name="target" type="number" min="0" max={trackerType === 'percent' ? 100 : undefined} step={trackerType === 'counter' ? 1 : 'any'} defaultValue={editor.tracker?.target} data-error={trackerType === 'percent' ? 'Enter a daily target from 0 to 100' : 'Enter a daily target of 0 or more'} {...fieldProps(fieldError, 'target')} /><FieldMessage error={fieldError} name="target" /></label>}
         </>;
         break;
       case 'value': {
@@ -247,7 +251,7 @@ export default function FitnessDashboard({ data, persist }: { data: FitnessData;
         const value = health.days[date]?.values?.[tracker.id];
         title = `Log ${tracker.name} · ${shortDate(date)}`;
         fields = tracker.type === 'check' ? <label className="fitness-boolean"><input name="checked" type="checkbox" defaultChecked={value === true} data-initial-focus /> Completed</label>
-          : <label>{tracker.name}{tracker.unit && ` (${tracker.unit})`}<input name="value" type="number" min="0" step={tracker.type === 'counter' ? 1 : 'any'} max={tracker.type === 'percent' ? 100 : undefined} defaultValue={typeof value === 'number' ? value : undefined} data-initial-focus /></label>;
+          : <label>{tracker.name}{tracker.unit && ` (${tracker.unit})`}<input name="value" type="number" min="0" step={tracker.type === 'counter' ? 1 : 'any'} max={tracker.type === 'percent' ? 100 : undefined} defaultValue={typeof value === 'number' ? value : undefined} data-error={tracker.type === 'percent' ? 'Enter a value from 0 to 100' : 'Enter a value of 0 or more'} data-initial-focus {...fieldProps(fieldError, 'value')} /><FieldMessage error={fieldError} name="value" /></label>;
         break;
       }
       case 'remove':
@@ -256,7 +260,7 @@ export default function FitnessDashboard({ data, persist }: { data: FitnessData;
         break;
     }
     return <PlannerDialog key={editor.kind} title={title} close={close}>
-      <form onSubmit={submit}>
+      <form noValidate onInput={clear} onSubmit={submit}>
         <div className="plan-form">{error && <p role="alert">{error}</p>}{fields}</div>
         <footer><button className="plan-button" type="button" onClick={close}>Cancel</button>
           <button className={`plan-button ${editor.kind === 'remove' ? 'danger' : 'primary'}`} type="submit">{editor.kind === 'remove' ? 'Remove tracker' : 'Save'}</button></footer>
@@ -270,17 +274,17 @@ export default function FitnessDashboard({ data, persist }: { data: FitnessData;
       <div className="plan-actions">
         <button className="plan-button" type="button" onClick={() => open({ kind: 'focus' })}>Fitness check-in</button>
         <button className="plan-button" type="button" onClick={() => open({ kind: 'goals' })}>Goals</button>
-        <button className="plan-button primary" type="button" onClick={() => open({ kind: 'weight', date: today })}>＋ Log weight</button>
+        <button className="plan-button primary" type="button" onClick={() => open({ kind: 'weight', date: today })}><Plus size={14} aria-hidden="true" /> Log weight</button>
       </div>
     </header>
     <div className="life-stats fitness-stats">
-      <FitnessStat label="Current weight" value={weights.length ? `${kg.format(weights[0])} kg` : '—'} note={change ? `${change > 0 ? '+' : '−'}${kg.format(Math.abs(change))} kg since last weigh-in` : 'No change yet'} icon="⚖" />
-      <FitnessStat label="Water today" value={liters(water)} note={`${percent}% of ${liters(health.waterGoal)} target`} icon="◒" />
-      <FitnessStat label="Custom trackers" value={String(trackers.length)} note="Add your own daily goals" icon="◎" />
-      <FitnessStat label="Hydration consistency" value={`${consistency}/7`} note="Days meeting your water goal" icon="⌁" />
+      <FitnessStat label="Current weight" value={weights.length ? `${kg.format(weights[0])} kg` : '—'} note={change ? `${change > 0 ? '+' : '−'}${kg.format(Math.abs(change))} kg since last weigh-in` : 'No change yet'} icon={<Scale size={16} aria-hidden="true" />} />
+      <FitnessStat label="Water today" value={liters(water)} note={`${percent}% of ${liters(health.waterGoal)} target`} icon={<Droplets size={16} aria-hidden="true" />} />
+      <FitnessStat label="Custom trackers" value={String(trackers.length)} note="Add your own daily goals" icon={<Target size={16} aria-hidden="true" />} />
+      <FitnessStat label="Hydration consistency" value={`${consistency}/7`} note="Days meeting your water goal" icon={<Activity size={16} aria-hidden="true" />} />
     </div>
     <div className="life-card fitness-focus fitness-insight">
-      <span className="fitness-symbol" aria-hidden="true">◎</span>
+      <span className="fitness-symbol" aria-hidden="true"><Target size={16} aria-hidden="true" /></span>
       <div><strong>Your fitness focus</strong><p>{[health.objective, `${data.weeklyGoal} sessions per week`, `${liters(health.waterGoal)} water goal`].filter(Boolean).join(' · ')}</p></div>
       <button className="plan-button compact" type="button" onClick={() => open({ kind: 'focus' })}>Update answers</button>
     </div>
@@ -301,7 +305,7 @@ export default function FitnessDashboard({ data, persist }: { data: FitnessData;
     <section className="life-card fitness-history" aria-labelledby="fitness-history-heading">
       <header className="life-card-heading">
         <div><p className="plan-eyebrow">Daily tracker</p><h2 id="fitness-history-heading">Your last 7 days</h2></div>
-        <button className="plan-button compact" type="button" onClick={() => open({ kind: 'tracker' })}>＋ Add column</button>
+        <button className="plan-button compact" type="button" onClick={() => open({ kind: 'tracker' })}><Plus size={14} aria-hidden="true" /> Add column</button>
       </header>
       <div className="fitness-history-nav">
         <strong>{shortDate(history[0])} – {shortDate(history[6])}</strong>

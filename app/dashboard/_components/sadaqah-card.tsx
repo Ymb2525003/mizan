@@ -2,7 +2,9 @@
 
 import { useId, useState, type FormEvent } from 'react';
 import PlannerDialog from './planner-dialog';
+import { FieldMessage, fieldProps, useFieldError } from './use-field-error';
 import { isCalendarDate, localDate, type SadaqahEntry } from '../_lib/spirituality';
+import { Heart, Plus } from 'lucide-react';
 
 const dateLabel = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' });
 const weekday = new Intl.DateTimeFormat('en-GB', { weekday: 'short' });
@@ -44,6 +46,7 @@ export default function SadaqahCard({ entries, today, money, update }: Props) {
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const calendarId = useId();
+  const { error: fieldError, check, clear } = useFieldError();
   const dates = sadaqahWeek(today, offset);
   const entriesThisWeek = sadaqahInWeek(entries, dates);
   const lastDate = offset === 0 ? today : dates[6];
@@ -59,8 +62,15 @@ export default function SadaqahCard({ entries, today, money, update }: Props) {
 
   function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const form = event.currentTarget;
+    if (!check(form)) return;
     const amount = Number(draft.amount);
     const note = draft.note.trim();
+    if (!amount && !note) {
+      (form.elements.namedItem('note') as HTMLInputElement).setCustomValidity('Enter an amount or a note for the good deed');
+      check(form);
+      return;
+    }
     if ((!amount && !note) || !Number.isFinite(amount) || amount < 0 || amount > 1_000_000
       || Math.abs(amount * 100 - Math.round(amount * 100)) >= .000001 || !isCalendarDate(selected) || selected > today) {
       setError('Enter a valid amount or note, dated today or earlier.');
@@ -87,7 +97,7 @@ export default function SadaqahCard({ entries, today, money, update }: Props) {
   }
 
   return <section className="life-card sadaqah-card" aria-labelledby="sadaqah-heading">
-    <header className="life-title-line"><span aria-hidden="true">♥</span><div>
+    <header className="life-title-line"><span aria-hidden="true"><Heart size={16} aria-hidden="true" /></span><div>
       <h2 id="sadaqah-heading">Sadaqah this week</h2><p>{short(dates[0])} – {short(dates[6])}</p>
     </div></header>
     <div className="sadaqah-nav">
@@ -111,21 +121,24 @@ export default function SadaqahCard({ entries, today, money, update }: Props) {
         <span id={descriptionId} hidden>{day}, {short(date)}: {money.format(total)}</span>
       </button>;
     })}</div>
-    <form className="sadaqah-form life-fields" onSubmit={save} noValidate>
+    <form className="sadaqah-form life-fields" aria-labelledby="sadaqah-form-heading" onSubmit={save} noValidate onInput={clear}>
+      <h3 id="sadaqah-form-heading">{editing ? 'Edit good deed' : 'Log a good deed'}</h3>
       {error && <p role="alert">{error}</p>}
       <div>
-        <input aria-label="Amount (optional)" type="number" min="0" max="1000000" step=".01" inputMode="decimal" placeholder={money.format(0)}
-          value={draft.amount} onChange={event => setDraft({ ...draft, amount: event.target.value })} />
-        <input aria-label="Where or what (optional)" placeholder="Where or what" maxLength={300} value={draft.note}
-          onChange={event => setDraft({ ...draft, note: event.target.value })} />
+        <input name="amount" aria-label="Amount (optional)" type="number" min="0" max="1000000" step=".01" inputMode="decimal" placeholder={money.format(0)}
+          data-error="Enter an amount from 0 to 1,000,000 with up to 2 decimals" value={draft.amount} onChange={event => setDraft({ ...draft, amount: event.target.value })} {...fieldProps(fieldError, 'amount')} />
+        <input name="note" aria-label="Where or what (optional)" placeholder="Where or what" maxLength={300} value={draft.note}
+          onChange={event => setDraft({ ...draft, note: event.target.value })} {...fieldProps(fieldError, 'note')} />
+        <FieldMessage error={fieldError} name="amount" /><FieldMessage error={fieldError} name="note" />
       </div>
-      <input aria-label="Date for good deed" required type="date" max={today} value={selected}
-        onChange={event => setDraft({ ...draft, date: event.target.value })} />
+      <input name="date" aria-label="Date for good deed" required type="date" max={today} value={selected}
+        data-error="Choose a date for the good deed, today or earlier" onChange={event => setDraft({ ...draft, date: event.target.value })} {...fieldProps(fieldError, 'date')} />
+      <FieldMessage error={fieldError} name="date" />
       <label className="life-switch"><span>Also record in finance ledger</span>
         <input type="checkbox" role="switch" checked={canLink && draft.ledger} disabled={!canLink}
           onChange={event => setDraft({ ...draft, ledger: event.target.checked })} />
       </label>
-      <button className="plan-button primary" type="submit">{editing ? 'Save good deed' : '＋ Log good deed'}</button>
+      <button className="plan-button primary" type="submit">{editing ? 'Save good deed' : <><Plus size={14} aria-hidden="true" /> Log good deed</>}</button>
       {editing && <button className="plan-button" type="button" onClick={() => { setEditing(null); setDraft({ date: lastDate, amount: '', note: '', ledger: false }); setError(''); }}>Cancel editing</button>}
     </form>
     {entriesThisWeek.length ? <ul className="sadaqah-entries">{entriesThisWeek.map(entry => <li key={entry.id}>

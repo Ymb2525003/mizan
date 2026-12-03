@@ -23,9 +23,9 @@ const field = (fields: FormData, name: string) => String(fields.get(name) ?? '')
 
 function BalanceFields({ currency, debt, error = null }: { currency: string; debt?: Debt; error?: FieldError }) {
   return <>
-    <label>Person<input name="person" aria-label="Person" required pattern={String.raw`.*\S.*`} maxLength={200} placeholder="e.g. Ahmad" defaultValue={debt?.person} data-initial-focus {...fieldProps(error, 'person')} /><FieldMessage error={error} name="person" /></label>
-    <label>Borrowed ({currency})<input name="borrowed" type="number" min="0" max="1000000" step="0.01" inputMode="decimal" placeholder="0.00" defaultValue={debt?.borrowed} /></label>
-    <label>Lent ({currency})<input name="given" type="number" min="0" max="1000000" step="0.01" inputMode="decimal" placeholder="0.00" defaultValue={debt?.given} /></label>
+    <label>Person<input name="person" aria-label="Person" required pattern={String.raw`.*\S.*`} maxLength={200} placeholder="e.g. Ahmad" defaultValue={debt?.person} data-error="Enter the person's name" data-initial-focus {...fieldProps(error, 'person')} /><FieldMessage error={error} name="person" /></label>
+    <label>Borrowed ({currency})<input name="borrowed" type="number" min="0" max="1000000" step="0.01" inputMode="decimal" placeholder="0.00" defaultValue={debt?.borrowed} data-error="Enter a borrowed amount from 0 to 1,000,000" {...fieldProps(error, 'borrowed')} /><FieldMessage error={error} name="borrowed" /></label>
+    <label>Lent ({currency})<input name="given" type="number" min="0" max="1000000" step="0.01" inputMode="decimal" placeholder="0.00" defaultValue={debt?.given} data-error="Enter a lent amount from 0 to 1,000,000" {...fieldProps(error, 'given')} /><FieldMessage error={error} name="given" /></label>
     <label>Note (optional)<input name="note" maxLength={1000} placeholder="What it was for" defaultValue={debt?.note} /></label>
   </>;
 }
@@ -40,6 +40,7 @@ export default function DebtEditor({ currency }: { currency: string }) {
   const [dialog, setDialog] = useState<DebtDialog | null>(null);
   const [error, setError] = useState('');
   const { error: balanceError, check: checkBalance, clear: clearBalance } = useFieldError();
+  const { error: dialogError, check: checkDialog, clear: clearDialog } = useFieldError();
   const balanceForm = useRef<HTMLFormElement>(null);
   const [message, setMessage] = useState('');
 
@@ -57,7 +58,7 @@ export default function DebtEditor({ currency }: { currency: string }) {
     return () => window.clearTimeout(initial);
   }, []);
 
-  function open(next: DebtDialog) { setDialog(next); setError(''); setMessage(''); }
+  function open(next: DebtDialog) { setDialog(next); setError(''); setMessage(''); clearDialog(); }
   function close() { setDialog(null); setError(''); }
 
   async function save(next: Debt[], success: string, legacyImported = data?.legacyImported ?? false) {
@@ -99,7 +100,7 @@ export default function DebtEditor({ currency }: { currency: string }) {
   async function saveBalance(event: FormEvent<HTMLFormElement>, debt?: Debt) {
     event.preventDefault();
     const form = event.currentTarget;
-    if (!debt && !checkBalance(form)) return;
+    if (!(debt ? checkDialog : checkBalance)(form)) return;
     const fields = new FormData(form);
     const date = debt ? field(fields, 'date') : localDate();
     const item = {
@@ -108,6 +109,11 @@ export default function DebtEditor({ currency }: { currency: string }) {
       date, createdAt: debt?.createdAt ?? debt?.date ?? date,
       note: field(fields, 'note'), payments: debt?.payments ?? [],
     };
+    if (!item.borrowed && !item.given) {
+      (form.elements.namedItem('borrowed') as HTMLInputElement).setCustomValidity('Enter a borrowed or lent amount above 0');
+      (debt ? checkDialog : checkBalance)(form);
+      return;
+    }
     if (!validDebt(item)) { setError('Enter a person, a valid date and a borrowed or given amount above zero.'); return; }
     if (debt) await update(item, 'Balance updated.');
     else if (await save([...debts, item], 'Balance added.')) form.reset();
@@ -119,6 +125,7 @@ export default function DebtEditor({ currency }: { currency: string }) {
   const direction = paymentDialog?.payment?.direction ?? expectedDirection;
   function savePayment(event: FormEvent<HTMLFormElement>, debt: Debt, payment?: DebtPayment) {
     event.preventDefault();
+    if (!checkDialog(event.currentTarget)) return;
     const fields = new FormData(event.currentTarget);
     const amount = Number(field(fields, 'amount'));
     const date = field(fields, 'date');
@@ -130,7 +137,8 @@ export default function DebtEditor({ currency }: { currency: string }) {
     const original = payment ? cents(payment.amount) : 0;
     const limit = direction === expectedDirection ? Math.abs(beforePayment) : 0;
     if (cents(amount) > Math.max(original, limit)) {
-      setError('The payment exceeds the outstanding balance of ' + money(Math.abs(beforePayment)) + '.');
+      (event.currentTarget.elements.namedItem('amount') as HTMLInputElement).setCustomValidity('The payment exceeds the outstanding balance of ' + money(Math.abs(beforePayment)) + '.');
+      checkDialog(event.currentTarget);
       return;
     }
     const next: DebtPayment = { id: payment?.id ?? crypto.randomUUID(), amount, date, note, direction };
@@ -204,21 +212,21 @@ export default function DebtEditor({ currency }: { currency: string }) {
       </>}
       save={preview => save(preview.next, 'Legacy debt imported.', true)} />}
     {dialog?.kind === 'edit-debt' && <PlannerDialog title={'Edit debt · ' + dialog.debt.person} close={close}>
-      <form onSubmit={event => saveBalance(event, dialog.debt)}>
+      <form noValidate onInput={clearDialog} onSubmit={event => saveBalance(event, dialog.debt)}>
         <div className="finance-dialog-body">
-          <BalanceFields currency={currencyLabel} debt={dialog.debt} />
-          <label>Date<input name="date" type="date" required defaultValue={dialog.debt.date} /></label>{feedback}
+          <BalanceFields currency={currencyLabel} debt={dialog.debt} error={dialogError} />
+          <label>Date<input name="date" type="date" required defaultValue={dialog.debt.date} data-error="Choose the date of the balance" {...fieldProps(dialogError, 'date')} /><FieldMessage error={dialogError} name="date" /></label>{feedback}
         </div>
         <footer>{cancel}<button type="submit" className="plan-button primary">Save balance</button></footer>
       </form>
     </PlannerDialog>}
     {paymentDialog && <PlannerDialog title={(paymentDialog.payment ? 'Edit payment' : direction === 'paid' ? 'Pay back' : 'Receive payment') + ' · ' + paymentDialog.debt.person} close={close}>
-      <form onSubmit={event => savePayment(event, paymentDialog.debt, paymentDialog.payment)}>
+      <form noValidate onInput={clearDialog} onSubmit={event => savePayment(event, paymentDialog.debt, paymentDialog.payment)}>
         <div className="finance-dialog-body">
           <p>{beforePayment < 0 ? 'They owe you' : 'You owe'} {money(Math.abs(beforePayment))} before this payment.</p>
           {paymentDialog.payment && <p>{direction === 'paid' ? 'Payment made' : 'Payment received'}</p>}
-          <label>Amount ({currencyLabel})<input name="amount" type="number" min="0.01" max="1000000" step="0.01" inputMode="decimal" required defaultValue={paymentDialog.payment?.amount ?? Math.min(1_000_000, Math.abs(beforePayment) / 100)} data-initial-focus /></label>
-          <label>Date<input name="date" type="date" required defaultValue={paymentDialog.payment?.date ?? localDate()} /></label>
+          <label>Amount ({currencyLabel})<input name="amount" type="number" min="0.01" max="1000000" step="0.01" inputMode="decimal" required defaultValue={paymentDialog.payment?.amount ?? Math.min(1_000_000, Math.abs(beforePayment) / 100)} data-error="Enter an amount above 0, up to 1,000,000" data-initial-focus {...fieldProps(dialogError, 'amount')} /><FieldMessage error={dialogError} name="amount" /></label>
+          <label>Date<input name="date" type="date" required defaultValue={paymentDialog.payment?.date ?? localDate()} data-error="Choose the payment date" {...fieldProps(dialogError, 'date')} /><FieldMessage error={dialogError} name="date" /></label>
           <label>Note (optional)<input name="note" maxLength={1000} defaultValue={paymentDialog.payment?.note} /></label>{feedback}
         </div>
         <footer>{cancel}<button type="submit" className="plan-button primary">{paymentDialog.payment ? 'Save payment' : 'Record payment'}</button></footer>

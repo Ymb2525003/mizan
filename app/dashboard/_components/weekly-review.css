@@ -18,7 +18,7 @@
   padding: clamp(14px, 1.26vw, 24px);
 }
 .review-question h3 { font-size: var(--plan-text); margin: .25em 0 0; }
-.review-history, .review-rating { align-items: center; color: var(--dashmuted); display: flex; flex-wrap: wrap; font-size: var(--plan-small); gap: 10px; }
+.review-rating { align-items: center; color: var(--dashmuted); display: flex; flex-wrap: wrap; font-size: var(--plan-small); gap: 10px; }
 .review-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .mizan-dashboard .review-page :is(select, textarea) {
   background: var(--field);
@@ -38,3 +38,7 @@
 .review-footer { align-items: center; }
 .review-saved-note { white-space: pre-wrap; }
 .mizan-dashboard .review-complete { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.review-past-list { display: grid; gap: .5rem; list-style: none; margin: .75rem 0 0; padding: 0; }
+.review-past-list li { align-items: center; border-top: 1px solid var(--line); display: flex; gap: 1rem; justify-content: space-between; padding-top: .5rem; }
+.review-past-list li span { display: grid; gap: .15rem; }
+.review-past-list small { color: var(--dashmuted); }

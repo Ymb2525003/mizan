@@ -54,6 +54,18 @@ test('a stale fitness snapshot is not overwritten', async ({ page }) => {
   expect(await page.evaluate(() => localStorage.getItem('mizan.preview.fitness.v1'))).toBe(competing);
 });
 
+test('a routine with no exercise marks and focuses the exercise field', async ({ page }) => {
+  await page.goto('/dashboard');
+  await openFitness(page);
+  await page.getByLabel('Routine name').fill('Empty routine');
+  await page.getByRole('button', { name: 'Create routine' }).click();
+  const field = page.locator('#fitness-exercise-name');
+  await expect(field).toBeFocused();
+  await expect(field).toHaveAttribute('aria-invalid', 'true');
+  await expect(page.getByRole('alert').filter({ hasText: 'Add at least one exercise' })).toBeVisible();
+  expect(await page.getByLabel('Routine name').getAttribute('maxlength')).toBe('200');
+});
+
 test('fitness controls fit on a phone and retain confirmed deletion', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/dashboard');
@@ -142,4 +154,19 @@ test('custom tracker entries persist and removal retains dated history', async (
   await openFitness(page);
   await expect(page.getByRole('button', { name: /Protein total .* for Today/ })).toHaveCount(0);
   await expect(page.getByText('90.5 g', { exact: false })).toBeVisible();
+});
+
+test('empty Log weight names the missing field inline instead of the browser bubble', async ({ page }) => {
+  await page.goto('/dashboard');
+  await openFitness(page);
+  await page.getByRole('button', { name: 'Log weight' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Log weight' });
+  await dialog.getByRole('button', { name: 'Save', exact: true }).click();
+  const weight = dialog.getByLabel('Weight (kg)');
+  await expect(dialog.getByRole('alert')).toHaveText('Enter your weight');
+  await expect(weight).toHaveAttribute('aria-invalid', 'true');
+  await expect(weight).toBeFocused();
+  expect(await weight.evaluate(element => element.form.noValidate)).toBe(true);
+  await weight.fill('70');
+  await expect(dialog.getByRole('alert')).toHaveCount(0);
 });

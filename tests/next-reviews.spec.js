@@ -57,7 +57,8 @@ test('reviews keep ratings and multiline notes, support editing and preserve arc
   await page.clock.fastForward(1200);
   await expect(page.getByText('Weekly review · 4 Jan – 10 Jan')).toBeVisible();
   await expect(rating(page, 'What went well this week?')).toHaveValue('');
-  await page.getByLabel('Review week').selectOption('2026-12-28');
+  await page.getByRole('button', { name: 'Previous review week' }).click();
+  await expect(page.getByRole('button', { name: 'Next review week' })).toBeEnabled();
   await expect(page.getByRole('heading', { name: 'What truly mattered?' })).toBeVisible();
   await expect(page.locator('.review-saved-note').first()).toBeVisible();
   expect(await page.locator('.review-saved-note').filter({ hasText: 'Protected quiet mornings.' }).textContent()).toBe(note);
@@ -132,7 +133,7 @@ test('legacy import is repeatable, retains removed questions in history and prot
   await expect(page.getByText('Imported 3 review records.')).toBeVisible();
   await openReview(page);
   await page.getByLabel('Note for How was focus?').fill('New note');
-  await page.getByLabel('Review week').selectOption('2026-12-21');
+  await page.getByRole('button', { name: /^Open review for Week of 21 Dec/ }).click();
   await expect(page.getByRole('heading', { name: 'Historic question' })).toBeVisible();
   await expect(page.getByText('Earlier answer')).toBeVisible();
   await openImport(page);
@@ -161,4 +162,43 @@ test('invalid stored reviews are preserved and an explicitly empty list stays em
   await openReview(page);
   await expect(page.getByText('Add a question to start rating your week.')).toBeVisible();
   await expect(page.getByText('Unrated', { exact: true })).toBeVisible();
+});
+
+test('empty Save question names the missing field inline instead of the browser bubble', async ({ page }) => {
+  await page.goto('/dashboard');
+  await openReview(page);
+  await page.getByRole('button', { name: 'Add question', exact: true }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('button', { name: 'Save question' }).click();
+  const question = dialog.getByRole('textbox', { name: /^Review question/ });
+  await expect(dialog.getByRole('alert')).toHaveText('Enter a question');
+  await expect(question).toHaveAttribute('aria-invalid', 'true');
+  await expect(question).toBeFocused();
+  expect(await question.evaluate(element => element.form.noValidate)).toBe(true);
+  await question.fill('What mattered?');
+  await expect(dialog.getByRole('alert')).toHaveCount(0);
+});
+
+test('past weekly reviews stay listed on the page and open read-only', async ({ page }) => {
+  const store = { questions: [{ id: 'q1', prompt: 'How was focus?' }], drafts: {}, completed: [{ week: '2026-01-05', at: '2026-01-11', answers: [{ questionId: 'q1', prompt: 'How was focus?', rating: 8, note: 'Good week' }] }] };
+  await page.addInitScript(([key, value]) => { if (!localStorage.getItem(key)) localStorage.setItem(key, value); }, [reviewKey, JSON.stringify(store)]);
+  await page.goto('/dashboard?view=review');
+  const past = page.getByRole('region', { name: 'Past reviews' });
+  await expect(past.getByRole('listitem')).toHaveCount(1);
+  await expect(past.getByText(/Completed · rating 8/)).toBeVisible();
+  await past.getByRole('button', { name: /^Open review for Week of/ }).click();
+  await expect(page.getByText('Good week')).toBeVisible();
+  await expect(past.getByRole('button', { name: /^Open review for Week of/ })).toHaveAttribute('aria-pressed', 'true');
+  await past.getByRole('button', { name: 'Back to this week' }).click();
+  await expect(page.getByText('Good week')).toHaveCount(0);
+});
+
+test('with no past weeks the Past reviews card explains itself', async ({ page }) => {
+  await page.goto('/dashboard?view=review');
+  await expect(page.getByRole('region', { name: 'Past reviews' }).getByText(/A new week starts every Monday/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Next review week' })).toBeDisabled();
+  await page.getByRole('button', { name: 'Previous review week' }).click();
+  await expect(page.getByText('No answers were saved for this week.')).toBeVisible();
+  await page.getByRole('button', { name: 'Next review week' }).click();
+  await expect(page.getByRole('button', { name: 'Next review week' })).toBeDisabled();
 });
