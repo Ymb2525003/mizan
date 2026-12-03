@@ -30,7 +30,7 @@ export default function DashboardShell() {
   const requested = useSearchParams().get('view');
   const view: View = isView(requested) ? requested : 'today';
   const isMac = useSyncExternalStore(noSubscribe, () => /Mac|iPhone|iPad/.test(navigator.platform), () => false);
-  const [theme, setTheme] = useState<Theme>('dark');
+  const [theme, setTheme] = useState<Theme>('light');
   const [settings, setSettings] = useState<Settings>(defaultSettings);
   const [settingsError, setSettingsError] = useState('');
   const settingsSnapshot = useRef<string | null | undefined>(undefined);

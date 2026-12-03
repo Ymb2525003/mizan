@@ -10,10 +10,10 @@ import {
 } from '../_lib/spirituality';
 
 const categoryIcons: Record<PracticeCategory, string> = {
-  'Physical Worship': '◇',
-  'Spoken Worship': '▤',
-  'Heart Worship': '♥',
-  'Financial & Social Worship': '♧',
+  'Physical Worship': '🕌',
+  'Spoken Worship': '📖',
+  'Heart Worship': '🤍',
+  'Financial & Social Worship': '🤲',
 };
 const clock = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' });
 const minutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
