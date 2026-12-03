@@ -2,12 +2,14 @@
 
 import { useEffect, useState, type FormEvent } from 'react';
 import PlannerDialog from './planner-dialog';
+import { FieldMessage, fieldProps, useFieldError } from './use-field-error';
 import SadaqahCard, { sadaqahInWeek, sadaqahTotal, sadaqahWeek } from './sadaqah-card';
 import {
   defaultSpirituality, isPracticeTime, localDate, practiceCategories, QURAN_PAGES, readSpirituality,
   resetForNewDay, SADAQAH_CHANGED, SPIRITUALITY_KEY, validPrayerZone,
   type PracticeCategory, type SpiritualityData, type SpiritualPractice,
 } from '../_lib/spirituality';
+import { BookOpen, Heart, Moon, Plus } from 'lucide-react';
 
 const categoryIcons: Record<PracticeCategory, string> = {
   'Physical Worship': '🕌',
@@ -33,6 +35,7 @@ export default function SpiritualityEditor({ location, currency }: { location: s
   const [ready, setReady] = useState(false);
   const [now, setNow] = useState(() => new Date());
   const [error, setError] = useState('');
+  const { error: fieldError, check: checkField, clear: clearField } = useFieldError();
   const [editor, setEditor] = useState<Editor | null>(null);
 
   useEffect(() => {
@@ -90,12 +93,13 @@ export default function SpiritualityEditor({ location, currency }: { location: s
   function open(next: Editor) {
     setEditor(next);
     setError('');
+    clearField();
   }
   const close = () => { setEditor(null); setError(''); };
 
   function savePractice(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (editor?.kind !== 'practice') return;
+    if (editor?.kind !== 'practice' || !checkField(event.currentTarget)) return;
     const fields = new FormData(event.currentTarget);
     const title = String(fields.get('title')).trim();
     const time = String(fields.get('time'));
@@ -114,6 +118,7 @@ export default function SpiritualityEditor({ location, currency }: { location: s
 
   function saveZone(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!checkField(event.currentTarget)) return;
     const zone = String(new FormData(event.currentTarget).get('zone')).trim().toUpperCase();
     if (!validPrayerZone(zone)) {
       setError('Enter a three-letter zone code followed by two digits.');
@@ -134,10 +139,10 @@ export default function SpiritualityEditor({ location, currency }: { location: s
     if (editor.kind === 'practice') {
       const { item } = editor;
       return <PlannerDialog title={item ? 'Edit practice' : 'Add practice'} close={close}>
-        <form onSubmit={savePractice}>
+        <form noValidate onInput={clearField} onSubmit={savePractice}>
           <div className="plan-form">
             {error && <p role="alert">{error}</p>}
-            <label>Practice name<input name="title" defaultValue={item?.title} required maxLength={200} data-initial-focus /></label>
+            <label>Practice name<input name="title" defaultValue={item?.title} required pattern={String.raw`.*\S.*`} maxLength={200} data-error="Enter a practice name" data-initial-focus {...fieldProps(fieldError, 'title')} /><FieldMessage error={fieldError} name="title" /></label>
             <div className="plan-form-pair">
               <label>Worship category<select name="category" defaultValue={item?.category ?? 'Heart Worship'}>
                 {practiceCategories.map(category => <option key={category}>{category}</option>)}
@@ -152,9 +157,9 @@ export default function SpiritualityEditor({ location, currency }: { location: s
       </PlannerDialog>;
     }
     if (editor.kind === 'zone') return <PlannerDialog title="Prayer settings" close={close}>
-      <form onSubmit={saveZone}>
+      <form noValidate onInput={clearField} onSubmit={saveZone}>
         <div className="plan-form">{error && <p role="alert">{error}</p>}
-          <label>JAKIM zone (optional)<input name="zone" maxLength={5} defaultValue={data.prayerZone} data-initial-focus /></label>
+          <label>JAKIM zone (optional)<input name="zone" maxLength={5} pattern="[A-Za-z]{3}[0-9]{2}" defaultValue={data.prayerZone} data-error="Enter a zone code like SGR01" data-initial-focus {...fieldProps(fieldError, 'zone')} /><FieldMessage error={fieldError} name="zone" /></label>
           <p>Prayer times follow your scheduled practices. Set each time in Today’s practices.</p>
         </div>
         <footer><button className="plan-button" type="button" onClick={close}>Cancel</button><button className="plan-button primary" type="submit">Save</button></footer>
@@ -174,13 +179,13 @@ export default function SpiritualityEditor({ location, currency }: { location: s
     <header className="plan-header">
       <div><p>{['Spirituality', data.prayerZone && 'JAKIM zone ' + data.prayerZone, location.trim()].filter(Boolean).join(' · ')}</p>
         <h1 id="spirituality-heading">Spiritual rhythm</h1></div>
-      <button className="plan-button primary" type="button" disabled={!ready} onClick={() => open({ kind: 'practice' })}>＋ Add practice</button>
+      <button className="plan-button primary" type="button" disabled={!ready} onClick={() => open({ kind: 'practice' })}><Plus size={14} aria-hidden="true" /> Add practice</button>
     </header>
     {error && !editor && <p className="life-feedback" role="alert">{error}</p>}
     {ready && <>
       <div className="life-stats spirituality-stats">
         <section className="life-card prayer-status" aria-label="Today's prayer status">
-          <span className="prayer-icon" aria-hidden="true">☾</span>
+          <span className="prayer-icon" aria-hidden="true"><Moon size={16} aria-hidden="true" /></span>
           <div>
             <p>{upcoming ? 'Next prayer' : timed.length ? 'All prayer times have passed today' : 'Prayer times unavailable'}</p>
             <strong>{upcoming ? upcoming.title + ' · ' + timeLabel(upcoming.time) : timed.length ? 'Rest well' : 'Set your prayer times'}</strong>
@@ -193,7 +198,7 @@ export default function SpiritualityEditor({ location, currency }: { location: s
           </div>
         </section>
         <section className="life-card life-stat">
-          <div><span>Sadaqah this week</span><span aria-hidden="true">♥</span></div>
+          <div><span>Sadaqah this week</span><span aria-hidden="true"><Heart size={16} aria-hidden="true" /></span></div>
           <strong>{money.format(sadaqahTotal(weekEntries))}</strong>
           <p>{weekEntries.length} good {weekEntries.length === 1 ? 'deed' : 'deeds'} logged</p>
         </section>
@@ -209,11 +214,11 @@ export default function SpiritualityEditor({ location, currency }: { location: s
             </label>
             <button className="plan-button compact" type="button" aria-label={'Edit ' + practice.title} onClick={() => open({ kind: 'practice', item: practice })}>Edit</button>
             <button className="plan-icon-button" type="button" aria-label={'Delete ' + practice.title} onClick={() => open({ kind: 'delete', item: practice })}>×</button>
-          </li>)}</ul> : <p>No practices yet. Add one to begin.</p>}
+          </li>)}</ul> : <div className="empty empty-action"><p>Practices are the prayers, reading and habits you keep each day.</p><button type="button" className="plan-button compact" disabled={!ready} onClick={() => open({ kind: 'practice' })}>Add first practice</button></div>}
         </section>
         <div className="life-stack">
           <section className="life-card quran-card" aria-labelledby="quran-heading">
-            <header className="life-split"><div className="life-title-line"><span aria-hidden="true">▤</span><h2 id="quran-heading">Quran</h2></div><p>Goal {quran.goal} pages/day</p></header>
+            <header className="life-split"><div className="life-title-line"><span aria-hidden="true"><BookOpen size={16} aria-hidden="true" /></span><h2 id="quran-heading">Quran</h2></div><p>Goal {quran.goal} pages/day</p></header>
             <div className="quran-reading">
               <div className="life-stepper" aria-label="Pages read today">
                 <button type="button" aria-label="One page less" disabled={!quran.today} onClick={() => adjustReading(-1)}>−</button>

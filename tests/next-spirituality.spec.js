@@ -112,7 +112,7 @@ test('spirituality rejects a missing sadaqah date and deletes an entry only afte
   const current = await date.inputValue();
   await date.fill('');
   await page.getByRole('button', { name: /Log good deed/ }).click();
-  await expect(page.getByRole('alert').filter({ hasText: 'Enter a valid amount or note' })).toBeVisible();
+  await expect(page.getByRole('alert').filter({ hasText: 'Choose a date for the good deed' })).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem('mizan.preview.spirituality.v1'))).toBeNull();
   const tomorrow = await page.evaluate(() => {
     const day = new Date();
@@ -121,7 +121,7 @@ test('spirituality rejects a missing sadaqah date and deletes an entry only afte
   });
   await date.fill(tomorrow);
   await page.getByRole('button', { name: /Log good deed/ }).click();
-  await expect(page.getByRole('alert').filter({ hasText: 'Enter a valid amount or note' })).toBeVisible();
+  await expect(page.getByRole('alert').filter({ hasText: 'Choose a date for the good deed' })).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem('mizan.preview.spirituality.v1'))).toBeNull();
   await date.fill(current);
   await page.getByRole('button', { name: /Log good deed/ }).click();
@@ -183,4 +183,29 @@ test('sadaqah opts into Expenses once and stays linked through edits and deletio
   await expenses.click();
   await expect(ledger.getByRole('row', { name: /Food pantry/ })).toHaveCount(0);
   expect(await page.evaluate(() => localStorage.getItem('mizan.preview.finance.v1'))).toBeNull();
+});
+
+test('empty Add practice names the missing field inline instead of the browser bubble', async ({ page }) => {
+  await page.goto('/dashboard');
+  await openSpirituality(page);
+  const practice = await practiceDialog(page);
+  await practice.getByRole('button', { name: 'Add practice', exact: true }).click();
+  const name = practice.getByLabel('Practice name');
+  await expect(practice.getByRole('alert')).toHaveText('Enter a practice name');
+  await expect(name).toHaveAttribute('aria-invalid', 'true');
+  await expect(name).toBeFocused();
+  expect(await name.evaluate(element => element.form.noValidate)).toBe(true);
+  await name.fill('Dhikr');
+  await expect(practice.getByRole('alert')).toHaveCount(0);
+});
+
+test('the good deed button sits under a good deed heading, not under Add practice', async ({ page }) => {
+  await page.goto('/dashboard');
+  await openSpirituality(page);
+  const sadaqah = page.getByRole('region', { name: 'Sadaqah this week' });
+  const form = sadaqah.getByRole('form', { name: 'Log a good deed' });
+  await expect(form.getByRole('heading', { name: 'Log a good deed' })).toBeVisible();
+  await expect(form.getByRole('button', { name: /Log good deed/ })).toBeVisible();
+  await expect(sadaqah.getByText(/Add practice/)).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: /Add practice/ })).toHaveCount(0);
 });

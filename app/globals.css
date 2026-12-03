@@ -84,9 +84,11 @@ button:hover { background: #145333; }
 .mizan-dashboard .dashboard-sidebar { background: var(--surface); border-right: 1px solid var(--line); color: var(--dashink); display: flex; flex-direction: column; padding: 1.35rem .75rem .9rem; }.mizan-dashboard .dashboard-brand { font-size: 1rem; padding: 0 .4rem; }.dashboard-mark { font-size: 1rem; height: 1.85rem; width: 1.85rem; }.command-hint { align-items: center; border: 1px solid var(--line); border-radius: .55rem; color: var(--dashmuted); display: flex; font-size: .67rem; gap: .55rem; margin: 1.15rem 0 1rem; padding: .45rem .6rem; }.command-hint b { color: var(--orange); font-size: .55rem; letter-spacing: .08em; margin-left: auto; }.mizan-dashboard .dashboard-nav { gap: .12rem; }.dashboard-nav li { list-style: none; }.nav-group { color: var(--dashmuted); font-size: .62rem; font-weight: 800; letter-spacing: .08em; margin: 1rem .45rem .38rem; text-transform: uppercase; }.mizan-dashboard .dashboard-nav button { align-items: center; background: transparent; border: 0; border-radius: .5rem; color: var(--dashmuted); display: flex; font-size: .78rem; font-weight: 600; gap: .65rem; margin: 0; min-height: 2.25rem; padding: .45rem .6rem; text-align: left; width: 100%; }.mizan-dashboard .dashboard-nav button:hover { background: color-mix(in srgb, var(--dashink) 7%, transparent); }.mizan-dashboard .dashboard-nav button.active { background: #1b1a19; color: #fffdf7; }.mizan-dashboard[data-theme='maroon'] .dashboard-nav button.active { background: #d65723; }.nav-icon { font-size: .8rem; text-align: center; width: .85rem; }.nav-count { background: var(--orange); border-radius: 50%; color: white; font-size: .61rem; margin-left: auto; min-width: 1.2rem; padding: .15rem .25rem; text-align: center; }.sidebar-bottom { border-top: 1px solid var(--line); color: var(--dashmuted); font-size: .67rem; line-height: 1.5; margin-top: auto; padding: .8rem .4rem 0; }.theme-toggle { background: transparent; border: 1px solid var(--line); color: var(--dashink); font-size: .65rem; margin: 0; min-height: 1.9rem; padding: .25rem .5rem; }
 .mizan-dashboard .dashboard-content { color: var(--dashink); margin: 0; max-width: none; padding: 1.8rem clamp(1.3rem, 5vw, 4.5rem); }.focused-header { align-items: center; display: flex; justify-content: space-between; }.focused-header .eyebrow { color: var(--dashmuted); font-size: .65rem; margin: 0 0 .45rem; }.focused-header h1 { color: var(--dashink); font-size: clamp(2rem, 3.5vw, 3rem); letter-spacing: -.065em; line-height: 1; }.add-task, .back-to-today, .today-open-tasks { background: var(--dashink); border-color: var(--dashink); border-radius: .55rem; color: var(--surface); font-size: .75rem; margin: 0; min-height: 2.4rem; padding: .45rem .8rem; }.back-to-today, .today-open-tasks { background: transparent; border-color: var(--line); color: var(--dashink); }.mizan-dashboard .preview-notice { background: transparent; border: 0; color: var(--dashmuted); font-size: .68rem; margin: .85rem 0 1rem; padding: 0; }.today-progress, .mizan-dashboard .planner-section, .mizan-dashboard .agenda-list { background: var(--surface); border: 0; border-radius: .8rem; }.today-progress { margin-bottom: 1rem; padding: 1.25rem; }.today-progress > div:first-child { display: flex; font-size: .75rem; justify-content: space-between; }.today-progress > div:first-child span { color: var(--dashmuted); }.progress-track { background: var(--line); border-radius: 2rem; height: .4rem; margin: .7rem 0 .8rem; overflow: hidden; }.progress-track i { background: var(--orange); border-radius: inherit; display: block; height: 100%; width: 33%; }.today-progress p { color: var(--dashmuted); font-size: .7rem; margin: 0; }.today-progress p span { margin-left: 1.8rem; }.mizan-dashboard .planner-section { color: var(--dashink); margin-top: 1rem; }.mizan-dashboard .planner-section > p { color: var(--dashmuted); }.mizan-dashboard .agenda-list { margin-top: 0; padding: .7rem 1.1rem; }.mizan-dashboard .agenda-list li { background: transparent; border-bottom: 1px solid var(--line); border-radius: 0; padding: .82rem 0; }.mizan-dashboard .agenda-list li:last-child { border-bottom: 0; }.mizan-dashboard .agenda-list time { color: var(--orange); font-size: .75rem; }.mizan-dashboard .agenda-list strong { color: var(--dashink); font-size: .8rem; }.mizan-dashboard .agenda-list span { color: var(--dashmuted); font-size: .68rem; }.today-open-tasks { margin-top: 1rem; }
 .mizan-dashboard .planner-section, .mizan-dashboard .section-heading, .mizan-dashboard .calendar-day, .mizan-dashboard .event-list > li, .mizan-dashboard .fitness-summary, .mizan-dashboard .fitness-routine-form, .mizan-dashboard .fitness-routines, .mizan-dashboard .active-workout, .mizan-dashboard .fitness-sessions, .mizan-dashboard .spirituality-summary, .mizan-dashboard .spirituality-card, .mizan-dashboard .screen-summary, .mizan-dashboard .screen-card { background: var(--surface); color: var(--dashink); }.mizan-dashboard input, .mizan-dashboard textarea, .mizan-dashboard select { background: var(--surface); border-color: var(--line); color: var(--dashink); }.mizan-dashboard label, .mizan-dashboard p, .mizan-dashboard span { color: inherit; }
+/* Sign-in page follows the device dark setting (the dashboard has its own theme switch). */
+@media (prefers-color-scheme: dark) { .sign-in-shell { --ink: #f3efe8; --warm: #171513; --paper: #26231f; --line: #3a352f; --muted: #b8b0a5; color-scheme: dark; }.sign-in-story { background: #1f1c19; border-color: #34302b; }.paper { border-color: #34302b; }.story-copy p, .sign-in-intro, .migration-notice, .preview-auth-note { color: #b8b0a5; }.sign-in-kicker, .sign-in-form-wrap label { color: #d3cbbf; }.sign-in-submit { color: #171513; }.sign-in-submit:hover { background: #d9d3ca; }.preview-link { color: #ff9a6b; }.success { color: #8fd3b6; }.story-copy em { color: #ff8a52; }.sign-in-shell .field-error { color: #ff8f80; } }
 @media (max-width: 760px) { .sign-in-shell { display: block; }.sign-in-story { margin: .75rem; min-height: 23rem; }.sign-in-panel { padding: 2rem 1.5rem; }.story-copy h1 { font-size: 3.8rem; }.mizan-dashboard { display: block; }.mizan-dashboard .dashboard-sidebar { min-height: 0; padding: .9rem; }.mizan-dashboard .dashboard-nav { display: flex; flex-wrap: wrap; }.mizan-dashboard .dashboard-nav li { display: contents; }.nav-group { flex-basis: 100%; }.mizan-dashboard .dashboard-nav button { width: auto; }.sidebar-bottom { display: none; }.mizan-dashboard .dashboard-content { padding: 1.2rem; } }
 
-.password-wrap { position: relative; }.password-wrap input { padding-right: 4rem; width: 100%; }.password-toggle { background: transparent; border: 0; color: var(--ink); font-size: .72rem; margin: 0; min-height: auto; padding: .25rem; position: absolute; right: .45rem; top: 50%; transform: translateY(-50%); }
+.password-wrap { position: relative; }.password-wrap input { padding-right: 4rem; width: 100%; }.password-toggle { background: transparent; border: 0; color: var(--ink); font-size: .72rem; margin: 0; min-height: 28px; min-width: 44px; padding: .25rem .5rem; position: absolute; right: .45rem; top: 50%; transform: translateY(-50%); }
 .auth-divider { color: var(--muted); font-size: .7rem; margin: .2rem 0; text-align: center; }.google-button { background: var(--paper); border: 1px solid var(--line); color: var(--ink); margin: 0; }.google-button:hover { background: #f7f3eb; }.google-button:first-letter { color: #4285f4; font-weight: 900; }
 
 /* The original planner's obsidian glass appearance, including the compact week cards. */
@@ -129,16 +131,17 @@ button:hover { background: #145333; }
   .mizan-dashboard .dashboard-content { min-height:100svh; padding:22px 16px 110px; }
   .mizan-dashboard .plan-header > div:first-child { display:block; }
 }
-.mobile-tabbar,.mobile-more-backdrop { display:none; }
+.mobile-tabbar { display:none; }
 @media(max-width:760px) {
   .mobile-tabbar { align-items:center; background:color-mix(in srgb,var(--desk) 90%,var(--surface)); border-top:1px solid var(--line); bottom:0; display:flex; justify-content:space-around; left:0; padding:6px 8px max(6px,env(safe-area-inset-bottom)); position:fixed; right:0; z-index:30; }
   .mobile-tabbar button { background:transparent; border:0; color:var(--dashmuted); display:flex; flex:1; flex-direction:column; font-size:10px; font-weight:700; gap:2px; min-height:48px; padding:4px 2px; position:relative; }
   .mobile-tabbar button span { color:inherit; font-size:22px; line-height:23px; }
   .mobile-tabbar button svg { height:20px; width:20px; }
-  .mobile-tabbar button.active { color:var(--accent); }
+  .mobile-tabbar button.active { color:var(--dashink); }
+  .mobile-tabbar button.active span { color:var(--accent); }
   .mobile-tabbar button small { background:var(--accent); border-radius:10px; color:#161013; font-size:9px; padding:1px 4px; position:absolute; right:4px; top:0; }
-  .mobile-more-backdrop { align-items:flex-end; background:#0009; bottom:0; display:flex; left:0; position:fixed; right:0; top:0; z-index:40; }
-  .mobile-more { background:var(--surface); border:1px solid var(--line); border-radius:20px 20px 0 0; color:var(--dashink); max-height:88svh; overflow:auto; padding:18px 16px max(20px,env(safe-area-inset-bottom)); width:100%; }
+  .mobile-more::backdrop { background:#0009; }
+  .mobile-more { inset:auto 0 0; margin:0; max-width:100%; background:var(--surface); border:1px solid var(--line); border-radius:20px 20px 0 0; color:var(--dashink); max-height:88svh; overflow:auto; padding:18px 16px max(20px,env(safe-area-inset-bottom)); width:100%; }
   .mobile-more-head { align-items:center; display:flex; justify-content:space-between; }
   .mobile-more-head h2 { font-size:18px; margin:0; }
   .mobile-more-head button { background:transparent; border:0; color:var(--dashink); font-size:28px; margin:0; }
@@ -362,6 +365,7 @@ button:hover { background: #145333; }
 .life-milestones .done { color: var(--dashmuted); text-decoration: line-through; }
 .mizan-dashboard .life-page .plan-check { width: var(--size); }
 .life-inline-form { display: grid; gap: .55rem; grid-template-columns: minmax(0, 1fr) auto; }
+.life-inline-form .field-error { grid-column: 1 / -1; }
 .mizan-dashboard .life-inline-form input {
   background: var(--fill);
   border: 1px solid var(--line);
@@ -603,6 +607,8 @@ button:hover { background: #145333; }
 .sadaqah-week-days button:disabled { opacity: .45; }
 .sadaqah-form { display: grid; gap: .55rem; }
 .sadaqah-form > div { display: grid; gap: .5rem; grid-template-columns: minmax(0, .85fr) minmax(0, 2fr); }
+.sadaqah-form h3 { font-size: 1rem; margin: 0; }
+.sadaqah-form .field-error { grid-column: 1 / -1; }
 .mizan-dashboard .life-switch {
   align-items: center;
   color: var(--dashmuted);
@@ -893,7 +899,7 @@ button:hover { background: #145333; }
 }
 .mizan-dashboard .plan-calendar button:hover { background: var(--fill); }
 .mizan-dashboard .plan-calendar button[aria-pressed='true'] { background: var(--accent-soft); border-color: var(--accent); }
-.mizan-dashboard .plan-calendar button.outside { color: var(--dashmuted); opacity: .7; }
+.mizan-dashboard .plan-calendar button.outside { color: var(--dashmuted); }
 .mizan-dashboard .plan-calendar button[aria-current='date'] strong { color: var(--accent); }
 .mizan-dashboard .plan-calendar .plan-chip { border-radius: 7px; display: block; font-size: .78em; overflow: hidden; padding: .16em .45em; text-overflow: ellipsis; white-space: nowrap; }
 .plan-calendar small { color: var(--dashmuted); font-size: .8em; }
@@ -1076,4 +1082,10 @@ button:hover { background: #145333; }
   .task-quick .quick-command { display: none; }
   .tasks-page .plan-row { flex-wrap: wrap; padding-block: 4px; }
   .tasks-page .row-edit { display: none; }
+}
+
+/* Wide tables scroll inside their own box on phones; the sticky hint says so. */
+@media (max-width: 700px) {
+  .habit-scroll::before, .finance-table-wrap::before { color: var(--dashmuted); content: "Swipe sideways to see more →"; display: block; font-size: var(--plan-small); left: 0; margin-bottom: 6px; position: sticky; width: max-content; }
+  .habit-scroll, .finance-table-wrap { overscroll-behavior-x: contain; scrollbar-width: thin; }
 }

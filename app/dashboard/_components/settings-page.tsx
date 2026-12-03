@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import Modal from './planner-dialog';
 import ReviewImport from './review-import';
 import { currencies, SETTINGS_KEY, THEME_KEY, type Settings, type Theme } from '../_lib/settings';
@@ -20,6 +20,7 @@ import './settings-page.css';
 
 const previewKeys = [SETTINGS_KEY, THEME_KEY, PLAN_KEY, REVIEW_KEY, TASK_KEY, EVENT_KEY, HABIT_KEY, PROJECT_KEY, FITNESS_KEY, SPIRITUALITY_KEY, SCREEN_TIME_KEY, FINANCE_KEY, DEBT_KEY];
 const currencyNames = new Intl.DisplayNames(['en'], { type: 'currency' });
+const noSubscribe = () => () => {};
 const sun = 'M12 3v2m0 14v2M4.2 4.2l1.5 1.5m12.6 12.6 1.5 1.5M3 12h2m14 0h2M4.2 19.8l1.5-1.5M18.3 5.7l1.5-1.5M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z';
 const moon = 'M20 15.5A8 8 0 0 1 8.5 4 8 8 0 1 0 20 15.5Z';
 
@@ -31,7 +32,9 @@ type Props = {
 
 export default function SettingsPage({ theme, settings, error, changeTheme, updateSettings }: Props) {
   const dark = theme === 'dark';
-  const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Device local time';
+  // Server and browser ICU data differ (names, time zone), so both render plain text until hydration is done.
+  const hydrated = useSyncExternalStore(noSubscribe, () => true, () => false);
+  const timeZone = (hydrated && Intl.DateTimeFormat().resolvedOptions().timeZone) || 'Device local time';
   const options = currencies.includes(settings.currency) ? currencies : [...currencies, settings.currency].sort();
   const [copyFallback, setCopyFallback] = useState('');
   const [feedback, setFeedback] = useState('');
@@ -93,15 +96,15 @@ export default function SettingsPage({ theme, settings, error, changeTheme, upda
       <div className="reflect-settings-columns">
         <section className="life-card reflect-settings-fields" aria-labelledby="profile-heading">
           <h2 id="profile-heading">Profile</h2>
-          <label>Full name<input value={settings.name} autoComplete="name" onChange={event => updateSettings('name', event.target.value)} /></label>
-          <label>Greeting name<input value={settings.greeting} autoComplete="nickname" onChange={event => updateSettings('greeting', event.target.value)} /></label>
+          <label>Full name<input maxLength={100} value={settings.name} autoComplete="name" onChange={event => updateSettings('name', event.target.value)} /></label>
+          <label>Greeting name<input maxLength={100} value={settings.greeting} autoComplete="nickname" onChange={event => updateSettings('greeting', event.target.value)} /></label>
           <label>Location<input value={settings.location} onChange={event => updateSettings('location', event.target.value)} /></label>
         </section>
         <section className="life-card reflect-settings-fields" aria-labelledby="preferences-heading">
           <h2 id="preferences-heading">Preferences</h2>
           <div>
             <label>Currency<select value={settings.currency} aria-describedby="currency-help" onChange={event => updateSettings('currency', event.target.value)}>
-              {options.map(code => <option value={code} key={code}>{code} · {currencyNames.of(code)}</option>)}
+              {options.map(code => <option value={code} key={code}>{hydrated ? code + ' · ' + currencyNames.of(code) : code}</option>)}
             </select></label>
             <p id="currency-help">Existing amounts keep their numeric values when you switch currency.</p>
           </div>

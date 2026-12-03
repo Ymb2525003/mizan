@@ -1,11 +1,14 @@
 'use client';
 
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import Modal from './planner-dialog';
+import { FieldMessage, fieldProps, useFieldError } from './use-field-error';
 import { addDays, formatDay, monday, today } from '../_lib/plan';
 import { answersForWeek, reflectionRating, REVIEW_KEY, readReviews, writeReviews, type ReviewAnswer, type ReviewQuestion, type ReviewStore } from '../_lib/reviews';
 import { focusDuration, readWeeklyActivity, weeklyPerformance, weeklySourceKeys } from '../_lib/weekly-performance';
 import './weekly-review.css';
+import { BookOpen, Check, Dumbbell, Plus, Target, Zap } from 'lucide-react';
+const reviewIcons: Record<string, ReactNode> = { target: <Target size={16} aria-hidden="true" />, check: <Check size={16} aria-hidden="true" />, zap: <Zap size={16} aria-hidden="true" />, dumbbell: <Dumbbell size={16} aria-hidden="true" />, book: <BookOpen size={16} aria-hidden="true" /> };
 
 function weekLabel(start: string) {
   const end = addDays(start, 6);
@@ -22,6 +25,7 @@ export default function WeeklyReviewEditor({ currency }: { currency: string }) {
   const [date, setDate] = useState('');
   const [selection, setSelection] = useState('');
   const [dialog, setDialog] = useState<QuestionDialog | null>(null);
+  const { error: questionError, check: checkQuestion, clear: clearQuestion } = useFieldError();
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const snapshot = useRef<string | null>(null);
@@ -81,14 +85,8 @@ export default function WeeklyReviewEditor({ currency }: { currency: string }) {
 
   function saveQuestion(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!data || !dialog || dialog.action === 'remove') return;
-    const input = event.currentTarget.elements.namedItem('prompt') as HTMLInputElement;
-    const prompt = input.value.trim();
-    if (!prompt) {
-      input.setCustomValidity('Enter a question.');
-      input.reportValidity();
-      return;
-    }
+    if (!data || !dialog || dialog.action === 'remove' || !checkQuestion(event.currentTarget)) return;
+    const prompt = (event.currentTarget.elements.namedItem('prompt') as HTMLInputElement).value.trim();
     if (dialog.action === 'add') {
       if (persist({ ...data, questions: [...data.questions, { id: crypto.randomUUID(), prompt }] })) setDialog(null);
       return;
@@ -139,20 +137,20 @@ export default function WeeklyReviewEditor({ currency }: { currency: string }) {
     </header>
     <div className="life-stats review-stats" role="group" aria-label="Weekly performance">
       {[
-        ['Discipline score', performance && performance.discipline + '%', 'tasks, habits & training', '◉'],
-        ['Tasks done', performance && activity?.plan && performance.done + '/' + performance.tasks, 'this week', '✓'],
-        ['Deep focus', performance && activity?.plan && focusDuration(performance.focus), 'completed focus blocks', 'ϟ'],
-        ['Workouts', performance && !activity?.errors.includes('Fitness') ? performance.workouts : null, performance && !activity?.errors.includes('Fitness') ? performance.volume.toLocaleString('en-MY') + ' kg lifted' : 'kg lifted', '⌂'],
-        ['Spent this week', activity?.finance && spent, 'from the ledger', '▤'],
+        ['Discipline score', performance && performance.discipline + '%', 'tasks, habits & training', 'target'],
+        ['Tasks done', performance && activity?.plan && performance.done + '/' + performance.tasks, 'this week', 'check'],
+        ['Deep focus', performance && activity?.plan && focusDuration(performance.focus), 'completed focus blocks', 'zap'],
+        ['Workouts', performance && !activity?.errors.includes('Fitness') ? performance.workouts : null, performance && !activity?.errors.includes('Fitness') ? performance.volume.toLocaleString('en-MY') + ' kg lifted' : 'kg lifted', 'dumbbell'],
+        ['Spent this week', activity?.finance && spent, 'from the ledger', 'book'],
       ].map(([title, value, detail, icon]) => <div className="life-card life-stat" key={title}>
-        <div><span>{title}</span><span aria-hidden="true">{icon}</span></div><strong>{value ?? '—'}</strong><p>{detail}</p>
+        <div><span>{title}</span><span aria-hidden="true">{reviewIcons[icon as string]}</span></div><strong>{value ?? '—'}</strong><p>{detail}</p>
       </div>)}
     </div>
     {activity?.errors.length ? <p role="status">Some activity is unavailable from {activity.errors.join(', ')}. Weekly figures use the records that could be read.</p> : null}
     <section className="life-card review-questions" aria-labelledby="review-questions-heading">
       <div className="review-row">
         <div><h2 id="review-questions-heading">Your review questions</h2><p>Rate each question from 1 to 10. Your score is the average of the questions you rate.</p></div>
-        {data && isCurrent && <button ref={addButton} type="button" className="plan-button" onClick={() => setDialog({ action: 'add' })}><span aria-hidden="true">＋</span> Add question</button>}
+        {data && isCurrent && <button ref={addButton} type="button" className="plan-button" onClick={() => setDialog({ action: 'add' })}><Plus size={14} aria-hidden="true" /> Add question</button>}
       </div>
       {error && <p role="alert">{error}</p>}
       {data && <>
@@ -188,13 +186,13 @@ export default function WeeklyReviewEditor({ currency }: { currency: string }) {
         {message && <p role="status">{message}</p>}
       </>}
     </section>
-    {dialog && <Modal title={dialog.action === 'add' ? 'Add question' : dialog.action === 'edit' ? 'Edit question' : 'Remove question'} close={() => setDialog(null)}>
+    {dialog && <Modal title={dialog.action === 'add' ? 'Add question' : dialog.action === 'edit' ? 'Edit question' : 'Remove question'} close={() => { setDialog(null); clearQuestion(); }}>
       {dialog.action === 'remove' ? <>
         <p className="plan-dialog-message">Remove “{dialog.question.prompt}” from current and future reviews? Past answers will stay in your history.</p>
         <footer><button className="plan-button" type="button" onClick={() => setDialog(null)} data-initial-focus>Cancel</button><button className="plan-button danger" type="button" onClick={() => removeQuestion(dialog.question)}>Remove question</button></footer>
-      </> : <form className="plan-form" onSubmit={saveQuestion}>
-        <div className="plan-dialog-fields"><label>Review question<input name="prompt" defaultValue={dialog.action === 'edit' ? dialog.question.prompt : ''} maxLength={200} required data-initial-focus onInput={event => event.currentTarget.setCustomValidity('')} /></label></div>
-        <footer><button className="plan-button" type="button" onClick={() => setDialog(null)}>Cancel</button><button className="plan-button primary" type="submit">Save question</button></footer>
+      </> : <form className="plan-form" noValidate onInput={clearQuestion} onSubmit={saveQuestion}>
+        <div className="plan-dialog-fields"><label>Review question<input name="prompt" defaultValue={dialog.action === 'edit' ? dialog.question.prompt : ''} maxLength={200} required pattern={String.raw`.*\S.*`} data-error="Enter a question" data-initial-focus {...fieldProps(questionError, 'prompt')} /><FieldMessage error={questionError} name="prompt" /></label></div>
+        <footer><button className="plan-button" type="button" onClick={() => { setDialog(null); clearQuestion(); }}>Cancel</button><button className="plan-button primary" type="submit">Save question</button></footer>
       </form>}
       {error && <p className="plan-dialog-message" role="alert">{error}</p>}
     </Modal>}

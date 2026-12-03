@@ -92,7 +92,7 @@ test('screen time controls fit on a phone and delete only after confirmation', a
   await expect(page.getByText('Phone app', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Delete Phone app' }).click();
   await page.getByRole('button', { name: 'Confirm delete' }).click();
-  await expect(page.getByText('No apps are being tracked yet.')).toBeVisible();
+  await expect(page.getByText('Screen time shows how long you spend in each app')).toBeVisible();
   for (const width of [390, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 844 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
@@ -145,4 +145,31 @@ test('screen history preserves deleted app minutes and reflects limits and rollo
   expect(saved.appHistory['2026-12-02']).toEqual([
     { id: 'reading', name: 'Reading', minutes: 5 }, { id: 'video', name: 'Video', minutes: 15 },
   ]);
+});
+
+test('empty + Add names the missing app inline instead of the browser bubble', async ({ page }) => {
+  await page.goto('/dashboard');
+  await openScreenTime(page);
+  await page.getByRole('button', { name: 'Add app' }).click();
+  const app = page.getByLabel('App name');
+  const apps = page.getByRole('region', { name: 'Social apps today' });
+  await expect(apps.getByRole('alert')).toHaveText('Enter an app name');
+  await expect(app).toHaveAttribute('aria-invalid', 'true');
+  await expect(app).toBeFocused();
+  expect(await app.evaluate(element => element.form.noValidate)).toBe(true);
+  await app.fill('Instagram');
+  await expect(apps.getByRole('alert')).toHaveCount(0);
+});
+
+test('screen time explains itself when no apps are tracked and starts the first one', async ({ page }) => {
+  await page.goto('/dashboard');
+  await openScreenTime(page);
+  const apps = page.getByRole('region', { name: 'Social apps today' });
+  await expect(apps.getByText('Screen time shows how long you spend in each app, so you can stay under your daily limit.')).toBeVisible();
+  await apps.getByRole('button', { name: 'Track your first app' }).click();
+  await expect(page.getByLabel('App name')).toBeFocused();
+  await page.getByLabel('App name').fill('YouTube');
+  await page.getByRole('button', { name: 'Add app' }).click();
+  await expect(apps.getByText('YouTube', { exact: true })).toBeVisible();
+  await expect(apps.getByRole('button', { name: 'Track your first app' })).toHaveCount(0);
 });

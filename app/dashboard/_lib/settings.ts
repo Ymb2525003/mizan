@@ -3,8 +3,8 @@ export const THEME_KEY = 'mizan.preview.theme.v1';
 export type Theme = 'light' | 'dark';
 export type Settings = { name: string; greeting: string; location: string; currency: string };
 
-const originalCurrencies = 'AED AUD BHD BND CAD CHF CNY EGP EUR GBP HKD IDR INR JOD JPY KRW KWD MYR NZD OMR PHP PKR QAR SAR SGD THB TRY USD VND ZAR'.split(' ');
-export const currencies = [...new Set([...originalCurrencies, ...(Intl.supportedValuesOf?.('currency') ?? [])])].sort();
+// A fixed list, not Intl.supportedValuesOf: Node and the browser disagree (SLE vs SLL), which broke hydration.
+export const currencies = 'AED AFN ALL AMD ANG AOA ARS AUD AWG AZN BAM BBD BDT BGN BHD BIF BMD BND BOB BRL BSD BTN BWP BYN BZD CAD CDF CHF CLP CNY COP CRC CUC CUP CVE CZK DJF DKK DOP DZD EGP ERN ETB EUR FJD FKP GBP GEL GHS GIP GMD GNF GTQ GYD HKD HNL HRK HTG HUF IDR ILS INR IQD IRR ISK JMD JOD JPY KES KGS KHR KMF KPW KRW KWD KYD KZT LAK LBP LKR LRD LSL LYD MAD MDL MGA MKD MMK MNT MOP MRU MUR MVR MWK MXN MYR MZN NAD NGN NIO NOK NPR NZD OMR PAB PEN PGK PHP PKR PLN PYG QAR RON RSD RUB RWF SAR SBD SCR SDG SEK SGD SHP SLE SLL SOS SRD SSP STN SVC SYP SZL THB TJS TMT TND TOP TRY TTD TWD TZS UAH UGX USD UYU UZS VES VND VUV WST XAF XCD XCG XDR XOF XPF XSU YER ZAR ZMW ZWG ZWL'.split(' ');
 export const defaultSettings: Settings = { name: '', greeting: '', location: '', currency: 'MYR' };
 
 export function readSettings(raw: string | null): Settings {

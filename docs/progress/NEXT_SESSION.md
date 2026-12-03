@@ -1,5 +1,7 @@
 # Next session
 
+**Front-end final (feat/frontend-final):** front end frozen after this PR. Full Playwright run 151 passed, 0 failed, incl. tests/next-sweep.spec.js (13 areas x desktop/phone x light/dark). Scorecard: docs/work/scorecard.md. Next: backend (milestones 005 auth, 006 database).
+
 **Front-end polish (from FRONTEND-FIX-PLAN.md):** done - top 5 fixes, the smaller polish list and the nine BUG-010 tests (full Playwright run 83 passed, 0 failed).
 
 The preview now offers **Import legacy expenses** and **Import legacy debt** at the bottom of the relevant dashboards. In the original planner, open Settings and select **Copy data as JSON**. Use the same currency in both planners, paste the export, review the totals, skip Sadaqah expenses already logged in the preview, and confirm each section separately. The original export and other planner records remain available. There can be one successful legacy import per section in a browser profile.

@@ -2,6 +2,11 @@
 
 | ID | Type | Description | Status | Resolution / next action |
 | --- | --- | --- | --- | --- |
+
+| BUG-025 | Accessibility | Five forms showed the browser bubble; error text did not name the field. | Fixed | All forms use use-field-error.tsx with named messages, focus and aria-invalid. |
+| BUG-026 | Hydration | Settings currency list differed between server and browser (SLE vs SLL). | Fixed | Fixed currency list; names shown after hydration. |
+| BUG-027 | Accessibility | Phone More sheet and dialogs let focus leave; phone tab bar and calendar outside days failed contrast; command buttons' names did not match their text. | Fixed | Shared useModal with Tab wrap; contrast and names fixed; sweep test covers every area. |
+| BUG-028 | Errors | No favicon, so every page logged a 404. | Fixed | Added app/icon.svg. |
 | DEBT-009 | Finance import limitation | The legacy export stores Sadaqah deeds and expense copies separately, without a shared source ID. | Open | The import review lists legacy Sadaqah expenses so users can omit entries already present. Existing manual preview copies retain their original IDs and tags. |
 | BUG-024 | Financial parity | The preview Debt link opened a migration notice with no balance or repayment controls. | Resolved in the Debt checkpoint | Restored balances, separate payables and receivables, and two-way payment history. |
 | BUG-023 | Financial parity | Expenses opened on category administration and omitted monthly income, daily averages and previous-month comparisons. | Resolved in the Expenses checkpoint | Restored the monthly dashboard, category cards and ledger. Existing manual charity copies lack a stable source ID, so their historical links cannot be inferred safely. |

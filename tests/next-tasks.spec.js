@@ -50,7 +50,7 @@ test('tasks quick-add shows an inline error instead of the browser bubble', asyn
   await page.goto('/dashboard?view=tasks');
   const input = page.getByRole('textbox', { name: 'Add a task' });
   await page.getByRole('button', { name: 'Save quick task' }).click();
-  await expect(page.locator('.field-error')).toHaveText('This field is required.');
+  await expect(page.locator('.field-error')).toHaveText('Enter a task title.');
   await expect(input).toHaveAttribute('aria-invalid', 'true');
   await expect(input).toBeFocused();
   await input.fill('#work');
@@ -61,4 +61,33 @@ test('tasks quick-add shows an inline error instead of the browser bubble', asyn
   await input.press('Enter');
   await expect(page.locator('.field-error')).toHaveCount(0);
   await expect(page.getByText('Call bank', { exact: true })).toBeVisible();
+});
+
+test('tasks quick-add marks the field when the title is only a hashtag', async ({ page }) => {
+  await page.goto('/dashboard?view=tasks');
+  const input = page.getByRole('textbox', { name: 'Add a task' });
+  await input.fill('#work');
+  await input.press('Enter');
+  await expect(page.locator('.field-error')).toHaveText('Enter a task title.');
+  await expect(page.locator('.field-error')).toHaveRole('alert');
+  await expect(input).toHaveAttribute('aria-invalid', 'true');
+  await expect(input).toBeFocused();
+  expect(await input.evaluate(element => element.form.noValidate)).toBe(true);
+});
+
+test('an empty task list explains tasks and hides the filters until the first task', async ({ page }) => {
+  await page.goto('/dashboard?view=tasks');
+  await expect(page.getByText('Tasks keep track of what you need to do and when.')).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Task status' })).toHaveCount(0);
+  await expect(page.getByRole('group', { name: 'Life area' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Add first task' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Add task' });
+  await expect(dialog).toBeVisible();
+  await dialog.getByLabel('Task title').fill('First task');
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByText('First task', { exact: true })).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Task status' })).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Life area' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Add first task' })).toHaveCount(0);
 });

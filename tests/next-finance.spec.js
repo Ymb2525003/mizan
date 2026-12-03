@@ -162,7 +162,7 @@ test('empty Add expense shows an inline error instead of the browser bubble', as
   const form = page.getByRole('form', { name: 'Add expense' });
   await form.getByRole('button', { name: '+ Add expense' }).click();
   const description = form.getByLabel('Description');
-  await expect(form.getByRole('alert')).toHaveText('This field is required.');
+  await expect(form.getByRole('alert')).toHaveText('Enter a description');
   await expect(description).toHaveAttribute('aria-invalid', 'true');
   await expect(description).toBeFocused();
   await description.fill('Lunch');

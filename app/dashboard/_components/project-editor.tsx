@@ -2,7 +2,9 @@
 
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import PlannerDialog from './planner-dialog';
+import { FieldMessage, fieldProps, useFieldError } from './use-field-error';
 import { isProjectDeadline, type Project, projectCategories, PROJECT_KEY, readProjects } from '../_lib/projects';
+import { Check, FolderKanban, Plus } from 'lucide-react';
 
 const emptyProject = { name: '', outcome: '', due: '', tag: 'Work' };
 
@@ -29,6 +31,8 @@ export default function ProjectEditor({ today, taskCount, overdueCount, taskErro
   const [deleting, setDeleting] = useState<string | null>(null);
   const [milestoneDrafts, setMilestoneDrafts] = useState<Record<string, string>>({});
   const [snapshot, setSnapshot] = useState<string | null>(null);
+  const { error: projectError, check: checkProject, clear: clearProject } = useFieldError();
+  const { error: milestoneError, check: checkMilestone, clear: clearMilestone } = useFieldError();
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -48,6 +52,7 @@ export default function ProjectEditor({ today, taskCount, overdueCount, taskErro
 
   function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!checkProject(event.currentTarget)) return;
     const name = draft.name.trim();
     if (!name || !isProjectDeadline(draft.due)) {
       setError('Enter a project name and a valid deadline if needed.');
@@ -72,6 +77,7 @@ export default function ProjectEditor({ today, taskCount, overdueCount, taskErro
 
   function addMilestone(event: FormEvent<HTMLFormElement>, project: Project) {
     event.preventDefault();
+    if (!checkMilestone(event.currentTarget)) return;
     const title = (milestoneDrafts[project.id] ?? '').trim();
     if (!title) return;
     const milestone = { id: crypto.randomUUID(), title, done: false };
@@ -81,16 +87,16 @@ export default function ProjectEditor({ today, taskCount, overdueCount, taskErro
   }
 
   const projectToDelete = projects.find(project => project.id === deleting);
-  const closeDialog = () => { setEditing(null); setDeleting(null); setError(''); };
+  const closeDialog = () => { setEditing(null); setDeleting(null); setError(''); clearProject(); };
   return <section className="plan-page life-page projects-page" id="projects" aria-labelledby="projects-heading">
     <header className="plan-header">
       <div><p>Work &amp; Projects</p><h1 id="projects-heading">Deep work, shipped</h1></div>
-      <button className="plan-button primary" type="button" disabled={!ready} onClick={() => openEditor('new')}>＋ New project</button>
+      <button className="plan-button primary" type="button" disabled={!ready} onClick={() => openEditor('new')}><Plus size={14} aria-hidden="true" /> New project</button>
     </header>
     {error && !editing && !projectToDelete && <p role="alert">{error}</p>}
     <div className="life-stats">
-      <section className="life-card life-stat"><div><span>Active projects</span><span aria-hidden="true">▣</span></div><strong>{ready ? projects.length : '—'}</strong><p>in progress</p></section>
-      <section className="life-card life-stat"><div><span>Open work tasks</span><span aria-hidden="true">✓</span></div><strong>{taskCount ?? '—'}</strong><p>{taskError ? 'Tasks unavailable' : `${overdueCount} overdue`}</p></section>
+      <section className="life-card life-stat"><div><span>Active projects</span><span aria-hidden="true"><FolderKanban size={16} aria-hidden="true" /></span></div><strong>{ready ? projects.length : '—'}</strong><p>in progress</p></section>
+      <section className="life-card life-stat"><div><span>Open work tasks</span><span aria-hidden="true"><Check size={16} aria-hidden="true" /></span></div><strong>{taskCount ?? '—'}</strong><p>{taskError ? 'Tasks unavailable' : `${overdueCount} overdue`}</p></section>
     </div>
     <div className="life-columns">
       <div className="life-stack">
@@ -111,28 +117,29 @@ export default function ProjectEditor({ today, taskCount, overdueCount, taskErro
             </div>
             <ul className="life-milestones">{project.milestones.map(milestone => <li key={milestone.id}>
               <button className={'plan-check' + (milestone.done ? ' checked' : '')} type="button" aria-label={`Mark ${milestone.title} ${milestone.done ? 'incomplete' : 'complete'}`} aria-pressed={milestone.done}
-                onClick={() => updateProject(project.id, item => ({ ...item, milestones: item.milestones.map(value => value.id === milestone.id ? { ...value, done: !value.done } : value) }))}>{milestone.done ? '✓' : ''}</button>
+                onClick={() => updateProject(project.id, item => ({ ...item, milestones: item.milestones.map(value => value.id === milestone.id ? { ...value, done: !value.done } : value) }))}>{milestone.done ? <Check size={12} aria-hidden="true" /> : null}</button>
               <span className={milestone.done ? 'done' : undefined}>{milestone.title}</span>
               <button className="plan-icon-button" type="button" aria-label={`Delete milestone ${milestone.title}`}
                 onClick={() => updateProject(project.id, item => ({ ...item, milestones: item.milestones.filter(value => value.id !== milestone.id) }))}>×</button>
             </li>)}</ul>
-            <form className="life-inline-form" onSubmit={event => addMilestone(event, project)}>
-              <input required placeholder="Add milestone" aria-label={`New milestone for ${project.name}`} value={milestoneDrafts[project.id] ?? ''}
-                onChange={event => setMilestoneDrafts({ ...milestoneDrafts, [project.id]: event.target.value })} />
-              <button className="plan-button" type="submit" aria-label="Add milestone">＋ Add</button>
+            <form className="life-inline-form" noValidate onInput={clearMilestone} onSubmit={event => addMilestone(event, project)}>
+              <input name={'milestone-' + project.id} maxLength={200} required pattern={String.raw`.*\S.*`} data-error="Enter a milestone name" placeholder="Add milestone" aria-label={`New milestone for ${project.name}`} value={milestoneDrafts[project.id] ?? ''}
+                onChange={event => setMilestoneDrafts({ ...milestoneDrafts, [project.id]: event.target.value })} {...fieldProps(milestoneError, 'milestone-' + project.id)} />
+              <button className="plan-button" type="submit" aria-label="Add milestone"><Plus size={14} aria-hidden="true" /> Add</button>
+              <FieldMessage error={milestoneError} name={'milestone-' + project.id} />
             </form>
           </article>;
         })}
       </div>
       <section className="life-card work-task-card" aria-labelledby="work-tasks-heading">
         <h2 id="work-tasks-heading">Open work tasks</h2>
-        {taskError ? <p role="alert">{taskError}</p> : taskRows.length ? taskRows : <p>All clear.</p>}
+        {taskError ? <p role="alert">{taskError}</p> : taskRows.length ? taskRows : <div className="empty empty-action"><p>Open tasks in the Work category show here.</p><a className="plan-button compact" href="/dashboard?view=tasks">Add a work task</a></div>}
       </section>
     </div>
-    {editing && <PlannerDialog title={editing === 'new' ? 'New project' : 'Edit project'} close={closeDialog}><form onSubmit={save}>
+    {editing && <PlannerDialog title={editing === 'new' ? 'New project' : 'Edit project'} close={closeDialog}><form noValidate onInput={clearProject} onSubmit={save}>
       <div className="plan-form">
         {error && <p role="alert">{error}</p>}
-        <label>Project name<input required data-initial-focus value={draft.name} onChange={event => setDraft({ ...draft, name: event.target.value })} /></label>
+        <label>Project name<input name="name" maxLength={200} required pattern={String.raw`.*\S.*`} data-error="Enter a project name" data-initial-focus value={draft.name} onChange={event => setDraft({ ...draft, name: event.target.value })} {...fieldProps(projectError, 'name')} /><FieldMessage error={projectError} name="name" /></label>
         <label>Outcome (optional)<textarea rows={3} value={draft.outcome} onChange={event => setDraft({ ...draft, outcome: event.target.value })} /></label>
         <div className="plan-form-pair">
           <label>Due date<input type="date" value={draft.due} onChange={event => setDraft({ ...draft, due: event.target.value })} /></label>

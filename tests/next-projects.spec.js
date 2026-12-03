@@ -108,7 +108,8 @@ test('work task edits, completion and deletion use the same records as Tasks', a
   await work.getByRole('button', { name: 'Mark Publish the work release complete' }).click();
   await work.getByRole('button', { name: 'Delete Remove old work item' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Delete task', exact: true }).click();
-  await expect(work.getByText('All clear.')).toBeVisible();
+  await expect(work.getByText('Open tasks in the Work category show here.')).toBeVisible();
+  await expect(work.getByRole('link', { name: 'Add a work task' })).toHaveAttribute('href', '/dashboard?view=tasks');
   await page.getByRole('button', { name: 'Tasks', exact: true }).click();
   await page.getByRole('button', { name: 'Done', exact: true }).click();
   await page.getByRole('button', { name: 'Completed earlier' }).click();
@@ -116,4 +117,19 @@ test('work task edits, completion and deletion use the same records as Tasks', a
   await page.getByRole('button', { name: 'All', exact: true }).click();
   await expect(page.getByText('Personal item', { exact: true })).toBeVisible();
   await expect(page.getByText('Remove old work item', { exact: true })).toHaveCount(0);
+});
+
+test('empty Add project names the missing field inline instead of the browser bubble', async ({ page }) => {
+  await page.goto('/dashboard');
+  await openProjects(page);
+  await page.getByRole('button', { name: 'New project' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('button', { name: 'Add project' }).click();
+  const name = dialog.getByLabel('Project name');
+  await expect(dialog.getByRole('alert')).toHaveText('Enter a project name');
+  await expect(name).toHaveAttribute('aria-invalid', 'true');
+  await expect(name).toBeFocused();
+  expect(await name.evaluate(element => element.form.noValidate)).toBe(true);
+  await name.fill('Ship portfolio');
+  await expect(dialog.getByRole('alert')).toHaveCount(0);
 });

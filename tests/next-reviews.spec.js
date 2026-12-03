@@ -162,3 +162,18 @@ test('invalid stored reviews are preserved and an explicitly empty list stays em
   await expect(page.getByText('Add a question to start rating your week.')).toBeVisible();
   await expect(page.getByText('Unrated', { exact: true })).toBeVisible();
 });
+
+test('empty Save question names the missing field inline instead of the browser bubble', async ({ page }) => {
+  await page.goto('/dashboard');
+  await openReview(page);
+  await page.getByRole('button', { name: 'Add question', exact: true }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('button', { name: 'Save question' }).click();
+  const question = dialog.getByRole('textbox', { name: /^Review question/ });
+  await expect(dialog.getByRole('alert')).toHaveText('Enter a question');
+  await expect(question).toHaveAttribute('aria-invalid', 'true');
+  await expect(question).toBeFocused();
+  expect(await question.evaluate(element => element.form.noValidate)).toBe(true);
+  await question.fill('What mattered?');
+  await expect(dialog.getByRole('alert')).toHaveCount(0);
+});

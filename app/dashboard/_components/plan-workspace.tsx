@@ -6,6 +6,7 @@ import Modal from './planner-dialog';
 import { FieldMessage, fieldProps, useFieldError, type FieldError } from './use-field-error';
 import type { View } from './dashboard-shell';
 import { addDays, emptyPlan, formatDay, monday, PLAN_KEY, readPlan, today, type Event, type Habit, type Plan, type Task } from '../_lib/plan';
+import { Check, ChevronDown, ChevronRight, Circle, Diamond, Plus, Square, Sun } from 'lucide-react';
 
 export type PlanView = 'today' | 'week' | 'calendar' | 'tasks' | 'habits' | 'projects';
 const blankTask = { title: '', date: '', time: '', tag: 'Uncategorized', description: '' };
@@ -192,8 +193,8 @@ export default function PlanWorkspace({ view, areas, openView, onTaskCount, comm
     return <div className={'plan-row' + (task ? '' : ' event')} key={(task ? 'task-' : 'event-') + item.id}>
       {taskItem ? <button className={'plan-check' + (taskItem.done ? ' checked' : '')} aria-pressed={taskItem.done}
         aria-label={`Mark ${item.title} ${taskItem.done ? 'incomplete' : 'complete'}`}
-        onClick={() => save({ ...plan, tasks: plan.tasks.map(entry => entry.id === item.id ? { ...entry, done: !entry.done } : entry) })}>{taskItem.done ? '✓' : ''}</button> :
-        <span className="event-dot" aria-hidden="true">◇</span>}
+        onClick={() => save({ ...plan, tasks: plan.tasks.map(entry => entry.id === item.id ? { ...entry, done: !entry.done } : entry) })}>{taskItem.done ? <Check size={12} aria-hidden="true" /> : null}</button> :
+        <span className="event-dot" aria-hidden="true"><Diamond size={12} aria-hidden="true" /></span>}
       <button className={'plan-row-main' + (taskItem?.done ? ' done' : '')} onClick={edit}>
         <span>{!detailed && time && <b>{time} </b>}{item.title}</span>
         {meta && <small className="task-meta">{meta}</small>}
@@ -221,21 +222,22 @@ export default function PlanWorkspace({ view, areas, openView, onTaskCount, comm
     const hours = new Date().getHours();
     const greeting = hours < 12 ? 'Good morning' : hours < 17 ? 'Good afternoon' : 'Good evening';
     return <section className="plan-page today-page">
-      <PlanHeader label="Today" title={formatDay(date)}><button className="plan-button primary" onClick={() => addTask(date)}><span aria-hidden="true">+</span> Add task</button></PlanHeader>
+      <PlanHeader label="Today" title={formatDay(date)}><button className="plan-button primary" onClick={() => addTask(date)}><Plus size={14} aria-hidden="true" /> Add task</button></PlanHeader>
       {greetingName.trim() && <p className="today-greeting">{greeting}, {greetingName.trim()}</p>}
       <section className="plan-progress">
         <b>{complete} of {tasks.length} tasks completed</b><span>{percent}%</span>
         <i role="progressbar" aria-label="Today's task completion" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100}><em style={{ width: percent + '%' }} /></i>
         <small><span>Completed: {complete}</span><span>Remaining: {tasks.length - complete}</span></small>
       </section>
-      <section className="plan-list">{items.length ? items.map(item => row(item, item.task)) : <p className="empty">Nothing planned for today.</p>}</section>
+      <section className="plan-list">{items.length ? items.map(item => row(item, item.task)) : <div className="empty empty-action"><p>Today lists the tasks and events planned for this date.</p><button type="button" className="plan-button compact" onClick={() => addTask(date, true)}>Plan your first task</button></div>}</section>
     </section>;
   }
 
+  const viewSwitch = (current: 'calendar' | 'week') => <div className="task-filters" role="group" aria-label="Calendar view">{([['calendar', 'Month'], ['week', 'Week']] as const).map(([target, label]) => <button key={target} type="button" aria-pressed={current === target} onClick={() => { if (current !== target) openView(target); }}>{label}</button>)}</div>;
   function renderWeek() {
     const days = week(weekOffset);
     return <section className="plan-page week-page">
-      <PlanHeader label="Weekly planner" title={range(days)}><div className="plan-actions">
+      <PlanHeader label="Weekly planner" title={range(days)}><div className="plan-actions">{viewSwitch('week')}
         <button className="plan-button" onClick={() => setWeekOffset(weekOffset - 1)}>Previous Week</button>
         <button className="plan-button" onClick={() => setWeekOffset(0)}>Today</button>
         <button className="plan-button" onClick={() => setWeekOffset(weekOffset + 1)}>Next Week</button>
@@ -251,12 +253,12 @@ export default function PlanWorkspace({ view, areas, openView, onTaskCount, comm
               if (next.has(day)) next.delete(day);
               else next.add(day);
               return next;
-            })}>{collapsed ? '▸' : '▾'}</button>
+            })}>{collapsed ? <ChevronRight size={14} aria-hidden="true" /> : <ChevronDown size={14} aria-hidden="true" />}</button>
             <h2>{formatDay(day, { weekday: 'long' })} {shortDate(day)}</h2>
-            <button className="plan-button compact" aria-label={'Add task on ' + formatDay(day)} onClick={() => addTask(day)}><span aria-hidden="true">+</span> Add</button>
+            <button className="plan-button compact" aria-label={'Add task on ' + formatDay(day)} onClick={() => addTask(day)}><Plus size={14} aria-hidden="true" /> Add</button>
           </header>
           {!collapsed && <div className="week-items">{items.length ? items.map(item => row(item, item.task)) : <p className="empty">Nothing planned.</p>}</div>}
-          <button className="plan-button compact week-add-task" onClick={() => addTask(day)}><span aria-hidden="true">+</span> Add task</button>
+          <button className="plan-button compact week-add-task" onClick={() => addTask(day)}><Plus size={14} aria-hidden="true" /> Add task</button>
         </section>;
       })}</div>
     </section>;
@@ -268,7 +270,7 @@ export default function PlanWorkspace({ view, areas, openView, onTaskCount, comm
     const events = eventsOn(selected);
     return <section className="plan-page calendar-page">
       <PlanHeader label="Monthly planner" title={formatDay(month + '-01', { month: 'long', year: 'numeric' })}>
-        <div className="plan-actions">
+        <div className="plan-actions">{viewSwitch('calendar')}
           <button className="plan-button" onClick={() => changeMonth(-1)}>Previous Month</button>
           <button className="plan-button" onClick={() => selectDate(date)}>Today</button>
           <button className="plan-button" onClick={() => changeMonth(1)}>Next Month</button>
@@ -294,11 +296,11 @@ export default function PlanWorkspace({ view, areas, openView, onTaskCount, comm
         <aside className="calendar-detail">
           <section><p className="plan-eyebrow">{formatDay(selected)}</p><h2>Important events</h2>
             {events.length ? events.map(item => row(item, false)) : <p className="empty">No events on this date.</p>}
-            <button className="plan-button primary" onClick={() => setEditor({ kind: 'event', date: selected })}><span aria-hidden="true">+</span> Add event</button>
+            <button className="plan-button primary" onClick={() => setEditor({ kind: 'event', date: selected })}><Plus size={14} aria-hidden="true" /> Add event</button>
           </section>
           <section><h2>Weekly planner tasks</h2>
             {tasks.length ? tasks.map(item => row(item, true)) : <p className="empty">No tasks on this date.</p>}
-            <button className="plan-button compact" onClick={() => addTask(selected)}><span aria-hidden="true">+</span> Add task</button>
+            <button className="plan-button compact" onClick={() => addTask(selected)}><Plus size={14} aria-hidden="true" /> Add task</button>
           </section>
         </aside>
       </div>
@@ -317,17 +319,18 @@ export default function PlanWorkspace({ view, areas, openView, onTaskCount, comm
       if (group) group.push(item);
       else upcoming.set(item.date, [item]);
     }
-    const group = (label: string, caption: string, entries: Task[], marker: string) => entries.length > 0 && <section>
+    const group = (label: string, caption: string, entries: Task[], marker: ReactNode) => entries.length > 0 && <section>
       <h2 className="task-group"><span aria-hidden="true">{marker}</span>{label}<small>· {caption}</small><output>{entries.length}</output></h2>
       {entries.map(item => row(item, true, true))}
     </section>;
+    const hasTasks = plan.tasks.length > 0;
     return <section className="plan-page tasks-page">
       <PlanHeader label={openCount(plan.tasks) + ' open today and overdue'} title="Tasks"><div className="plan-actions">
-        <div className="task-filters" role="group" aria-label="Task status">{filters.map(([value, label]) => <button key={value} aria-pressed={filter === value} onClick={() => setFilter(value)}>{label}</button>)}</div>
-        <button className="plan-button primary" onClick={() => addTask(date, true)}><span aria-hidden="true">+</span> New task</button>
+        {hasTasks && <div className="task-filters" role="group" aria-label="Task status">{filters.map(([value, label]) => <button key={value} aria-pressed={filter === value} onClick={() => setFilter(value)}>{label}</button>)}</div>}
+        <button className="plan-button primary" onClick={() => addTask(date, true)}><Plus size={14} aria-hidden="true" /> New task</button>
       </div></PlanHeader>
-      <div className="task-areas" role="group" aria-label="Life area">{['All areas', ...categories].map(category => <button key={category}
-        className="plan-chip" data-category={category} aria-pressed={category === area} onClick={() => setArea(category)}>{category}</button>)}</div>
+      {hasTasks && <div className="task-areas" role="group" aria-label="Life area">{['All areas', ...categories].map(category => <button key={category}
+        className="plan-chip" data-category={category} aria-pressed={category === area} onClick={() => setArea(category)}>{category}</button>)}</div>}
       <form className="task-quick" noValidate onInput={clearQuick} onSubmit={event => {
         event.preventDefault();
         const form = event.currentTarget;
@@ -337,18 +340,20 @@ export default function PlanWorkspace({ view, areas, openView, onTaskCount, comm
         input.setCustomValidity('Enter a task title.');
         checkQuick(form);
       }}>
-        <button type="submit" aria-label="Save quick task">＋</button>
-        <input name="quick" aria-label="Add a task" placeholder="Add a task · try “Call bank @3pm 15m #money”" required pattern={String.raw`.*\S.*`} autoComplete="off" onInput={event => event.currentTarget.setCustomValidity('')} {...fieldProps(quickError, 'quick')} />
-        <button type="button" className="quick-command" aria-label="Open command search" onClick={() => setCommandOpen(true)}>⌘K</button>
+        <button type="submit" aria-label="Save quick task"><Plus size={14} aria-hidden="true" /></button>
+        <input name="quick" maxLength={200} aria-label="Add a task" placeholder="Add a task · try “Call bank @3pm 15m #money”" required pattern={String.raw`.*\S.*`} data-error="Enter a task title." autoComplete="off" {...fieldProps(quickError, 'quick')} />
+        <button type="button" className="quick-command" aria-label="⌘K Open command search" onClick={() => setCommandOpen(true)}>⌘K</button>
       </form>
       <FieldMessage error={quickError} name="quick" />
       <div className="plan-list">
-        {!tasks.length && <p className="empty">No tasks match.</p>}
-        {group('Overdue', 'move or finish these first', overdue, '•')}
-        {group('Today', shortDate(date), current, '☼')}
-        {[...upcoming].map(([day, entries]) => <div key={day}>{group(day === addDays(date, 1) ? 'Tomorrow' : formatDay(day, { weekday: 'long' }), shortDate(day), entries, '□')}</div>)}
+        {!hasTasks ? <div className="empty empty-action"><p>Tasks keep track of what you need to do and when.</p>
+          <button type="button" className="plan-button compact" onClick={() => addTask(date, true)}>Add first task</button></div>
+          : !tasks.length && <p className="empty">No tasks match.</p>}
+        {group('Overdue', 'move or finish these first', overdue, <Circle size={8} aria-hidden="true" />)}
+        {group('Today', shortDate(date), current, <Sun size={14} aria-hidden="true" />)}
+        {[...upcoming].map(([day, entries]) => <div key={day}>{group(day === addDays(date, 1) ? 'Tomorrow' : formatDay(day, { weekday: 'long' }), shortDate(day), entries, <Square size={14} aria-hidden="true" />)}</div>)}
         {completed.length > 0 && <>
-          <button className="task-group" aria-expanded={showDone} onClick={() => setShowDone(!showDone)}><span aria-hidden="true">{showDone ? '⌄' : '›'}</span>Completed earlier<output>{completed.length}</output></button>
+          <button className="task-group" aria-expanded={showDone} onClick={() => setShowDone(!showDone)}><span aria-hidden="true">{showDone ? <ChevronDown size={14} /> : <ChevronRight size={14} />}</span>Completed earlier<output>{completed.length}</output></button>
           {showDone && completed.map(item => row(item, true, true))}
         </>}
       </div>
@@ -398,9 +403,9 @@ export default function PlanWorkspace({ view, areas, openView, onTaskCount, comm
                   else delete updated[day];
                   save({ ...plan, [kind]: plan[kind].map(item => item.id === habit.id ? { ...item, days: updated } : item) });
                 }} />
-                <span aria-hidden="true">✓</span>
+                <span aria-hidden="true"><Check size={14} aria-hidden="true" /></span>
               </label></td>)}
-              <td><span className="habit-streak"><span aria-hidden="true">◆</span>{streak(habit, date)}</span></td>
+              <td><span className="habit-streak"><span aria-hidden="true"><Diamond size={12} aria-hidden="true" /></span>{streak(habit, date)}</span></td>
               <td><div className="habit-actions">
                 <button className="plan-button compact" id={`habit-edit-${kind}-${habit.id}`} aria-label={'Edit ' + habit.name} onClick={() => setEditor({ kind, item: habit })}>Edit</button>
                 <button className="plan-icon-button" aria-label={'Delete ' + habit.name} onClick={() => setEditor({ kind: 'delete', collection: kind, id: habit.id, name: habit.name })}>
@@ -422,9 +427,9 @@ export default function PlanWorkspace({ view, areas, openView, onTaskCount, comm
           const name = String(fields.get('name')).trim();
           if (name && save({ ...plan, [kind]: [...plan[kind], { id: crypto.randomUUID(), name, tag: String(fields.get('category')), days: {} }] })) form.reset();
         }}>
-          <input name="name" aria-label={avoidance ? 'Habit to avoid' : 'Habit name'} required pattern={String.raw`.*\S.*`} placeholder={avoidance ? 'Habit to leave, e.g. Late-night scrolling' : 'New habit, e.g. Sleep by 11 PM'} {...fieldProps(habitForms[kind].error, 'name')} />
+          <input name="name" maxLength={200} aria-label={avoidance ? 'Habit to avoid' : 'Habit name'} required pattern={String.raw`.*\S.*`} data-error={avoidance ? 'Enter a habit to avoid' : 'Enter a habit name'} placeholder={avoidance ? 'Habit to leave, e.g. Late-night scrolling' : 'New habit, e.g. Sleep by 11 PM'} {...fieldProps(habitForms[kind].error, 'name')} />
           <CategorySelect value="Work" label={avoidance ? 'Avoidance category' : 'Habit category'} options={habitCategories} />
-          <button className={'plan-button' + (avoidance ? '' : ' primary')} type="submit"><span aria-hidden="true">+</span> {addLabel}</button>
+          <button className={'plan-button' + (avoidance ? '' : ' primary')} type="submit"><Plus size={14} aria-hidden="true" /> {addLabel}</button>
           <FieldMessage error={habitForms[kind].error} name="name" />
         </form>
       </section>;
@@ -460,8 +465,9 @@ export default function PlanWorkspace({ view, areas, openView, onTaskCount, comm
     if (!('date' in editor)) {
       const { kind, item } = editor;
       return <Modal title={kind === 'avoidance' ? 'Edit habit to avoid' : 'Edit habit'} close={closeEditor}>
-        <form onSubmit={event => {
+        <form noValidate onInput={clearEditor} onSubmit={event => {
           event.preventDefault();
+          if (!checkEditor(event.currentTarget)) return;
           const fields = new FormData(event.currentTarget);
           const name = String(fields.get('name')).trim();
           const target = fields.get('kind');
@@ -480,7 +486,7 @@ export default function PlanWorkspace({ view, areas, openView, onTaskCount, comm
           closeEditor();
           if (moved) requestAnimationFrame(() => document.getElementById(`habit-edit-${target}-${id}`)?.focus());
         }}>
-          <div className="plan-form"><label>Habit<input name="name" defaultValue={item.name} required pattern={String.raw`.*\S.*`} data-initial-focus /></label>
+          <div className="plan-form"><label>Habit<input name="name" maxLength={200} defaultValue={item.name} required pattern={String.raw`.*\S.*`} data-error="Enter a habit name" data-initial-focus {...fieldProps(editorError, 'name')} /><FieldMessage error={editorError} name="name" /></label>
             <label>Category<CategorySelect value={item.tag} options={habitCategories} /></label>
             <label>Habit type<select name="kind" defaultValue={kind}>
               <option value="habits">Positive habit</option><option value="avoidance">Habit to avoid</option>
@@ -516,15 +522,15 @@ export default function PlanWorkspace({ view, areas, openView, onTaskCount, comm
     return <Modal title={(item ? 'Edit ' : 'Add ') + kind} close={closeEditor}>
       <form noValidate onSubmit={submit} onInput={clearEditor}>
         <div className="plan-form">
-          <label>Title *<input name="title" aria-label={kind === 'task' ? 'Task title' : 'Event title'} defaultValue={item?.title} required pattern={String.raw`.*\S.*`} data-initial-focus {...fieldProps(editorError, 'title')} /><FieldMessage error={editorError} name="title" /></label>
+          <label>Title *<input name="title" maxLength={200} aria-label={kind === 'task' ? 'Task title' : 'Event title'} defaultValue={item?.title} required pattern={String.raw`.*\S.*`} data-error={'Enter ' + (kind === 'task' ? 'a task' : 'an event') + ' title'} data-initial-focus {...fieldProps(editorError, 'title')} /><FieldMessage error={editorError} name="title" /></label>
           <div className="plan-form-pair">
-            <label>Date<input name="date" aria-label={kind === 'task' ? 'Task date' : 'Event date'} type="date" defaultValue={editor.date} required {...fieldProps(editorError, 'date')} /><FieldMessage error={editorError} name="date" /></label>
+            <label>Date<input name="date" aria-label={kind === 'task' ? 'Task date' : 'Event date'} type="date" defaultValue={editor.date} required data-error={'Choose the ' + kind + ' date'} {...fieldProps(editorError, 'date')} /><FieldMessage error={editorError} name="date" /></label>
             <label>Time (optional)<input name="time" aria-label={kind === 'task' ? 'Task time' : 'Event time'} type="time" defaultValue={item?.time} /></label>
           </div>
           {editor.kind === 'task' && <label>Category<CategorySelect value={editor.item?.tag ?? 'Uncategorized'} label="Task category" /></label>}
           <label>Description (optional)<textarea name="description" aria-label={kind === 'task' ? 'Task description' : 'Event description'} defaultValue={item?.description} rows={3} /></label>
           {editor.kind === 'task' && editor.showDetails && <div className="plan-form-pair task-options">
-            <label>Duration (minutes)<input name="duration" aria-label="Duration (minutes)" type="number" min={5} max={600} defaultValue={editor.item?.duration ?? 30} required {...fieldProps(editorError, 'duration')} /><FieldMessage error={editorError} name="duration" /></label>
+            <label>Duration (minutes)<input name="duration" aria-label="Duration (minutes)" type="number" min={5} max={600} defaultValue={editor.item?.duration ?? 30} required data-error="Enter a duration from 5 to 600 minutes" {...fieldProps(editorError, 'duration')} /><FieldMessage error={editorError} name="duration" /></label>
             <label><input name="focus" type="checkbox" defaultChecked={editor.item?.focus} /> Deep focus</label>
           </div>}
         </div>
@@ -550,14 +556,14 @@ export default function PlanWorkspace({ view, areas, openView, onTaskCount, comm
     {content}
     {!storageError && renderEditor()}
     {commandOpen && !editor && <Modal title="Search or command" close={closeCommand}>
-      <form className="plan-form command-form" onSubmit={event => { event.preventDefault(); if (quickAdd(command)) closeCommand(); }}>
+      <form className="plan-form command-form" noValidate onSubmit={event => { event.preventDefault(); if (quickAdd(command)) closeCommand(); }}>
         <label>Search Plan<input value={command} onChange={event => setCommand(event.target.value)} data-initial-focus /></label>
         <div className="command-results">
           {areas.filter(({ label }) => label.toLowerCase().includes(query)).map(({ view: target, label }) =>
             <button type="button" className="plan-button" key={target} onClick={() => { closeCommand(); openView(target); }}>{label}</button>)}
           {!storageError && query && plan.tasks.filter(task => task.title.toLowerCase().includes(query)).slice(0, 6).map(task =>
             <button type="button" className="plan-button" key={task.id} onClick={() => { if (view === null) openView('tasks'); closeCommand(); taskEditor(task, true); }}>{task.title}</button>)}
-          {!storageError && query && parseQuick(command, date).title && <button className="plan-button primary" type="submit">＋ Add “{parseQuick(command, date).title}”</button>}
+          {!storageError && query && parseQuick(command, date).title && <button className="plan-button primary" type="submit"><Plus size={14} aria-hidden="true" /> Add “{parseQuick(command, date).title}”</button>}
         </div>
       </form>
     </Modal>}

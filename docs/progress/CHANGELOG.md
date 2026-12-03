@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### Front-end final
+- Every form uses the shared inline error (no browser bubble); the message names the field, focus moves to it and it gets aria-invalid.
+- Tasks and Screen time explain themselves when empty ("Add first task", "Track your first app"); Tasks filters stay hidden until the first task.
+- Settings no longer has a hydration error (fixed currency list incl. SLE and SLL).
+- Every dialog is a native modal: named, focus kept inside (Tab wraps), Escape closes, focus returns to the opener; the phone All areas sheet too.
+- Habits and Expenses tables at 390px scroll in their own box with a "Swipe sideways" hint.
+- Unknown ?view= opens the nearest area (screen -> Screen time) or Today, and the address is replaced.
+- Added a tab icon (no more favicon 404); fixed phone tab bar and calendar contrast; command button names match their visible text.
+- Removed unused task-editor, calendar-editor and habit-editor; added a sweep test of all 13 areas x desktop/phone x light/dark (axe, console, overflow).
+
 ### Front-end polish
 
 - Tasks quick-add shows an inline error under the box instead of the browser bubble.
