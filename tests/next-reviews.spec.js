@@ -57,7 +57,8 @@ test('reviews keep ratings and multiline notes, support editing and preserve arc
   await page.clock.fastForward(1200);
   await expect(page.getByText('Weekly review · 4 Jan – 10 Jan')).toBeVisible();
   await expect(rating(page, 'What went well this week?')).toHaveValue('');
-  await page.getByLabel('Review week').selectOption('2026-12-28');
+  await page.getByRole('button', { name: 'Previous review week' }).click();
+  await expect(page.getByRole('button', { name: 'Next review week' })).toBeEnabled();
   await expect(page.getByRole('heading', { name: 'What truly mattered?' })).toBeVisible();
   await expect(page.locator('.review-saved-note').first()).toBeVisible();
   expect(await page.locator('.review-saved-note').filter({ hasText: 'Protected quiet mornings.' }).textContent()).toBe(note);
@@ -132,7 +133,7 @@ test('legacy import is repeatable, retains removed questions in history and prot
   await expect(page.getByText('Imported 3 review records.')).toBeVisible();
   await openReview(page);
   await page.getByLabel('Note for How was focus?').fill('New note');
-  await page.getByLabel('Review week').selectOption('2026-12-21');
+  await page.getByRole('button', { name: /^Open review for Week of 21 Dec/ }).click();
   await expect(page.getByRole('heading', { name: 'Historic question' })).toBeVisible();
   await expect(page.getByText('Earlier answer')).toBeVisible();
   await openImport(page);
@@ -195,4 +196,9 @@ test('past weekly reviews stay listed on the page and open read-only', async ({ 
 test('with no past weeks the Past reviews card explains itself', async ({ page }) => {
   await page.goto('/dashboard?view=review');
   await expect(page.getByRole('region', { name: 'Past reviews' }).getByText(/A new week starts every Monday/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Next review week' })).toBeDisabled();
+  await page.getByRole('button', { name: 'Previous review week' }).click();
+  await expect(page.getByText('No answers were saved for this week.')).toBeVisible();
+  await page.getByRole('button', { name: 'Next review week' }).click();
+  await expect(page.getByRole('button', { name: 'Next review week' })).toBeDisabled();
 });

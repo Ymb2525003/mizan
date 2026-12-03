@@ -128,12 +128,11 @@ export default function WeeklyReviewEditor({ currency }: { currency: string }) {
   return <section className="plan-page life-page review-page" aria-labelledby="review-heading">
     <header className="plan-header">
       <div><p>Weekly review{range && ' · ' + range}</p><h1 id="review-heading">Look back, then plan</h1></div>
-      {pastWeeks.length > 0 && <label className="review-history">Review week
-        <select value={selection} onChange={event => { setMessage(''); setSelection(event.target.value); }}>
-          <option value="">Current week</option>
-          {pastWeeks.map(item => <option value={item} key={item}>Week of {formatDay(item, { day: 'numeric', month: 'short', year: 'numeric' })}</option>)}
-        </select>
-      </label>}
+      {week && <div className="plan-actions habit-week review-week">
+        <button type="button" className="week-collapse" aria-label="Previous review week" onClick={() => { setMessage(''); setSelection(addDays(week, -7)); }}>‹</button>
+        <b>{range}</b>
+        <button type="button" className="week-collapse" aria-label="Next review week" disabled={isCurrent} onClick={() => { setMessage(''); const next = addDays(week, 7); setSelection(next >= currentWeek ? '' : next); }}>›</button>
+      </div>}
     </header>
     <div className="life-stats review-stats" role="group" aria-label="Weekly performance">
       {[

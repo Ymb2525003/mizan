@@ -18,7 +18,7 @@
   padding: clamp(14px, 1.26vw, 24px);
 }
 .review-question h3 { font-size: var(--plan-text); margin: .25em 0 0; }
-.review-history, .review-rating { align-items: center; color: var(--dashmuted); display: flex; flex-wrap: wrap; font-size: var(--plan-small); gap: 10px; }
+.review-rating { align-items: center; color: var(--dashmuted); display: flex; flex-wrap: wrap; font-size: var(--plan-small); gap: 10px; }
 .review-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .mizan-dashboard .review-page :is(select, textarea) {
   background: var(--field);
