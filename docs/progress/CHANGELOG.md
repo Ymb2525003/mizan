@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Front-end full fix (PR #4) - milestone 004 complete
+- Sign-in: 3D balance scale with floating app cards; follows the saved theme (light by default), not the device setting.
+- Settings: Download backup and Restore from backup (confirm first; only Mizan keys restored).
+- Phone search in the All areas sheet; phone text at least 12px; 44px delete targets on touch screens.
+- Fitness on the shared button look with a delete dialog; trash icons on Expenses and Debt.
+- One focus outline colour; one muted-text colour per theme; 30 unused CSS classes and the old green global button removed.
+- Full Playwright suite: 159 passed on a fresh build.
+
 ### Front-end final
 - Review-skill fixes: security headers (no framing, nosniff, referrer policy), sign-in form posts instead of GET, Forgot password shows its own note, sign-in focus ring restored, email spellcheck off, theme colour for phones, no tap delay, 30 unused style rules removed.
 - Every form uses the shared inline error (no browser bubble); the message names the field, focus moves to it and it gets aria-invalid.

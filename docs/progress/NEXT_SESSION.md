@@ -1,5 +1,7 @@
 # Next session
 
+**Milestone 004 is complete (PR #4 merged, 2026-12-04).** The front end is frozen. Next: milestone 005 (real login), then 006 (MongoDB Atlas per-user storage), then data import, then 008 (deploy on Vercel). Always run `npm.cmd run build` before `npm.cmd test`: Playwright serves the last production build.
+
 **Front-end final (feat/frontend-final):** front end frozen after this PR. Full Playwright run 151 passed, 0 failed, incl. tests/next-sweep.spec.js (13 areas x desktop/phone x light/dark). Scorecard: docs/work/scorecard.md. Next: backend (milestones 005 auth, 006 database).
 
 **Front-end polish (from FRONTEND-FIX-PLAN.md):** done - top 5 fixes, the smaller polish list and the nine BUG-010 tests (full Playwright run 83 passed, 0 failed).
