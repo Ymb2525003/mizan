@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useState, useSyncExternalStore } from 'react';
+import { useRef, useState, useSyncExternalStore, type ChangeEvent } from 'react';
 import Modal from './planner-dialog';
 import ReviewImport from './review-import';
 import { currencies, SETTINGS_KEY, THEME_KEY, type Settings, type Theme } from '../_lib/settings';
@@ -40,22 +40,69 @@ export default function SettingsPage({ theme, settings, error, changeTheme, upda
   const [feedback, setFeedback] = useState('');
   const [dataError, setDataError] = useState(false);
   const [resetOpen, setResetOpen] = useState(false);
+  const [restore, setRestore] = useState<Record<string, string> | null>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
 
-  async function copyData() {
+  function readBackup() {
     setDataError(false);
     setCopyFallback('');
-    let backup: string;
     try {
       const stores = Object.fromEntries(previewKeys.flatMap(key => {
         const value = localStorage.getItem(key);
         return value === null ? [] : [[key, value]];
       }));
-      backup = JSON.stringify({ format: 'mizan-preview', version: 1, stores }, null, 2);
+      return JSON.stringify({ format: 'mizan-preview', version: 1, stores }, null, 2);
     } catch {
       setDataError(true);
       setFeedback('Preview data could not be read.');
-      return;
+      return null;
     }
+  }
+
+  function downloadData() {
+    const backup = readBackup();
+    if (backup === null) return;
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob([backup], { type: 'application/json' }));
+    link.download = 'mizan-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+    link.click();
+    URL.revokeObjectURL(link.href);
+    setFeedback('Backup file downloaded.');
+  }
+
+  async function pickBackup(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    setDataError(false);
+    try {
+      const parsed = JSON.parse(await file.text());
+      const stores = parsed?.format === 'mizan-preview' && parsed.stores && typeof parsed.stores === 'object' ? parsed.stores : null;
+      // Only known Mizan keys with text values are restored; anything else in the file is ignored.
+      const entries = stores ? Object.entries(stores).filter(([key, value]) => previewKeys.includes(key) && typeof value === 'string') : [];
+      if (!entries.length) throw new Error('empty backup');
+      setRestore(Object.fromEntries(entries) as Record<string, string>);
+    } catch {
+      setDataError(true);
+      setFeedback('That file is not a Mizan backup.');
+    }
+  }
+
+  function restoreData() {
+    if (!restore) return;
+    try {
+      for (const key of previewKeys) localStorage.removeItem(key);
+      for (const [key, value] of Object.entries(restore)) localStorage.setItem(key, value);
+      window.location.reload();
+    } catch {
+      setDataError(true);
+      setFeedback('Could not finish restoring. Check browser storage.');
+    }
+  }
+
+  async function copyData() {
+    const backup = readBackup();
+    if (backup === null) return;
     try {
       await navigator.clipboard.writeText(backup);
       setFeedback('Preview data copied.');
@@ -119,11 +166,14 @@ export default function SettingsPage({ theme, settings, error, changeTheme, upda
       </section>
       <section className="life-card" aria-labelledby="preview-data">
         <h2 id="preview-data">Your data</h2>
-        <p>Your preview data is stored in this browser on this device.</p>
+        <p>Your preview data is stored in this browser on this device. Download a backup to keep it safe or move it to another browser.</p>
         <div className="reflect-settings-actions">
+          <button className="plan-button" type="button" onClick={downloadData}>Download backup</button>
+          <button className="plan-button" type="button" onClick={() => fileInput.current?.click()}>Restore from backup</button>
           <button className="plan-button" type="button" onClick={copyData}>Copy data as JSON</button>
           <button className="plan-button danger" type="button" onClick={() => setResetOpen(true)}>Reset preview data</button>
         </div>
+        <input ref={fileInput} type="file" accept="application/json,.json" hidden aria-label="Backup file" onChange={pickBackup} />
         {feedback && <p role={dataError ? 'alert' : 'status'}>{feedback}</p>}
         {copyFallback && <label className="settings-export">Exported preview data<textarea readOnly rows={4} value={copyFallback} onFocus={event => event.currentTarget.select()} /></label>}
         <ReviewImport />
@@ -133,6 +183,10 @@ export default function SettingsPage({ theme, settings, error, changeTheme, upda
       <p className="plan-dialog-message">This removes your preview profile, settings, and planner records from this browser. Copy your data first if you want to keep a record.</p>
       {dataError && <p className="plan-dialog-message" role="alert">{feedback}</p>}
       <footer><button className="plan-button" type="button" data-initial-focus onClick={() => setResetOpen(false)}>Cancel</button><button className="plan-button danger" type="button" onClick={resetData}>Reset preview data</button></footer>
+    </Modal>}
+    {restore && <Modal title="Restore from backup?" close={() => setRestore(null)}>
+      <p className="plan-dialog-message">This replaces everything in this browser with the backup file. Download a backup of the current data first if you want to keep it.</p>
+      <footer><button className="plan-button" type="button" data-initial-focus onClick={() => setRestore(null)}>Cancel</button><button className="plan-button danger" type="button" onClick={restoreData}>Replace my data</button></footer>
     </Modal>}
   </section>;
 }

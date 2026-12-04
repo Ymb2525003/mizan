@@ -8,7 +8,7 @@ import { categoryColors, cents, FINANCE_KEY, financeDays, isCalendarDate, isMone
 import { legacyExpenses } from '../_lib/legacy-finance';
 import { localDate, readSpirituality, SADAQAH_CHANGED, SPIRITUALITY_KEY, type SadaqahEntry } from '../_lib/spirituality';
 import './finance.css';
-import { BookOpen, CalendarDays, Minus, Pencil, Search, TrendingDown, TrendingUp } from 'lucide-react';
+import { BookOpen, CalendarDays, Minus, Pencil, Search, Trash2, TrendingDown, TrendingUp } from 'lucide-react';
 
 const linkedCategory = { id: 'spirituality:sadaqah', name: 'Charity', color: 'rose' };
 type LedgerExpense = Expense & { source?: 'spirituality' };
@@ -289,7 +289,7 @@ export default function FinanceEditor({ currency, openSpirituality }: { currency
               <button type="button" className="finance-category-filter" aria-pressed={selected} onClick={() => setFilter(selected ? 'all' : item.id)}><span className="finance-dot" aria-hidden="true" />{item.name}</button>
               {item !== linkedCategory && <div className="finance-row-actions">
                 <button type="button" className="plan-button compact" aria-label={'Edit ' + item.name} onClick={() => { setColor(item.color); openDialog({ kind: 'category', item }); }}>Edit</button>
-                <button type="button" className="plan-button compact finance-delete" aria-label={'Delete ' + item.name} onClick={() => openDialog({ kind: 'delete-category', item })}>⌫</button>
+                <button type="button" className="plan-button compact finance-delete" aria-label={'Delete ' + item.name} onClick={() => openDialog({ kind: 'delete-category', item })}><Trash2 size={16} aria-hidden="true" /></button>
               </div>}
             </div>
             <strong className="finance-category-amount">{money(total)}</strong>
@@ -328,7 +328,7 @@ export default function FinanceEditor({ currency, openSpirituality }: { currency
                 <td><div className="finance-row-actions">
                   {item.source ? <button type="button" className="plan-button compact" onClick={openSpirituality}>Manage in Spirituality</button> : <>
                     <button type="button" className="plan-button compact" aria-label={'Edit ' + item.title} onClick={() => openDialog({ kind: 'expense', item })}>Edit</button>
-                    <button type="button" className="plan-button compact finance-delete" aria-label={'Delete ' + item.title} onClick={() => openDialog({ kind: 'delete-expense', item })}>⌫</button>
+                    <button type="button" className="plan-button compact finance-delete" aria-label={'Delete ' + item.title} onClick={() => openDialog({ kind: 'delete-expense', item })}><Trash2 size={16} aria-hidden="true" /></button>
                   </>}
                 </div></td>
               </tr>;
