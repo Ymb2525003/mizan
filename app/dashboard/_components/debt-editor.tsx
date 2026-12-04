@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Trash2 } from 'lucide-react';
 import { FinanceStat } from './finance-editor';
 import LegacyFinanceDialog from './legacy-finance-dialog';
 import PlannerDialog from './planner-dialog';
@@ -191,7 +192,7 @@ export default function DebtEditor({ currency }: { currency: string }) {
               <div><strong>{money(cents(payment.amount))}</strong><p>{payment.direction === 'paid' ? 'Paid' : 'Received'}{payment.note && ' · ' + payment.note}</p></div>
               <div className="finance-row-actions">
                 <button type="button" className="plan-button compact" aria-label={'Edit payment of ' + money(cents(payment.amount))} onClick={() => open({ kind: 'payment', debt, payment })}>Edit</button>
-                <button type="button" className="plan-button compact finance-delete" aria-label={'Delete payment of ' + money(cents(payment.amount))} onClick={() => open({ kind: 'delete-payment', debt, payment })}>×</button>
+                <button type="button" className="plan-button compact finance-delete" aria-label={'Delete payment of ' + money(cents(payment.amount))} onClick={() => open({ kind: 'delete-payment', debt, payment })}><Trash2 size={16} aria-hidden="true" /></button>
               </div>
             </li>)}</ul>
           </section>}
