@@ -1,5 +1,11 @@
 # Progress
 
+## Production authentication (005)
+
+NextAuth 4 with Google OAuth provides server-verified sessions and access to the account dashboard. The dashboard shows the current account and supports sign-out. The planner remains available in explicit browser preview mode, and signed-in planner storage is scoped to 006. Live OAuth verification is blocked because this workspace has no Google OAuth client configured. Follow the [authentication guide](../authentication.md) to configure a test client.
+
+Lint, type checking, the production build, and the five Playwright authentication cases passed. The Dashboard and Debt rerun passed all 18 cases after simultaneous browser runs collided in their trace directory. The two suites now use distinct artifact directories. There is no separate unit-test runner. The production dependency audit reported zero advisories.
+
 ## Financial import (004)
 
 The original `lifepulse.os.v2` data remains in the original browser context. The preview imports a JSON export only after review and confirmation, independently for Expenses and Debt. Financial identifiers are retained, currency must match, and conflicting record IDs abort the import. Existing category names are preserved when an import adds a separate category with the same name. Legacy payments retain their original direction as repayments made by the user. No authentication or database changes were needed for the preview.
@@ -98,9 +104,9 @@ Lint, TypeScript and the production build passed. All 8 Reflect Playwright tests
 
 ## Upcoming
 
-004 — Remaining work includes the older browser-suite coverage in BUG-010, debt and full settings parity, and an explicit migration design for standalone data. The four Life Areas and linked preview Expenses retain their existing storage keys and validate saves. Production authentication and MongoDB persistence follow planner migration.
+Finish 005 with a real Google account and verify the auth branch on GitHub. After closure, 006 covers MongoDB Atlas storage and legacy data migration.
 
-## Repository synchronization
+## Milestone 004 repository history
 
 - Current branch: `codex/dark-plan-reference`.
 - GitHub remote: `origin` points to `https://github.com/Ymb2525003/mizan.git`.
@@ -112,4 +118,4 @@ The Screen Time slice uses `mizan.preview.screen-time.v1` for named apps in five
 
 ## Roadmap completion
 
-3 of 8 milestones complete (37.5%).
+4 of 8 milestones complete (50%). Milestone 004 closed on 2026-12-04.

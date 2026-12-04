@@ -1,6 +1,6 @@
 # Next session
 
-**Milestone 004 is complete (PR #4 merged, 2026-12-04).** The front end is frozen. Next: milestone 005 (real login), then 006 (MongoDB Atlas per-user storage), then data import, then 008 (deploy on Vercel). Always run `npm.cmd run build` before `npm.cmd test`: Playwright serves the last production build.
+**Milestone 005 is blocked on live Google OAuth verification.** The Google OAuth integration is on `codex/production-auth`. Configure a Google web client in the project's Cloud account and populate the ignored `.env.local` using the [authentication guide](../authentication.md). Verify sign-in, cancellation, reload, and sign-out with a Google test user. Close 005 before starting 006 (MongoDB Atlas and data migration), followed by 007 (accessibility and responsive quality) and 008 (release readiness and Vercel). Run `npm.cmd run build` before `npm.cmd run test:auth` and `npm.cmd test`.
 
 **Front-end final (feat/frontend-final):** front end frozen after this PR. Full Playwright run 151 passed, 0 failed, incl. tests/next-sweep.spec.js (13 areas x desktop/phone x light/dark). Scorecard: docs/work/scorecard.md. Next: backend (milestones 005 auth, 006 database).
 

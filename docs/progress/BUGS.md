@@ -2,6 +2,8 @@
 
 | ID | Type | Description | Status | Resolution / next action |
 | --- | --- | --- | --- | --- |
+| BLK-002 | Authentication | Google OAuth client credentials and a registered callback URL are required to verify live sign-in and consent. | Open | Configure the Google web client using the [authentication guide](../authentication.md) and verify sign-in, cancellation, session reload, and sign-out. |
+| DEBT-010 | Development dependency | The full npm audit flags the existing `cross-spawn@7.0.6` development dependency. The production-only audit reports zero advisories. | Open | Update the development dependency chain and rerun both audits. |
 
 | BUG-025 | Accessibility | Five forms showed the browser bubble; error text did not name the field. | Fixed | All forms use use-field-error.tsx with named messages, focus and aria-invalid. |
 | BUG-026 | Hydration | Settings currency list differed between server and browser (SLE vs SLL). | Fixed | Fixed currency list; names shown after hydration. |

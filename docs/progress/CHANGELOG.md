@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Production authentication (005)
+
+- Added Google sign-in with NextAuth, server-verified account sessions, dashboard access control, and sign-out.
+- Kept the browser-only planner behind explicit preview configuration. Signed-in planner data is scoped to milestone 006.
+- Added separate browser integration tests for auth. Live Google OAuth requires a configured test client.
+
 ### Front-end full fix (PR #4) - milestone 004 complete
 - Sign-in: 3D balance scale with floating app cards; follows the saved theme (light by default), not the device setting.
 - Settings: Download backup and Restore from backup (confirm first; only Mizan keys restored).

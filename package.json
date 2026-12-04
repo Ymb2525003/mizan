@@ -8,7 +8,8 @@
     "start": "next start --hostname 127.0.0.1 --port 35575",
     "lint": "eslint app",
     "typecheck": "tsc --noEmit",
-    "test": "playwright test"
+    "test": "playwright test",
+    "test:auth": "playwright test --config playwright.auth.config.js"
   },
   "keywords": [],
   "author": "",
@@ -27,6 +28,7 @@
   "dependencies": {
     "lucide-react": "^1.86.0",
     "next": "^16.4.6",
+    "next-auth": "4.24.15",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   }
