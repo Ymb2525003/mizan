@@ -23,10 +23,12 @@ for (const view of views) for (const [size, viewport] of Object.entries(sizes)) 
   });
 }
 
-// Sign-in page at desktop and phone, light and dark: axe clean (errors shown), no sideways scroll, big enough show-password button.
+// Sign-in page at desktop and phone, in the saved light and dark theme: axe clean (errors shown), no sideways scroll, big enough show-password button.
 for (const [size, viewport] of Object.entries(sizes)) for (const theme of ['light', 'dark']) {
   test(`sweep sign-in ${size} ${theme}`, async ({ page }) => {
-    await page.emulateMedia({ colorScheme: theme });
+    // The saved Mizan theme decides (light by default); the device setting is the opposite on purpose to prove it is ignored.
+    await page.emulateMedia({ colorScheme: theme === 'dark' ? 'light' : 'dark' });
+    await page.addInitScript(value => localStorage.setItem('mizan.preview.theme.v1', value), theme);
     await page.setViewportSize(viewport);
     await page.goto('/');
     await page.getByRole('button', { name: /sign in/i }).click();
