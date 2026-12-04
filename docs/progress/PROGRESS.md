@@ -6,6 +6,8 @@ NextAuth 4 with Google OAuth provides server-verified sessions and access to the
 
 Lint, type checking, the production build, and the five Playwright authentication cases passed. The Dashboard and Debt rerun passed all 18 cases after simultaneous browser runs collided in their trace directory. The two suites now use distinct artifact directories. There is no separate unit-test runner. The production dependency audit reported zero advisories.
 
+The clean run exercised all 159 preview and legacy cases and reported one timeout in the standalone legacy login case. That case passed in 6.8 seconds when rerun alone. The Windows runner did not return a final summary for the full run.
+
 ## Financial import (004)
 
 The original `lifepulse.os.v2` data remains in the original browser context. The preview imports a JSON export only after review and confirmation, independently for Expenses and Debt. Financial identifiers are retained, currency must match, and conflicting record IDs abort the import. Existing category names are preserved when an import adds a separate category with the same name. Legacy payments retain their original direction as repayments made by the user. No authentication or database changes were needed for the preview.
