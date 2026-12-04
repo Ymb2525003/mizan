@@ -60,10 +60,17 @@ button { cursor: pointer; font-weight: 700; }
 .mizan-dashboard .fitness-routines,
 .mizan-dashboard .active-workout,
 .mizan-dashboard .fitness-sessions { background: var(--surface); color: var(--dashink); }.mizan-dashboard input, .mizan-dashboard textarea, .mizan-dashboard select { background: var(--surface); border-color: var(--line); color: var(--dashink); }.mizan-dashboard label, .mizan-dashboard p, .mizan-dashboard span { color: inherit; }
-/* Sign-in page follows the device dark setting (the dashboard has its own theme switch). */
-@media (prefers-color-scheme: dark) { .sign-in-shell { --ink: #f3efe8; --warm: #171513; --paper: #26231f; --line: #3a352f; --muted: #b8b0a5; color-scheme: dark; }.sign-in-story { background: #1f1c19; border-color: #34302b; }.paper { border-color: #34302b; }.story-copy p,
-.sign-in-intro,
-.migration-notice { color: #b8b0a5; }.sign-in-kicker, .sign-in-form-wrap label { color: #d3cbbf; }.sign-in-submit { color: #171513; }.sign-in-submit:hover { background: #d9d3ca; }.preview-link { color: #ff9a6b; }.success { color: #8fd3b6; }.story-copy em { color: #ff8a52; }.sign-in-shell .field-error { color: #ff8f80; } }
+/* Sign-in page follows the saved Mizan theme (Settings, Appearance); light by default. */
+.sign-in-shell[data-theme='dark'] { --ink: #f3efe8; --warm: #171513; --paper: #26231f; --line: #3a352f; --muted: #b8b0a5; color-scheme: dark; }
+.sign-in-shell[data-theme='dark'] .sign-in-story { background: #1f1c19; border-color: #34302b; }
+.sign-in-shell[data-theme='dark'] :is(.story-copy p, .sign-in-intro, .migration-notice) { color: #b8b0a5; }
+.sign-in-shell[data-theme='dark'] :is(.sign-in-kicker, .sign-in-form-wrap label) { color: #d3cbbf; }
+.sign-in-shell[data-theme='dark'] .sign-in-submit { color: #171513; }
+.sign-in-shell[data-theme='dark'] .sign-in-submit:hover { background: #d9d3ca; }
+.sign-in-shell[data-theme='dark'] .preview-link { color: #ff9a6b; }
+.sign-in-shell[data-theme='dark'] .success { color: #8fd3b6; }
+.sign-in-shell[data-theme='dark'] .story-copy em { color: #ff8a52; }
+.sign-in-shell[data-theme='dark'] .field-error { color: #ff8f80; }
 @media (max-width: 760px) { .sign-in-shell { display: block; }.sign-in-story { margin: .75rem; min-height: 23rem; }.sign-in-panel { padding: 2rem 1.5rem; }.story-copy h1 { font-size: 3.8rem; }.mizan-dashboard { display: block; }.mizan-dashboard .dashboard-sidebar { min-height: 0; padding: .9rem; }.mizan-dashboard .dashboard-nav { display: flex; flex-wrap: wrap; }.mizan-dashboard .dashboard-nav li { display: contents; }.nav-group { flex-basis: 100%; }.mizan-dashboard .dashboard-nav button { width: auto; }.sidebar-bottom { display: none; }.mizan-dashboard .dashboard-content { padding: 1.2rem; } }
 
 .password-wrap { position: relative; }.password-wrap input { padding-right: 4rem; width: 100%; }.password-toggle { background: transparent; border: 0; color: var(--ink); font-size: .72rem; margin: 0; min-height: 28px; min-width: 44px; padding: .25rem .5rem; position: absolute; right: .45rem; top: 50%; transform: translateY(-50%); }

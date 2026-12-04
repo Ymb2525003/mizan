@@ -12,7 +12,7 @@
 .scale-chip.three { animation-delay: -4s; bottom: 14%; left: 6%; } .scale-chip.four { animation-delay: -1s; bottom: 8%; right: 7%; }
 .scale-chip.two i, .scale-chip.four i { background: var(--orb); }
 @keyframes chip-float { from { transform: translateY(-6px); } to { transform: translateY(6px); } }
-@media (prefers-color-scheme: dark) { .scale-stage { --post: #2c6b56; --post-light: #4f9a80; --weight: #f3efe8; } }
+.sign-in-shell[data-theme='dark'] .scale-stage { --post: #2c6b56; --post-light: #4f9a80; --weight: #f3efe8; }
 .scale-tilt { transform: rotateX(calc(-12deg + var(--rx, 0deg))) rotateY(var(--ry, 0deg)); transform-style: preserve-3d; }
 .scale-3d { animation: scale-turn 14s ease-in-out infinite alternate; height: 280px; position: relative; transform-style: preserve-3d; width: 300px; }
 .scale-3d *, .scale-3d *::before, .scale-3d *::after { position: absolute; transform-style: preserve-3d; }
