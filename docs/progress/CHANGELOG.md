@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Real login - milestone 005
+- Real accounts with email and password (Better Auth). Accounts and sessions are stored in MongoDB.
+- Sign-in page: Create an account mode (name, email, password of 8+ characters), clear error messages, Remember me works, buttons show progress.
+- Removed the demo login, the "Open planner preview" link and the Google button (Google login moved to LATER.md).
+- `/dashboard` needs a signed-in account; signed-out visitors go back to sign-in. Signed-in visitors to `/` go straight to the planner.
+- Sidebar and phone All areas sheet show your name and email with a Sign out button.
+- Sign-in attempts are rate limited (counts kept in MongoDB); requests from other sites are refused.
+- New `.env.example`; CI starts a MongoDB service; tests sign in a shared test account once (`tests/auth.setup.js`) and use the `mizan_test` database.
+
 ### Front-end full fix (PR #4) - milestone 004 complete
 - Sign-in: 3D balance scale with floating app cards; follows the saved theme (light by default), not the device setting.
 - Settings: Download backup and Restore from backup (confirm first; only Mizan keys restored).

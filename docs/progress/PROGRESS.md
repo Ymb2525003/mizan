@@ -1,5 +1,13 @@
 # Progress
 
+## Real login (005)
+
+Mizan now has real accounts. Better Auth handles email and password; it stores users, sessions and rate-limit counts in MongoDB (database `mizan` by default). The server code is in `app/_lib/auth.ts`, the API at `app/api/auth/[...all]/route.ts`, and `proxy.ts` sends visitors without a session cookie back to `/`. The dashboard page also checks the session against the database, so a fake cookie does not work. Google sign-in was left out on the owner's request and is listed in `LATER.md`.
+
+Planner entries still live in the browser (DEBT-010) until milestone 006.
+
+Checks on 2026-12-09 (cloud, MongoDB 8 in Docker): lint, typecheck and build pass. Playwright: 7 new login tests pass; the full suite passed 164 to 165 of 166, and every failing test (ENV-006) passed when re-run alone.
+
 ## Financial import (004)
 
 The original `lifepulse.os.v2` data remains in the original browser context. The preview imports a JSON export only after review and confirmation, independently for Expenses and Debt. Financial identifiers are retained, currency must match, and conflicting record IDs abort the import. Existing category names are preserved when an import adds a separate category with the same name. Legacy payments retain their original direction as repayments made by the user. No authentication or database changes were needed for the preview.

@@ -6,7 +6,7 @@
     "dev": "next dev --hostname 127.0.0.1 --port 35561",
     "build": "next build",
     "start": "next start --hostname 127.0.0.1 --port 35575",
-    "lint": "eslint app",
+    "lint": "eslint app proxy.ts",
     "typecheck": "tsc --noEmit",
     "test": "playwright test"
   },
@@ -25,9 +25,12 @@
     "typescript": "^6.0.3"
   },
   "dependencies": {
+    "better-auth": "^1.7.30",
     "lucide-react": "^1.86.0",
+    "mongodb": "^7.0.0",
     "next": "^16.4.6",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "server-only": "^0.0.1"
   }
 }
