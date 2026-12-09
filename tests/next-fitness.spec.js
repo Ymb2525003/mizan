@@ -1,4 +1,4 @@
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('./fixtures');
 
 async function openFitness(page) {
   await page.getByRole('button', { name: /^(Fitness|Fitness & energy)$/i }).click();

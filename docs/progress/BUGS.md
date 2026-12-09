@@ -2,7 +2,7 @@
 
 | ID | Type | Description | Status | Resolution / next action |
 | --- | --- | --- | --- | --- |
-| DEBT-010 | Data ownership | Login is real, but planner entries are still saved in the browser, not per account. Two accounts on the same browser see the same entries. | Open | Milestone 006 moves planner data into MongoDB under each account. |
+| DEBT-010 | Data ownership | Login is real, but planner entries were still saved in the browser, not per account. Two accounts on the same browser saw the same entries. | Fixed (006) | Planner data is saved to each account in MongoDB; switching accounts in one browser clears the other account's copy (tests in `tests/next-sync.spec.js`). |
 | ENV-006 | Test environment | Under heavy parallel load a few older layout tests (projects overflow, screen time phone, legacy planner) time out now and then; a different one each run. Each passes when re-run alone. | Open | Not caused by login. CI retries once. Consider waiting for layout after viewport changes. |
 
 | BUG-025 | Accessibility | Five forms showed the browser bubble; error text did not name the field. | Fixed | All forms use use-field-error.tsx with named messages, focus and aria-invalid. |

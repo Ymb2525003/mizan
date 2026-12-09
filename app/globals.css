@@ -1078,3 +1078,10 @@ button, a, select, label, [role="switch"] { touch-action: manipulation; }
 .mizan-dashboard .sign-out-button:focus-visible { outline: 3px solid var(--accent, #c2410c); outline-offset: 2px; }
 .mizan-dashboard .sign-out-button:disabled { cursor: progress; opacity: .6; }
 .mizan-dashboard .mobile-more-profile { flex-wrap: wrap; }
+
+/* Account sync (006): opening message and notices about saving to the account. */
+.sync-gate { align-items: center; background: #f3ede4; color: #1f1915; display: flex; font-family: Manrope, Inter, Arial, sans-serif; justify-content: center; min-height: 100svh; padding: 1.5rem; }
+.mizan-dashboard .sync-notice { align-items: center; background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--accent, #c2410c); border-radius: .6rem; color: var(--dashink); display: flex; flex-wrap: wrap; gap: .6rem 1rem; justify-content: space-between; margin: 0 0 1rem; padding: .7rem .9rem; }
+.mizan-dashboard .sync-notice p { margin: 0; }
+.mizan-dashboard p.sync-notice.warn { border-left-color: #b91c1c; }
+.mizan-dashboard .sync-notice > div { display: flex; flex-wrap: wrap; gap: .5rem; }

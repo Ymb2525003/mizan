@@ -1,4 +1,4 @@
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('./fixtures');
 const { default: AxeBuilder } = require('@axe-core/playwright');
 
 const settingsKey = 'mizan.preview.settings.v1';
@@ -22,7 +22,7 @@ test('Settings saves independent names, applies currency and theme, and keeps co
   await page.goto('/dashboard');
   await navigate(page, 'Settings');
   await expect(page.getByText('Asia/Kuala_Lumpur')).toBeVisible();
-  await expect(page.getByText('This browser has no signed-in account.', { exact: false })).toBeVisible();
+  await expect(page.getByText('Your planner is saved to your account', { exact: false })).toBeVisible();
   await page.getByLabel('Full name').fill('Example Planner');
   await page.getByLabel('Greeting name').fill('Example');
   await page.getByLabel('Location').fill('Johor');

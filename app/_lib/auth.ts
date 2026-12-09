@@ -2,23 +2,16 @@ import 'server-only';
 import { betterAuth } from 'better-auth';
 import { mongodbAdapter } from 'better-auth/adapters/mongodb';
 import { nextCookies } from 'better-auth/next-js';
-import { MongoClient } from 'mongodb';
+import { getDb, required } from './db';
 
 /**
  * Real sign-in (milestone 005). Accounts and sessions live in MongoDB, the same database
  * milestone 006 uses for planner data. Created on first use so `next build` needs no secrets.
  */
-function required(name: string) {
-  const value = process.env[name]?.trim();
-  if (!value) throw new Error(`${name} is not set. Copy .env.example to .env.local and fill it in.`);
-  return value;
-}
-
 function createAuth() {
   const secret = required('BETTER_AUTH_SECRET');
   if (secret.length < 32) throw new Error('BETTER_AUTH_SECRET must be at least 32 characters.');
-  const client = new MongoClient(required('MONGODB_URI'));
-  const db = client.db(process.env.MONGODB_DB?.trim() || 'mizan');
+  const db = getDb();
   return betterAuth({
     appName: 'Mizan',
     secret,

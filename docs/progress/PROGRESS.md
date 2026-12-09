@@ -1,5 +1,11 @@
 # Progress
 
+## Planner data in MongoDB (006)
+
+Planner data now belongs to the account. MongoDB holds one document per account and planner section in `planner_sections` (the section's JSON text plus a version number). The dashboard page reads the account copy on the server, the browser copy is made to match it before any planner area opens, and later changes are sent through `PUT /api/planner` with the version they were based on, so an older device can never overwrite a newer change. The planner code itself was not rewritten: it still saves to its browser copy, which is now a per-account cache. Browser data from before accounts is imported once; differing data is kept as a backup. This closes DEBT-010.
+
+Checks on 2026-12-09 (cloud, MongoDB 8 in Docker): lint, typecheck and build pass. Playwright full suite: 173 of 174 passed on the first run; the one failure was a Settings test still expecting the old "no signed-in account" text, updated and passing on re-run. The 8 new sync tests pass.
+
 ## Real login (005)
 
 Mizan now has real accounts. Better Auth handles email and password; it stores users, sessions and rate-limit counts in MongoDB (database `mizan` by default). The server code is in `app/_lib/auth.ts`, the API at `app/api/auth/[...all]/route.ts`, and `proxy.ts` sends visitors without a session cookie back to `/`. The dashboard page also checks the session against the database, so a fake cookie does not work. Google sign-in was left out on the owner's request and is listed in `LATER.md`.

@@ -15,6 +15,7 @@ import DebtEditor from './debt-editor';
 import PlanWorkspace, { type PlanView } from './plan-workspace';
 import { closeOnBackdrop, useModal } from './planner-dialog';
 import { authClient } from '../../_lib/auth-client';
+import { SyncNotice, usePlannerSync } from './planner-sync';
 
 export type View = PlanView | 'fitness' | 'spirituality' | 'screen-time' | 'finance' | 'debt' | 'review' | 'settings';
 const navigation: { view: View; label: string; group?: string; icon: LucideIcon }[] = [
@@ -35,9 +36,10 @@ const nearestView = (value: string | null): View => {
 export default function DashboardShell({ user }: { user: { name: string; email: string } }) {
   const router = useRouter();
   const [signingOut, setSigningOut] = useState(false);
+  const { signOutCleanup } = usePlannerSync();
   const signOut = async () => {
     setSigningOut(true);
-    try { await authClient.signOut(); } finally { router.replace('/'); router.refresh(); }
+    try { await signOutCleanup(); await authClient.signOut(); } finally { router.replace('/'); router.refresh(); }
   };
   const requested = useSearchParams().get('view');
   const view: View = isView(requested) ? requested : nearestView(requested);
@@ -130,6 +132,7 @@ export default function DashboardShell({ user }: { user: { name: string; email: 
       <div className="sidebar-bottom"><span className="profile-avatar">{initials}</span><span className="profile-text"><strong>{displayName}</strong><small>{user.email}</small></span><button type="button" className="sign-out-button" aria-label="Sign out" title="Sign out" disabled={signingOut} onClick={signOut}><LogOut size={16} aria-hidden="true" /></button></div>
     </aside>
     <main className="dashboard-content" id="main-content" tabIndex={-1}>
+      <SyncNotice />
       {(isPlan || commandOpen) && <PlanWorkspace view={isPlan ? view as PlanView : null} areas={navigation} openView={openView} onTaskCount={setTaskCount} commandOpen={commandOpen} setCommandOpen={setCommandOpen} greetingName={settings.greeting} />}
       {view === 'settings' && <SettingsPage theme={theme} settings={settings} error={settingsError} changeTheme={changeTheme} updateSettings={updateSettings} />}
       {view === 'review' && <WeeklyReviewEditor currency={settings.currency} />}

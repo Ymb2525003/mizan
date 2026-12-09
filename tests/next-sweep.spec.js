@@ -1,4 +1,4 @@
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('./fixtures');
 const { AxeBuilder } = require('@axe-core/playwright');
 
 // Every area at desktop and phone, light and dark: no console errors, no sideways page scroll, no axe violations.

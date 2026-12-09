@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Planner data saved to your account - milestone 006
+- All planner areas (Plan, Work, Fitness, Spirituality, Screen Time, Expenses, Debt, Weekly review, Settings and theme) are saved to the signed-in account in MongoDB, so the same data opens on every device.
+- The first time you open your account in a browser that already has planner data, that data is moved into your account. If the account already had different data, the account copy is shown and the browser copy is kept as a backup you can download.
+- Changes are sent within about 1.5 seconds. Offline changes stay in the browser and are sent on the next visit. A newer change from another device is never overwritten; you are asked to reload instead.
+- Sign out removes the planner copy from the browser once it is saved; another account in the same browser starts with its own data.
+- Settings text now says data is saved to your account.
+- Tests: 8 new account-sync tests; every signed-in test gets its own new account.
+
 ### Real login - milestone 005
 - Real accounts with email and password (Better Auth). Accounts and sessions are stored in MongoDB.
 - Sign-in page: Create an account mode (name, email, password of 8+ characters), clear error messages, Remember me works, buttons show progress.
