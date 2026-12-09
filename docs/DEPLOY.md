@@ -81,7 +81,7 @@ Do these on the live address, from your work PC and from your phone.
 | Logs show `timed out` / `Server selection timed out` | Atlas blocks Vercel | Atlas → Network Access must list `0.0.0.0/0` as *Active*. |
 | Sign in fails with "invalid origin" or similar, or the page signs you in and out | `BETTER_AUTH_URL` does not match the address in the browser | Use exactly the address from Part 3 step 5, with `https://` and without a trailing `/`. Always open the site at that address. Redeploy after changing it. |
 
-Every time a pull request is merged into `main`, Vercel puts the new version online by itself. Pull requests also get a temporary *preview* address; login works only on the main address, so test login there.
+Every time a pull request is merged into `master` (the main branch), Vercel puts the new version online by itself. Pull requests also get a temporary *preview* address; login works only on the main address, so test login there.
 
 ---
 
