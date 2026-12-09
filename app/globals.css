@@ -112,6 +112,8 @@ button { cursor: pointer; font-weight: 700; }
   .mizan-dashboard .plan-page { max-width:none; }
 }
 @media(max-width:760px) {
+  /* Milestone 007: keyboard focus never hides behind the fixed phone tab bar (WCAG 2.4.11). */
+  html:has(.mobile-tabbar) { scroll-padding-bottom: 96px; }
   .mizan-dashboard .dashboard-sidebar { display:none; }
   .mizan-dashboard .dashboard-content { min-height:100svh; padding:22px 16px 110px; }
   .mizan-dashboard .plan-header > div:first-child { display:block; }
@@ -1066,6 +1068,10 @@ button { cursor: pointer; font-weight: 700; }
 button, a, select, label, [role="switch"] { touch-action: manipulation; }
 /* Finger-size tap targets (44px) on touch screens; the mouse layout stays compact. */
 @media (pointer: coarse) {
+  /* Milestone 007: every button, field and menu is at least 44px tall on touch screens. */
+  .mizan-dashboard :is(button, select, summary, .skip-link, input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"])) { min-height: 44px !important; }
+  .mizan-dashboard :is(.week-collapse, .life-stepper button, .task-quick button) { flex-basis: 44px; min-width: 44px; }
+  .mizan-dashboard .life-switch { min-height: 44px; }
   .mizan-dashboard :is(.plan-button.compact, .plan-button.finance-delete) { min-height: 44px; min-width: 44px; }
   .mizan-dashboard :is(.plan-icon-button, .plan-row > .plan-icon-button, .week-day .plan-icon-button) { flex-basis: 44px; height: 44px; width: 44px; }
 }

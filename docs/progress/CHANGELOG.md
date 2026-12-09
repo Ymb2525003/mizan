@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Accessibility and phones/tablets - milestone 007
+- Checked every area and the sign-in page at small phone (320), phone (390), phone sideways (844×390), tablet (768 and 1024) and desktop sizes: no sideways scrolling and no automatic accessibility (axe, WCAG 2.2 AA) problems.
+- Buttons and fields are at least 44px tall on touch screens, so they are easier to tap.
+- On phones, the item you move to with the keyboard is no longer hidden behind the bottom menu bar.
+- The Settings "Import legacy weekly review" toggle is bigger and shows a focus ring.
+- Fixed the cause of the random Projects and Screen Time test timeouts (ENV-006).
+- Tests: 94 new checks in `tests/next-responsive.spec.js`.
+
 ### Planner data saved to your account - milestone 006
 - All planner areas (Plan, Work, Fitness, Spirituality, Screen Time, Expenses, Debt, Weekly review, Settings and theme) are saved to the signed-in account in MongoDB, so the same data opens on every device.
 - The first time you open your account in a browser that already has planner data, that data is moved into your account. If the account already had different data, the account copy is shown and the browser copy is kept as a backup you can download.

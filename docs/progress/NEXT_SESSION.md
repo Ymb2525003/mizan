@@ -1,6 +1,6 @@
 # Next session
 
-**Milestone 006 (planner data saved to the account) is in a pull request** on branch `claude/project-thread-jsc25i`. After it merges, mark 006 Complete in ROADMAP.md (6 of 8) and start 007 (accessibility and responsive audit), then 008 (deploy on Vercel with MongoDB Atlas). Milestone 005 (real login) is Complete (PR #6).
+**Milestone 007 (accessibility and phones/tablets) is in a pull request** on branch `claude/project-thread-jcnzyw`. After it merges, mark 007 Complete in ROADMAP.md (7 of 8) and start 008 (deploy on Vercel with MongoDB Atlas). Milestones 005 (login) and 006 (data per account) are Complete. Keep `tests/next-responsive.spec.js` passing when changing layout: it checks 320, 844×390, 768 and 1024 widths, 44px tap targets on touch phones and focus above the phone tab bar.
 
 How 006 works: the planner still reads and writes its browser copy (localStorage), and `app/dashboard/_components/planner-sync.tsx` with `app/dashboard/_lib/sync.ts` keeps that copy in step with MongoDB (`app/_lib/planner-store.ts`, `app/api/planner/route.ts`). New planner sections must be added to `PLANNER_KEYS` in `app/_lib/planner-keys.ts` or they stay in the browser only. Each signed-in test gets its own new account through `tests/fixtures.js`; when running one spec file, also pass `tests/auth.setup.js`.
 

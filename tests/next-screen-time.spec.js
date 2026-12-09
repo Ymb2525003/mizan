@@ -1,6 +1,8 @@
 const { test, expect } = require('./fixtures');
 
 async function openScreenTime(page) {
+  // isVisible() does not wait: first wait until the planner has opened, or a phone run can skip More (ENV-006).
+  await expect(page.locator('#main-content h1')).toBeVisible();
   const more = page.getByRole('button', { name: 'More', exact: true });
   if (await more.isVisible()) await more.click();
   await page.getByRole('button', { name: 'Screen time', exact: true }).click();
