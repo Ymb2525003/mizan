@@ -77,7 +77,8 @@
 }
 .reflect-settings kbd { background: var(--track); border-radius: 5px; font-size: .9em; font-weight: 700; padding: 2px 5px; }
 .review-import { border-top: 1px solid var(--line); margin-top: 16px; padding-top: 12px; }
-.review-import summary { cursor: pointer; font-size: 14px; font-weight: 700; width: fit-content; }
+.review-import summary { align-items: center; border-radius: 8px; cursor: pointer; display: flex; font-size: 14px; font-weight: 700; min-height: 32px; width: fit-content; }
+.review-import summary:focus-visible { outline: 3px solid var(--accent, #c2410c); outline-offset: 2px; }
 .review-import form { display: grid; gap: 8px; justify-items: start; margin-top: 10px; }
 .review-import label { width: 100%; }
 .reflect-settings .review-import p { overflow-wrap: anywhere; }

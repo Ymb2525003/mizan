@@ -1,5 +1,11 @@
 # Progress
 
+## Accessibility and phones/tablets (007)
+
+Audit on 2026-12-09 of the 13 planner areas and sign-in. Already good before this milestone: axe (WCAG 2.2 AA) clean at every size tried, no sideways scroll even at 320 wide, skip link, labelled menu, dialogs that keep and return focus, one h1 and a page title per area, reduced motion on sign-in and Settings, light and dark contrast. Found and fixed: small tap targets on touch screens (BUG-033), keyboard focus hidden by the phone tab bar (BUG-034), a 19px Settings toggle (BUG-035). Tablets keep the sidebar layout (768 and up); phones sideways (844×390) also use it and the sidebar scrolls. Screen-reader checks were automated (names, roles, headings, landmarks via axe); no manual VoiceOver/TalkBack pass was possible in the cloud.
+
+Checks on 2026-12-09 (cloud, MongoDB 8 in Docker): lint, typecheck and build pass. Playwright full suite 267 tests; the only failure was the ENV-006 Projects timeout, whose cause was then fixed (75 of 75 repeated runs pass).
+
 ## Planner data in MongoDB (006)
 
 Planner data now belongs to the account. MongoDB holds one document per account and planner section in `planner_sections` (the section's JSON text plus a version number). The dashboard page reads the account copy on the server, the browser copy is made to match it before any planner area opens, and later changes are sent through `PUT /api/planner` with the version they were based on, so an older device can never overwrite a newer change. The planner code itself was not rewritten: it still saves to its browser copy, which is now a per-account cache. Browser data from before accounts is imported once; differing data is kept as a backup. This closes DEBT-010.
