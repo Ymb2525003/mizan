@@ -6,7 +6,7 @@ Added on 2026-12-09 at the owner's request (GAP-001). "Forgot password?" on the 
 
 Known limit: if Gmail refuses to send (wrong App password), Better Auth logs the error but the page still says the link is on its way; DEPLOY.md tells the owner to check Vercel Logs. Email from a Gmail address may land in spam.
 
-Checks on 2026-12-09: lint, typecheck and build pass in the cloud. No MongoDB can run in this cloud session, so the browser suite runs in GitHub CI. The first CI run: 269 passed, 2 failed; both failures were the new test's locator matching Next's hidden route announcer as a second alert, not the feature, and were fixed.
+Checks on 2026-12-09: lint, typecheck and build pass in the cloud. No MongoDB can run in this cloud session, so the browser suite runs in GitHub CI. The first CI run: 269 passed, 2 failed; both failures were the new test's locator matching Next's hidden route announcer as a second alert, not the feature, and were fixed. Second CI run (48264954612): 271 passed, 0 failed, 0 flaky.
 
 ## Release readiness: deploy on Vercel (008)
 
