@@ -24,22 +24,25 @@ for (const view of views) for (const [size, viewport] of Object.entries(sizes)) 
 }
 
 // Sign-in page at desktop and phone, in the saved light and dark theme: axe clean (errors shown), no sideways scroll, big enough show-password button.
-for (const [size, viewport] of Object.entries(sizes)) for (const theme of ['light', 'dark']) {
-  test(`sweep sign-in ${size} ${theme}`, async ({ page }) => {
-    // The saved Mizan theme decides (light by default); the device setting is the opposite on purpose to prove it is ignored.
-    await page.emulateMedia({ colorScheme: theme === 'dark' ? 'light' : 'dark' });
-    await page.addInitScript(value => localStorage.setItem('mizan.preview.theme.v1', value), theme);
-    await page.setViewportSize(viewport);
-    await page.goto('/');
-    await page.getByRole('button', { name: /sign in/i }).click();
-    expect(await page.evaluate(() => getComputedStyle(document.querySelector('.sign-in-shell')).backgroundColor)).toBe(theme === 'dark' ? 'rgb(23, 21, 19)' : 'rgb(238, 232, 219)');
-    const toggle = await page.getByRole('button', { name: 'Show password' }).boundingBox();
-    expect(toggle.width).toBeGreaterThanOrEqual(24); expect(toggle.height).toBeGreaterThanOrEqual(24);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width);
-    const report = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
-    expect(report.violations.map(v => v.id + ': ' + v.nodes.map(n => n.target.join(' ')).slice(0, 3).join(' | '))).toEqual([]);
-  });
-}
+test.describe('signed out', () => {
+  test.use({ storageState: { cookies: [], origins: [] } });
+  for (const [size, viewport] of Object.entries(sizes)) for (const theme of ['light', 'dark']) {
+    test(`sweep sign-in ${size} ${theme}`, async ({ page }) => {
+      // The saved Mizan theme decides (light by default); the device setting is the opposite on purpose to prove it is ignored.
+      await page.emulateMedia({ colorScheme: theme === 'dark' ? 'light' : 'dark' });
+      await page.addInitScript(value => localStorage.setItem('mizan.preview.theme.v1', value), theme);
+      await page.setViewportSize(viewport);
+      await page.goto('/');
+      await page.getByRole('button', { name: /sign in/i }).click();
+      expect(await page.evaluate(() => getComputedStyle(document.querySelector('.sign-in-shell')).backgroundColor)).toBe(theme === 'dark' ? 'rgb(23, 21, 19)' : 'rgb(238, 232, 219)');
+      const toggle = await page.getByRole('button', { name: 'Show password' }).boundingBox();
+      expect(toggle.width).toBeGreaterThanOrEqual(24); expect(toggle.height).toBeGreaterThanOrEqual(24);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width);
+      const report = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+      expect(report.violations.map(v => v.id + ': ' + v.nodes.map(n => n.target.join(' ')).slice(0, 3).join(' | '))).toEqual([]);
+    });
+  }
+});
 
 test('calendar switches between month and week', async ({ page }) => {
   await page.goto('/dashboard?view=calendar');

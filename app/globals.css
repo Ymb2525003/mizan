@@ -1069,3 +1069,12 @@ button, a, select, label, [role="switch"] { touch-action: manipulation; }
   .mizan-dashboard :is(.plan-button.compact, .plan-button.finance-delete) { min-height: 44px; min-width: 44px; }
   .mizan-dashboard :is(.plan-icon-button, .plan-row > .plan-icon-button, .week-day .plan-icon-button) { flex-basis: 44px; height: 44px; width: 44px; }
 }
+
+/* Signed-in account (005): email under the name and a sign-out button. */
+.mizan-dashboard .sidebar-bottom .profile-text { flex: 1; min-width: 0; }
+.mizan-dashboard .sidebar-bottom .profile-text :is(strong, small) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mizan-dashboard .sign-out-button { align-items: center; background: transparent; border: 1px solid var(--line); border-radius: .5rem; color: var(--dashink); cursor: pointer; display: inline-flex; flex: 0 0 auto; gap: .4rem; justify-content: center; margin: 0; min-height: 32px; min-width: 32px; padding: .3rem .55rem; }
+.mizan-dashboard .sign-out-button:hover { background: color-mix(in srgb, var(--dashink) 7%, transparent); }
+.mizan-dashboard .sign-out-button:focus-visible { outline: 3px solid var(--accent, #c2410c); outline-offset: 2px; }
+.mizan-dashboard .sign-out-button:disabled { cursor: progress; opacity: .6; }
+.mizan-dashboard .mobile-more-profile { flex-wrap: wrap; }

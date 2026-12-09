@@ -1,9 +1,9 @@
 'use client';
 
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Briefcase, CalendarDays, CalendarRange, ClipboardCheck, Dumbbell, HandCoins, LayoutGrid, Moon, Repeat, Search, Settings as SettingsIcon, Smartphone, SquareCheckBig, Sun, Wallet, type LucideIcon } from 'lucide-react';
+import { Briefcase, LogOut, CalendarDays, CalendarRange, ClipboardCheck, Dumbbell, HandCoins, LayoutGrid, Moon, Repeat, Search, Settings as SettingsIcon, Smartphone, SquareCheckBig, Sun, Wallet, type LucideIcon } from 'lucide-react';
 import WeeklyReviewEditor from './weekly-review-editor';
 import SettingsPage from './settings-page';
 import { defaultSettings, readSettings, SETTINGS_KEY, THEME_KEY, type Settings, type Theme } from '../_lib/settings';
@@ -14,6 +14,7 @@ import FinanceEditor from './finance-editor';
 import DebtEditor from './debt-editor';
 import PlanWorkspace, { type PlanView } from './plan-workspace';
 import { closeOnBackdrop, useModal } from './planner-dialog';
+import { authClient } from '../../_lib/auth-client';
 
 export type View = PlanView | 'fitness' | 'spirituality' | 'screen-time' | 'finance' | 'debt' | 'review' | 'settings';
 const navigation: { view: View; label: string; group?: string; icon: LucideIcon }[] = [
@@ -31,7 +32,13 @@ const nearestView = (value: string | null): View => {
   if (!text) return 'today';
   return navigation.find(item => item.view.startsWith(text) || item.label.toLowerCase().startsWith(text) || text.startsWith(item.view))?.view ?? 'today';
 };
-export default function DashboardShell() {
+export default function DashboardShell({ user }: { user: { name: string; email: string } }) {
+  const router = useRouter();
+  const [signingOut, setSigningOut] = useState(false);
+  const signOut = async () => {
+    setSigningOut(true);
+    try { await authClient.signOut(); } finally { router.replace('/'); router.refresh(); }
+  };
   const requested = useSearchParams().get('view');
   const view: View = isView(requested) ? requested : nearestView(requested);
   useEffect(() => {
@@ -107,7 +114,8 @@ export default function DashboardShell() {
     return () => window.removeEventListener('keydown', onShortcut);
   }, []);
   const areaLabel = navigation.find(item => item.view === view)?.label;
-  const initials = settings.name.trim().split(/\s+/).map(word => word[0]).join('').slice(0, 2).toUpperCase() || 'M';
+  const displayName = settings.name.trim() || user.name.trim() || 'Mizan';
+  const initials = displayName.split(/\s+/).map(word => word[0]).join('').slice(0, 2).toUpperCase() || 'M';
 
   return <div className="mizan-dashboard" data-theme={theme}>
     <title>{areaLabel + ' · Mizan'}</title>
@@ -119,7 +127,7 @@ export default function DashboardShell() {
         {item.group && <p className="nav-group">{item.group}</p>}
         <button type="button" className={view === item.view ? 'active' : ''} aria-label={item.label} aria-description={item.view === 'tasks' && taskCount > 0 ? taskCount + ' open today and overdue' : undefined} aria-current={view === item.view ? 'page' : undefined} onClick={() => openView(item.view)}><span className="nav-icon" aria-hidden="true"><item.icon size={16} /></span>{item.label}{item.view === 'tasks' && taskCount > 0 && <span className="nav-count">{taskCount}</span>}</button>
       </li>)}</ul></nav>
-      <div className="sidebar-bottom"><span className="profile-avatar">{initials}</span><span><strong>{settings.name.trim() || 'Mizan'}</strong><small>Local preview profile</small></span></div>
+      <div className="sidebar-bottom"><span className="profile-avatar">{initials}</span><span className="profile-text"><strong>{displayName}</strong><small>{user.email}</small></span><button type="button" className="sign-out-button" aria-label="Sign out" title="Sign out" disabled={signingOut} onClick={signOut}><LogOut size={16} aria-hidden="true" /></button></div>
     </aside>
     <main className="dashboard-content" id="main-content" tabIndex={-1}>
       {(isPlan || commandOpen) && <PlanWorkspace view={isPlan ? view as PlanView : null} areas={navigation} openView={openView} onTaskCount={setTaskCount} commandOpen={commandOpen} setCommandOpen={setCommandOpen} greetingName={settings.greeting} />}
@@ -131,7 +139,7 @@ export default function DashboardShell() {
       ['today', 'Today', Sun], ['tasks', 'Tasks', SquareCheckBig], ['fitness', 'Fitness', Dumbbell],
       ['spirituality', 'Spirit', Moon], ['finance', 'Money', Wallet],
     ] as [View, string, LucideIcon][]).map(([target, label, TabIcon]) => <button key={target} type="button" aria-label={label} aria-description={target === 'tasks' && taskCount > 0 ? taskCount + ' open today and overdue' : undefined} aria-current={view === target ? 'page' : undefined} className={view === target ? 'active' : ''} onClick={() => openView(target)}><span aria-hidden="true"><TabIcon size={20} /></span>{label}{target === 'tasks' && taskCount > 0 && <small>{taskCount}</small>}</button>)}<button type="button" className={moreOpen || !['today', 'tasks', 'fitness', 'spirituality', 'finance'].includes(view) ? 'active' : ''} onClick={() => setMoreOpen(true)}><span aria-hidden="true"><LayoutGrid size={20} /></span>More</button></nav>
-    {moreOpen && <MoreSheet close={() => setMoreOpen(false)}><div className="mobile-more-head"><h2 id="mobile-more-title">All areas</h2><button type="button" aria-label="Close all areas" onClick={() => setMoreOpen(false)}>×</button></div><button type="button" className="command-hint mobile-search" aria-label="Search or command" onClick={() => { setMoreOpen(false); setCommandOpen(true); }}><Search size={18} strokeWidth={2.5} aria-hidden="true" /><span>Search</span></button><div className="mobile-more-grid">{navigation.map(item => <button type="button" key={item.view} onClick={() => openView(item.view)}><span aria-hidden="true"><item.icon size={20} /></span>{item.label}</button>)}</div><div className="mobile-more-profile"><span className="profile-avatar">{initials}</span><strong>{settings.name.trim() || 'Mizan'}</strong><small>Local preview profile</small></div></MoreSheet>}
+    {moreOpen && <MoreSheet close={() => setMoreOpen(false)}><div className="mobile-more-head"><h2 id="mobile-more-title">All areas</h2><button type="button" aria-label="Close all areas" onClick={() => setMoreOpen(false)}>×</button></div><button type="button" className="command-hint mobile-search" aria-label="Search or command" onClick={() => { setMoreOpen(false); setCommandOpen(true); }}><Search size={18} strokeWidth={2.5} aria-hidden="true" /><span>Search</span></button><div className="mobile-more-grid">{navigation.map(item => <button type="button" key={item.view} onClick={() => openView(item.view)}><span aria-hidden="true"><item.icon size={20} /></span>{item.label}</button>)}</div><div className="mobile-more-profile"><span className="profile-avatar">{initials}</span><strong>{displayName}</strong><small>{user.email}</small><button type="button" className="sign-out-button" disabled={signingOut} onClick={signOut}><LogOut size={16} aria-hidden="true" />Sign out</button></div></MoreSheet>}
   </div>;
 }
 

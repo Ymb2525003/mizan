@@ -7,7 +7,15 @@ module.exports = defineConfig({
     // Run Next directly so Playwright can terminate the actual server process on Windows.
     command: `node ./node_modules/next/dist/bin/next start --hostname 127.0.0.1 --port ${port}`,
     url: baseURL,
-    reuseExistingServer: !process.env.CI
+    reuseExistingServer: !process.env.CI,
+    // Tests use their own database and secret. MONGODB_URI comes from the shell or .env.local.
+    env: {
+      MONGODB_DB: process.env.MONGODB_DB_TEST || 'mizan_test',
+      BETTER_AUTH_URL: baseURL,
+      BETTER_AUTH_SECRET: process.env.BETTER_AUTH_SECRET_TEST || 'playwright-only-secret-not-for-real-use-000000',
+      // Many sign-ins from one machine would otherwise hit the sign-in rate limit.
+      MIZAN_AUTH_RATE_LIMIT: 'off'
+    }
   },
   fullyParallel: true,
   // GitHub runners have 2 cores; 4 workers caused random timeouts there.
@@ -22,5 +30,10 @@ module.exports = defineConfig({
     launchOptions: {
       executablePath: process.env.PLAYWRIGHT_CHROME_PATH
     }
-  }
+  },
+  projects: [
+    // Signs in one test account once; every other test starts signed in as it.
+    { name: 'setup', testMatch: /auth\.setup\.js/ },
+    { name: 'chromium', dependsOn: ['setup'], use: { storageState: 'tests/.auth/user.json' } }
+  ]
 });

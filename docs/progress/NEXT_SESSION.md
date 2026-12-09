@@ -1,5 +1,9 @@
 # Next session
 
+**Milestone 005 (real login) is in a pull request** on branch `claude/project-thread-nkjfeb`. After it merges, mark 005 Complete in ROADMAP.md (5 of 8) and start 006: save planner data in MongoDB per account (fixes DEBT-010).
+
+To run it locally you need `.env.local` (copy `.env.example`): `MONGODB_URI`, `BETTER_AUTH_SECRET` (32+ random characters), `BETTER_AUTH_URL=http://127.0.0.1:35561`. Tests read `MONGODB_URI` from `.env.local` too and use the separate `mizan_test` database.
+
 **Milestone 004 is complete (PR #4 merged, 2026-12-04).** The front end is frozen. Next: milestone 005 (real login), then 006 (MongoDB Atlas per-user storage), then data import, then 008 (deploy on Vercel). Always run `npm.cmd run build` before `npm.cmd test`: Playwright serves the last production build.
 
 **Front-end final (feat/frontend-final):** front end frozen after this PR. Full Playwright run 151 passed, 0 failed, incl. tests/next-sweep.spec.js (13 areas x desktop/phone x light/dark). Scorecard: docs/work/scorecard.md. Next: backend (milestones 005 auth, 006 database).

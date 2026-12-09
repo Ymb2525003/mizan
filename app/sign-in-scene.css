@@ -48,3 +48,10 @@
   .scale-chip.three, .scale-chip.four { display: none; }
   .scale-chip.one { left: 4%; top: 0; } .scale-chip.two { right: 4%; top: 0; }
 }
+
+/* Real sign-in (005): account switch, password hint, server errors, busy button. */
+.auth-switch { color: var(--muted); font-size: .85rem; margin: 1.1rem 0 0; }
+.auth-switch .text-button { font-size: .85rem; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.password-hint { color: var(--muted); font-size: .78rem; margin: .1rem 0 0; }
+.form-error { font-weight: 600; margin-top: .6rem; }
+.sign-in-submit:disabled { cursor: progress; opacity: .75; }
