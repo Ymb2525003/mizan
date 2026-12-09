@@ -1,4 +1,4 @@
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('./fixtures');
 
 test('focused dashboard navigation opens one isolated editor without legacy-data writes', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('lifepulse.os.v2', JSON.stringify({ preserved: true })));

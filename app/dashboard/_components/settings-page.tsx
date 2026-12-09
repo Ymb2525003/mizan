@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import { useRef, useState, useSyncExternalStore, type ChangeEvent } from 'react';
 import Modal from './planner-dialog';
 import ReviewImport from './review-import';
@@ -161,12 +160,11 @@ export default function SettingsPage({ theme, settings, error, changeTheme, upda
       </div>
       <section className="life-card" aria-labelledby="preview-account">
         <h2 id="preview-account">Account</h2>
-        <p>Local preview profile. This browser has no signed-in account.</p>
-        <div className="reflect-settings-actions"><Link className="plan-button" href="/">Exit preview</Link></div>
+        <p>You are signed in. Your planner is saved to your account, so it opens with the same data on any device where you sign in.</p>
       </section>
       <section className="life-card" aria-labelledby="preview-data">
         <h2 id="preview-data">Your data</h2>
-        <p>Your preview data is stored in this browser on this device. Download a backup to keep it safe or move it to another browser.</p>
+        <p>Your data is saved to your account and kept in this browser while you use it. Download a backup to keep your own copy.</p>
         <div className="reflect-settings-actions">
           <button className="plan-button" type="button" onClick={downloadData}>Download backup</button>
           <button className="plan-button" type="button" onClick={() => fileInput.current?.click()}>Restore from backup</button>
@@ -180,12 +178,12 @@ export default function SettingsPage({ theme, settings, error, changeTheme, upda
       </section>
     </div>
     {resetOpen && <Modal title="Reset preview data?" close={() => setResetOpen(false)}>
-      <p className="plan-dialog-message">This removes your preview profile, settings, and planner records from this browser. Copy your data first if you want to keep a record.</p>
+      <p className="plan-dialog-message">This removes your profile, settings, and planner records from your account on every device. Download a backup first if you want to keep a record.</p>
       {dataError && <p className="plan-dialog-message" role="alert">{feedback}</p>}
       <footer><button className="plan-button" type="button" data-initial-focus onClick={() => setResetOpen(false)}>Cancel</button><button className="plan-button danger" type="button" onClick={resetData}>Reset preview data</button></footer>
     </Modal>}
     {restore && <Modal title="Restore from backup?" close={() => setRestore(null)}>
-      <p className="plan-dialog-message">This replaces everything in this browser with the backup file. Download a backup of the current data first if you want to keep it.</p>
+      <p className="plan-dialog-message">This replaces everything in your account with the backup file. Download a backup of the current data first if you want to keep it.</p>
       <footer><button className="plan-button" type="button" data-initial-focus onClick={() => setRestore(null)}>Cancel</button><button className="plan-button danger" type="button" onClick={restoreData}>Replace my data</button></footer>
     </Modal>}
   </section>;

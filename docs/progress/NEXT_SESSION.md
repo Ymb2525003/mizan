@@ -1,6 +1,8 @@
 # Next session
 
-**Milestone 005 (real login) is in a pull request** on branch `claude/project-thread-nkjfeb`. After it merges, mark 005 Complete in ROADMAP.md (5 of 8) and start 006: save planner data in MongoDB per account (fixes DEBT-010).
+**Milestone 006 (planner data saved to the account) is in a pull request** on branch `claude/project-thread-jsc25i`. After it merges, mark 006 Complete in ROADMAP.md (6 of 8) and start 007 (accessibility and responsive audit), then 008 (deploy on Vercel with MongoDB Atlas). Milestone 005 (real login) is Complete (PR #6).
+
+How 006 works: the planner still reads and writes its browser copy (localStorage), and `app/dashboard/_components/planner-sync.tsx` with `app/dashboard/_lib/sync.ts` keeps that copy in step with MongoDB (`app/_lib/planner-store.ts`, `app/api/planner/route.ts`). New planner sections must be added to `PLANNER_KEYS` in `app/_lib/planner-keys.ts` or they stay in the browser only. Each signed-in test gets its own new account through `tests/fixtures.js`; when running one spec file, also pass `tests/auth.setup.js`.
 
 To run it locally you need `.env.local` (copy `.env.example`): `MONGODB_URI`, `BETTER_AUTH_SECRET` (32+ random characters), `BETTER_AUTH_URL=http://127.0.0.1:35561`. Tests read `MONGODB_URI` from `.env.local` too and use the separate `mizan_test` database.
 

@@ -2,9 +2,10 @@
 
 | ID | Type | Description | Status | Resolution / next action |
 | --- | --- | --- | --- | --- |
-| DEBT-010 | Data ownership | Login is real, but planner entries are still saved in the browser, not per account. Two accounts on the same browser see the same entries. | Open | Milestone 006 moves planner data into MongoDB under each account. |
+| DEBT-010 | Data ownership | Login is real, but planner entries were still saved in the browser, not per account. Two accounts on the same browser saw the same entries. | Fixed (006) | Planner data is saved to each account in MongoDB; switching accounts in one browser clears the other account's copy (tests in `tests/next-sync.spec.js`). |
 | ENV-006 | Test environment | Under heavy parallel load a few older layout tests (projects overflow, screen time phone, legacy planner) time out now and then; a different one each run. Each passes when re-run alone. | Open | Not caused by login. CI retries once. Consider waiting for layout after viewport changes. |
 
+| ENV-007 | Test environment | The two "persists after reload" tests of the original standalone planner failed at random (about 4 in 10 runs, also on master): opened as file://, Chromium sometimes drops localStorage on reload. Failed PR 7's first CI run. | Fixed | `tests/planner.spec.js` serves the original planner from the repository files at a fake http address; 50 of 50 repeated runs pass. |
 | BUG-025 | Accessibility | Five forms showed the browser bubble; error text did not name the field. | Fixed | All forms use use-field-error.tsx with named messages, focus and aria-invalid. |
 | BUG-026 | Hydration | Settings currency list differed between server and browser (SLE vs SLL). | Fixed | Fixed currency list; names shown after hydration. |
 | BUG-027 | Accessibility | Phone More sheet and dialogs let focus leave; phone tab bar and calendar outside days failed contrast; command buttons' names did not match their text. | Fixed | Shared useModal with Tab wrap; contrast and names fixed; sweep test covers every area. |

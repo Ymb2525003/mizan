@@ -1,8 +1,12 @@
-const { test, expect } = require('@playwright/test');
-const { pathToFileURL } = require('node:url');
+const { test, expect } = require('@playwright/test'); // standalone planner: no server account needed
 const path = require('node:path');
 
-const appUrl = pathToFileURL(path.join(__dirname, '..', 'index.html')).href;
+// The original standalone planner is served from the repository files at a fake http address.
+// Opened as file://, Chromium sometimes drops its localStorage on reload (about 4 in 10 runs),
+// which made the "persists after reload" tests fail at random.
+const root = path.join(__dirname, '..');
+const origin = 'http://legacy-planner.test';
+const appUrl = origin + '/index.html';
 async function openApp(page) {
   await page.addInitScript(() => {
     localStorage.setItem('lifepulse.auth.session.v1', JSON.stringify({ id: 'test', email: 'test@example.com', name: 'Test User' }));
@@ -11,6 +15,10 @@ async function openApp(page) {
 }
 
 test.beforeEach(async ({ page }) => {
+  await page.route(origin + '/**', route => {
+    const file = path.join(root, decodeURIComponent(new URL(route.request().url()).pathname));
+    return file.startsWith(root + path.sep) ? route.fulfill({ path: file }) : route.abort();
+  });
   await page.addInitScript(() => localStorage.setItem('lifepulse.auth.session.v1', JSON.stringify({ id: 'test-user', email: 'test@example.com', name: 'Test User' })));
 });
 

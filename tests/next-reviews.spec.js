@@ -1,4 +1,4 @@
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('./fixtures');
 
 const reviewKey = 'mizan.preview.reviews.v1';
 const legacyKey = 'lifepulse.os.v2';

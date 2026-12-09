@@ -1,4 +1,4 @@
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('./fixtures');
 
 // Real sign-in (milestone 005). Each test starts signed out and makes its own account.
 test.use({ storageState: { cookies: [], origins: [] } });

@@ -1,4 +1,4 @@
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('./fixtures');
 
 async function openProjects(page) {
   const more = page.getByRole('button', { name: 'More', exact: true });
