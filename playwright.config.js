@@ -14,7 +14,9 @@ module.exports = defineConfig({
       BETTER_AUTH_URL: baseURL,
       BETTER_AUTH_SECRET: process.env.BETTER_AUTH_SECRET_TEST || 'playwright-only-secret-not-for-real-use-000000',
       // Many sign-ins from one machine would otherwise hit the sign-in rate limit.
-      MIZAN_AUTH_RATE_LIMIT: 'off'
+      MIZAN_AUTH_RATE_LIMIT: 'off',
+      // Emails (password reset) go to the mail_outbox collection instead of a real inbox.
+      MIZAN_MAIL_OUTBOX: 'database'
     }
   },
   fullyParallel: true,

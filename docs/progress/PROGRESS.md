@@ -1,5 +1,13 @@
 # Progress
 
+## Password reset by email (009)
+
+Added on 2026-12-09 at the owner's request (GAP-001). "Forgot password?" on the sign-in page asks for the email and shows the same answer whether or not an account uses it. Better Auth makes a one-time token (1 hour) and `app/_lib/mail.ts` emails the link through Gmail SMTP (nodemailer, `GMAIL_USER` and an App password). The link opens `/reset-password`, where a new password is saved; every session of that account is then removed, so other devices are signed out. Better Auth limits reset requests to 3 per minute per address. If email is not set up, the feature is not offered and the honest "not available" note stays. The sign-in look is now a shared `AuthFrame` component used by both pages.
+
+Known limit: if Gmail refuses to send (wrong App password), Better Auth logs the error but the page still says the link is on its way; DEPLOY.md tells the owner to check Vercel Logs. Email from a Gmail address may land in spam.
+
+Checks on 2026-12-09: lint, typecheck and build pass in the cloud. No MongoDB can run in this cloud session, so the browser suite runs in GitHub CI. The first CI run: 269 passed, 2 failed; both failures were the new test's locator matching Next's hidden route announcer as a second alert, not the feature, and were fixed. Second CI run (48264954612): 271 passed, 0 failed, 0 flaky.
+
 ## Release readiness: deploy on Vercel (008)
 
 Started 2026-12-09. Code review for Vercel: secrets are read only on the first request (`app/_lib/db.ts`, `app/_lib/auth.ts`), so the build needs none; the `planner_sections` index is created by the app; Better Auth creates its own collections; `proxy.ts` runs as Vercel middleware; the password-guessing limit stays on unless `MIZAN_AUTH_RATE_LIMIT=off` (tests only). No code changes were needed. Wrote `docs/DEPLOY.md`, a browser-only guide with troubleshooting and the release checklist.

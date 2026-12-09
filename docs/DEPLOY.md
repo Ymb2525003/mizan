@@ -37,6 +37,17 @@ Without a terminal, the easiest way: in the Atlas user screen, click **Autogener
 
 Do not reuse the database password. If this secret ever changes, everyone is signed out (no data is lost).
 
+## Part 2b – Email for "Forgot password?" (Gmail)
+
+Mizan sends password reset emails through a Gmail account. Tip: make a new Gmail account just for Mizan (e.g. `mizan.planner.app@gmail.com`) so your own inbox stays separate. Friends will see emails from "Mizan" at that address.
+
+1. Sign in to that Gmail account and open **myaccount.google.com → Security**.
+2. Turn on **2-Step Verification** (Google requires it before the next step).
+3. Open **myaccount.google.com/apppasswords** (or search "App passwords" in the account page). Name it `Mizan` and click **Create**.
+4. Google shows a 16-letter password once. Copy it. This is `GMAIL_APP_PASSWORD`; the Gmail address is `GMAIL_USER`.
+
+Keep the App password private: it can send email as that account. Google allows roughly 500 emails a day from a normal Gmail account, far more than password resets need. If you skip this part, Mizan still works, but "Forgot password?" only says that reset is not available.
+
 ## Part 3 – Website (Vercel)
 
 1. Go to **vercel.com** and **Sign up with GitHub** (Hobby / free plan).
@@ -50,8 +61,10 @@ Do not reuse the database password. If this secret ever changes, everyone is sig
    | --- | --- |
    | `MONGODB_URI` | the link from Part 1, step 5 |
    | `BETTER_AUTH_SECRET` | the secret from Part 2 |
+   | `GMAIL_USER` | the Gmail address from Part 2b |
+   | `GMAIL_APP_PASSWORD` | the App password from Part 2b |
 
-   Do **not** add `MIZAN_AUTH_RATE_LIMIT` (it is only for tests; it would switch off the protection against password guessing).
+   Do **not** add `MIZAN_AUTH_RATE_LIMIT` or `MIZAN_MAIL_OUTBOX`. They are only for tests: the first would switch off the protection against password guessing, the second would stop every email.
 4. Click **Deploy** and wait for it to finish (2–4 minutes).
 5. **Find your live address.** Open the project's main page in Vercel. Under **Domains** you will see the address, e.g. `mizan-abc.vercel.app`. Use this one, not the long address with random letters that belongs to one single deployment.
 6. **Add the address** (`BETTER_AUTH_URL`):
@@ -69,6 +82,7 @@ Do these on the live address, from your work PC and from your phone.
 - [ ] Sign in on your phone with the same account: the same task appears.
 - [ ] Type a wrong password: you get a clear error and stay on the sign-in page.
 - [ ] Open `https://your-address/dashboard` in a private window: you are sent back to sign-in.
+- [ ] Sign out, click **Forgot password?**, enter your email: within a minute an email "Reset your Mizan password" arrives (check spam). Open the link, save a new password, then sign in with it.
 - [ ] In Atlas, **Database → Browse Collections**: the `mizan` database now has `user`, `session` and `planner_sections`.
 
 ## If something goes wrong
@@ -79,6 +93,8 @@ Do these on the live address, from your work PC and from your phone.
 | Site opens, but creating an account shows an error or the page says "Application error" | A setting is missing or wrong | Vercel → project → **Logs**. "is not set" = a variable is missing; "at least 32 characters" = secret too short. Fix it, then Redeploy. |
 | Logs show `bad auth` / `Authentication failed` | Wrong database password in `MONGODB_URI` | Reset the user's password in Atlas, put it in the link, update the variable, Redeploy. |
 | Logs show `timed out` / `Server selection timed out` | Atlas blocks Vercel | Atlas → Network Access must list `0.0.0.0/0` as *Active*. |
+| No reset email arrives | Gmail setting wrong, or the email went to spam | Check spam first. Then Vercel → **Logs**: `Invalid login` or `535` means `GMAIL_USER` / `GMAIL_APP_PASSWORD` is wrong (make a new App password, update it, Redeploy). Mizan always shows "a reset link is on its way", even when sending failed, so the log is the only place the error shows. |
+| "Forgot password?" says reset is not available | `GMAIL_USER` or `GMAIL_APP_PASSWORD` missing | Add both (Part 2b), then Redeploy. |
 | Sign in fails with "invalid origin" or similar, or the page signs you in and out | `BETTER_AUTH_URL` does not match the address in the browser | Use exactly the address from Part 3 step 5, with `https://` and without a trailing `/`. Always open the site at that address. Redeploy after changing it. |
 
 Every time a pull request is merged into `master` (the main branch), Vercel puts the new version online by itself. Pull requests also get a temporary *preview* address; login works only on the main address, so test login there.
@@ -95,4 +111,5 @@ Every time a pull request is merged into `master` (the main branch), Vercel puts
 | Password-guessing limit on | Rate limit is on unless `MIZAN_AUTH_RATE_LIMIT=off` (tests only) | Pass, do not set it in Vercel |
 | Security headers | `next.config.ts`: frame blocking, nosniff, referrer policy | Pass |
 | Lint, typecheck, build | `npm run lint`, `npm run typecheck`, `npm run build` | See PROGRESS.md |
+| Password reset email | Part 2b and the Part 4 reset check; browser tests use a test outbox, never Gmail | To do by the owner after deploying |
 | Live site checks | Part 4 above | To do by the owner after deploying |
