@@ -1,5 +1,13 @@
 # Progress
 
+## Release readiness: deploy on Vercel (008)
+
+Started 2026-12-09. Code review for Vercel: secrets are read only on the first request (`app/_lib/db.ts`, `app/_lib/auth.ts`), so the build needs none; the `planner_sections` index is created by the app; Better Auth creates its own collections; `proxy.ts` runs as Vercel middleware; the password-guessing limit stays on unless `MIZAN_AUTH_RATE_LIMIT=off` (tests only). No code changes were needed. Wrote `docs/DEPLOY.md`, a browser-only guide with troubleshooting and the release checklist.
+
+Checks on 2026-12-09 (cloud): lint, typecheck and build pass, the build with no environment variables set (as on Vercel's first build). Secrets scan: only the placeholder in `.env.example`. Playwright not re-run: this change touches documentation only (267 tests passed on PR #8). Not yet done: the live-site checks, which need the owner's Atlas and Vercel accounts.
+
+Pre-release review on 2026-12-09 (owner wants to share Mizan with friends): read the server code again (login, sessions, planner API, data store, proxy, security headers, sync). The account separation holds: every database read and write is filtered by the signed-in user's id, the planner API refuses other sites and unknown sections, and sign-out removes the account copy from the browser once it is saved. Found and fixed: a critical published flaw in the MongoDB driver (SEC-001, now 7.10.0, plus a CI check), and outdated text on the sign-in page and in Settings (BUG-036). Found and left open for the owner to decide: no password recovery (GAP-001), no change password or delete account (GAP-002). Lint, typecheck, build and `npm audit` (0 holes) pass in the cloud; the browser suite ran in GitHub CI (run 48259352093, MongoDB 8): 266 passed, 1 flaky (ENV-008, the original standalone planner, passed on retry), 0 failed.
+
 ## Accessibility and phones/tablets (007)
 
 Audit on 2026-12-09 of the 13 planner areas and sign-in. Already good before this milestone: axe (WCAG 2.2 AA) clean at every size tried, no sideways scroll even at 320 wide, skip link, labelled menu, dialogs that keep and return focus, one h1 and a page title per area, reduced motion on sign-in and Settings, light and dark contrast. Found and fixed: small tap targets on touch screens (BUG-033), keyboard focus hidden by the phone tab bar (BUG-034), a 19px Settings toggle (BUG-035). Tablets keep the sidebar layout (768 and up); phones sideways (844×390) also use it and the sidebar scrolls. Screen-reader checks were automated (names, roles, headings, landmarks via axe); no manual VoiceOver/TalkBack pass was possible in the cloud.

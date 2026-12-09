@@ -12,7 +12,7 @@ test('sign-in checks the form before asking the server', async ({ page }) => {
   await page.getByLabel('Email address').fill('not-an-email');
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(page.getByText('Enter a valid email address.')).toBeVisible();
-  await expect(page.getByText(/saved in this browser only/i)).toBeVisible();
+  await expect(page.getByText(/saved to your account/i)).toBeVisible();
   // No demo shortcut into the planner is left.
   await expect(page.getByRole('link', { name: /open planner preview/i })).toHaveCount(0);
 });

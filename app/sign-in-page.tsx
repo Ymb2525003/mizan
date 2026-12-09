@@ -90,9 +90,9 @@ export default function SignInPage() {
         {formError && <p className="field-error form-error" role="alert">{formError}</p>}
         <button className="sign-in-submit" type="submit" disabled={busy}>{busy ? (signUp ? 'Creating account…' : 'Signing in…') : (signUp ? 'Create account' : 'Sign in')}</button>
       </form>
-      {resetNote && <p className="migration-notice" role="status">Password reset by email is not set up yet. If you are locked out, ask the person who runs this Mizan.</p>}{done && <p className="success" role="status">Signed in. Opening your planner…</p>}
+      {resetNote && <p className="migration-notice" role="status">Password reset is not available yet, so a forgotten password cannot be recovered. Keep your password somewhere safe.</p>}{done && <p className="success" role="status">Signed in. Opening your planner…</p>}
       <p className="auth-switch">{signUp ? 'Already have an account? ' : 'New to Mizan? '}<button className="text-button" type="button" onClick={() => switchMode(signUp ? 'sign-in' : 'sign-up')}>{signUp ? 'Sign in' : 'Create an account'}</button></p>
-      <p className="migration-notice" id="data-notice">Your planner entries are still saved in this browser only. Cloud sync across devices comes next.</p>
+      <p className="migration-notice" id="data-notice">Your planner is saved to your account, so it is the same on every device where you sign in.</p>
     </div></section>
   </main>;
 }

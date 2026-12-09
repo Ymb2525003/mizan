@@ -53,7 +53,7 @@ export default function SettingsPage({ theme, settings, error, changeTheme, upda
       return JSON.stringify({ format: 'mizan-preview', version: 1, stores }, null, 2);
     } catch {
       setDataError(true);
-      setFeedback('Preview data could not be read.');
+      setFeedback('Your data could not be read.');
       return null;
     }
   }
@@ -104,7 +104,7 @@ export default function SettingsPage({ theme, settings, error, changeTheme, upda
     if (backup === null) return;
     try {
       await navigator.clipboard.writeText(backup);
-      setFeedback('Preview data copied.');
+      setFeedback('Data copied.');
     } catch {
       setCopyFallback(backup);
       setFeedback('Select and copy the exported data below.');
@@ -118,7 +118,7 @@ export default function SettingsPage({ theme, settings, error, changeTheme, upda
       window.location.reload();
     } catch {
       setDataError(true);
-      setFeedback('Could not finish resetting preview data. Check browser storage.');
+      setFeedback('Could not finish erasing your data. Check browser storage.');
     }
   }
 
@@ -169,18 +169,18 @@ export default function SettingsPage({ theme, settings, error, changeTheme, upda
           <button className="plan-button" type="button" onClick={downloadData}>Download backup</button>
           <button className="plan-button" type="button" onClick={() => fileInput.current?.click()}>Restore from backup</button>
           <button className="plan-button" type="button" onClick={copyData}>Copy data as JSON</button>
-          <button className="plan-button danger" type="button" onClick={() => setResetOpen(true)}>Reset preview data</button>
+          <button className="plan-button danger" type="button" onClick={() => setResetOpen(true)}>Erase all my data</button>
         </div>
         <input ref={fileInput} type="file" accept="application/json,.json" hidden aria-label="Backup file" onChange={pickBackup} />
         {feedback && <p role={dataError ? 'alert' : 'status'}>{feedback}</p>}
-        {copyFallback && <label className="settings-export">Exported preview data<textarea readOnly rows={4} value={copyFallback} onFocus={event => event.currentTarget.select()} /></label>}
+        {copyFallback && <label className="settings-export">Exported data<textarea readOnly rows={4} value={copyFallback} onFocus={event => event.currentTarget.select()} /></label>}
         <ReviewImport />
       </section>
     </div>
-    {resetOpen && <Modal title="Reset preview data?" close={() => setResetOpen(false)}>
+    {resetOpen && <Modal title="Erase all your data?" close={() => setResetOpen(false)}>
       <p className="plan-dialog-message">This removes your profile, settings, and planner records from your account on every device. Download a backup first if you want to keep a record.</p>
       {dataError && <p className="plan-dialog-message" role="alert">{feedback}</p>}
-      <footer><button className="plan-button" type="button" data-initial-focus onClick={() => setResetOpen(false)}>Cancel</button><button className="plan-button danger" type="button" onClick={resetData}>Reset preview data</button></footer>
+      <footer><button className="plan-button" type="button" data-initial-focus onClick={() => setResetOpen(false)}>Cancel</button><button className="plan-button danger" type="button" onClick={resetData}>Erase all my data</button></footer>
     </Modal>}
     {restore && <Modal title="Restore from backup?" close={() => setRestore(null)}>
       <p className="plan-dialog-message">This replaces everything in your account with the backup file. Download a backup of the current data first if you want to keep it.</p>
