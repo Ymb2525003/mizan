@@ -1,5 +1,7 @@
 # Next session
 
+**Milestone 009 (password reset by email) is In review** on branch `claude/milestone-009-password-reset`; mark it Complete when its PR is merged and the live reset email check in DEPLOY.md Part 4 passes. Emails go through `app/_lib/mail.ts`; tests read them from the `mail_outbox` collection.
+
 **Milestone 008 (deploy on Vercel) is in progress.** Milestones 001 to 007 are Complete. The owner follows `docs/DEPLOY.md` in a browser (no local machine). When the live checks in DEPLOY.md Part 4 pass, record the live address (not the secrets) in PROGRESS.md and mark 008 Complete (8 of 8). If something fails, ask for the Vercel build or runtime log lines and use the troubleshooting table. Login works only on the address in `BETTER_AUTH_URL`, not on preview deployment addresses.
 
 Pre-release review done (SEC-001 and BUG-036 fixed). Before inviting many people, the owner should decide on GAP-001 (password reset by email) and GAP-002 (change password, delete account); both are in LATER.md.

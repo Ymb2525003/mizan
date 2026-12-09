@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Forgot password - milestone 009
+- "Forgot password?" now emails a link to choose a new password. The link works once, for 1 hour.
+- After a new password is saved, every device is signed out.
+- The owner sets up a Gmail App password once (DEPLOY.md Part 2b).
+
 ### Put Mizan online - milestone 008 (in progress)
 - New step-by-step guide `docs/DEPLOY.md`: free MongoDB Atlas database, Vercel project, the three settings, checks on the live site, fixes for common problems, release checklist.
 - Milestone 007 marked Complete (PR #8 merged).

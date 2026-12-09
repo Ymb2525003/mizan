@@ -87,7 +87,7 @@ test('forgot password: email link, new password, old one stops working, other de
   await page.context().clearCookies();
   await page.goto(resetLink(mail));
   await expect(page).toHaveURL(/\/reset-password\?error=INVALID_TOKEN/);
-  await expect(page.getByRole('alert')).toContainText('This link has expired or was already used.');
+  await expect(page.locator('.form-error')).toContainText('This link has expired or was already used.');
   await expect(page.getByLabel('New password')).toHaveCount(0);
 });
 
@@ -103,13 +103,13 @@ test('an unknown email gets the same answer and no email is sent', async ({ page
 
 test('a made-up or missing token cannot change a password', async ({ page }) => {
   await page.goto('/reset-password');
-  await expect(page.getByRole('alert')).toContainText('This link has expired or was already used.');
+  await expect(page.locator('.form-error')).toContainText('This link has expired or was already used.');
   await expect(page.getByLabel('New password')).toHaveCount(0);
 
   await page.goto('/reset-password?token=not-a-real-token');
   await page.getByLabel('New password').fill(newPassword);
   await page.getByRole('button', { name: 'Save new password' }).click();
-  await expect(page.getByRole('alert')).toContainText('This link has expired or was already used.');
+  await expect(page.locator('.form-error')).toContainText('This link has expired or was already used.');
 });
 
 test('the reset email escapes the name and checks the form first', async ({ page, request, baseURL }) => {
