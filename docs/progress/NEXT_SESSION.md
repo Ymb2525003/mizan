@@ -2,6 +2,8 @@
 
 **Milestone 008 (deploy on Vercel) is in progress.** Milestones 001 to 007 are Complete. The owner follows `docs/DEPLOY.md` in a browser (no local machine). When the live checks in DEPLOY.md Part 4 pass, record the live address (not the secrets) in PROGRESS.md and mark 008 Complete (8 of 8). If something fails, ask for the Vercel build or runtime log lines and use the troubleshooting table. Login works only on the address in `BETTER_AUTH_URL`, not on preview deployment addresses.
 
+Pre-release review done (SEC-001 and BUG-036 fixed). Before inviting many people, the owner should decide on GAP-001 (password reset by email) and GAP-002 (change password, delete account); both are in LATER.md.
+
 Earlier note: Milestones 005 (login) and 006 (data per account) are Complete. Keep `tests/next-responsive.spec.js` passing when changing layout: it checks 320, 844×390, 768 and 1024 widths, 44px tap targets on touch phones and focus above the phone tab bar.
 
 How 006 works: the planner still reads and writes its browser copy (localStorage), and `app/dashboard/_components/planner-sync.tsx` with `app/dashboard/_lib/sync.ts` keeps that copy in step with MongoDB (`app/_lib/planner-store.ts`, `app/api/planner/route.ts`). New planner sections must be added to `PLANNER_KEYS` in `app/_lib/planner-keys.ts` or they stay in the browser only. Each signed-in test gets its own new account through `tests/fixtures.js`; when running one spec file, also pass `tests/auth.setup.js`.

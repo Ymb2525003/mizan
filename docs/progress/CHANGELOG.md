@@ -5,6 +5,10 @@
 ### Put Mizan online - milestone 008 (in progress)
 - New step-by-step guide `docs/DEPLOY.md`: free MongoDB Atlas database, Vercel project, the three settings, checks on the live site, fixes for common problems, release checklist.
 - Milestone 007 marked Complete (PR #8 merged).
+- Security: the MongoDB database driver is updated to 7.10.0, which fixes a published critical flaw. GitHub checks now stop on any known serious security hole.
+- The sign-in page now correctly says your planner is saved to your account (it still said "this browser only").
+- Settings: "Reset preview data" is now "Erase all my data".
+- "Forgot password?" now says honestly that a forgotten password cannot be recovered yet.
 
 ### Accessibility and phones/tablets - milestone 007
 - Checked every area and the sign-in page at small phone (320), phone (390), phone sideways (844×390), tablet (768 and 1024) and desktop sizes: no sideways scrolling and no automatic accessibility (axe, WCAG 2.2 AA) problems.
