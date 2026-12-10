@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+### Launch stabilization (2026-12-10)
+- Fix: a change no longer disappears when the page is reloaded while it is being saved (BUG-038).
+- New: Settings → Account → **Change password** and **Delete account** (GAP-002). Deleting needs the password and removes the account and all its planner data.
+- Fix: a reset request takes about as long whether or not the email has an account (BUG-039).
+- Fix: form mistakes move the cursor to the first field to fix (BUG-040).
+- Fix: expense category cards keep name and buttons on one line at every width (BUG-041).
+- Fix: phones held sideways use the phone tab bar (BUG-042).
+- Fix: after sign-out, a tab left open can no longer pass old data to the next account in that browser (BUG-043).
+- New: Mizan-styled "page not found" page.
+- Tests: `next-account.spec.js`, `next-launch.spec.js`, new sync and sign-in tests; two unreliable tests fixed (ENV-009, ENV-010).
+
+### Live test report (2026-12-10)
+- Full live-site test recorded in `docs/progress/LIVE-TEST-2026-12-10.md`; milestone 008 marked Complete.
+
 ### Fix: "This page couldn't load" on the live site (BUG-037)
 - Signed-in pages no longer break for good after one failed database connection. Mizan now replaces the broken connection, so the next page load works.
 - If the database cannot be reached for a moment, you see a friendly "We couldn't load this page. Your saved plans are safe." page with a **Try again** button, instead of a bare error.

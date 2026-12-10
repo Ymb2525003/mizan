@@ -52,3 +52,8 @@ export async function saveSection(userId: string, key: PlannerKey, value: string
   const current = await collection.findOne({ userId, key }, { projection: { value: 1, version: 1 } });
   return { ok: false, current: current ? { value: current.value, version: current.version } : { value: null, version: 0 } };
 }
+
+/** Removes every planner section of an account (used when the account is deleted). */
+export async function deletePlanner(userId: string) {
+  await (await sections()).deleteMany({ userId });
+}

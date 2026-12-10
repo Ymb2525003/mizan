@@ -1,10 +1,13 @@
 import 'server-only';
 import { betterAuth } from 'better-auth';
 import { mongodbAdapter } from 'better-auth/adapters/mongodb';
+import { APIError, createAuthMiddleware } from 'better-auth/api';
 import { nextCookies } from 'better-auth/next-js';
+import { waitUntil } from '@vercel/functions';
 import type { Db } from 'mongodb';
 import { getDb, required } from './db';
 import { canSendMail, resetPasswordMail, sendMail } from './mail';
+import { deletePlanner } from './planner-store';
 
 /**
  * Real sign-in (milestone 005). Accounts and sessions live in MongoDB, the same database
@@ -32,9 +35,21 @@ function createAuth(db: Db) {
         },
       }),
     },
+    // Settings → Delete account (GAP-002). Better Auth checks the password, removes the user, its
+    // sign-in record and every session; then the planner data goes (no session can save any more).
+    user: { deleteUser: { enabled: true, afterDelete: async user => { await deletePlanner(user.id); } } },
+    hooks: {
+      before: createAuthMiddleware(async ctx => {
+        // Better Auth would also accept a recent sign-in instead of the password; Mizan always asks for it.
+        if (ctx.path === '/delete-user' && (typeof ctx.body?.password !== 'string' || !ctx.body.password)) throw new APIError('BAD_REQUEST', { message: 'Enter your password to delete your account.' });
+      }),
+    },
+    // The reset email is sent after the answer (BUG-039), so the answer takes as long whether or not
+    // the email has an account. waitUntil keeps the function running on Vercel until it is sent.
+    advanced: { backgroundTasks: { handler: waitUntil } },
     session: { expiresIn: 60 * 60 * 24 * 30, updateAge: 60 * 60 * 24 },
     // Counts are kept in MongoDB so limits hold across server instances. Only the browser test server turns them off.
-    rateLimit: { enabled: process.env.MIZAN_AUTH_RATE_LIMIT !== 'off', storage: 'database' },
+    rateLimit: { enabled: process.env.MIZAN_AUTH_RATE_LIMIT !== 'off', storage: 'database', customRules: { '/delete-user': { window: 10, max: 3 } } },
     plugins: [nextCookies()],
   });
 }

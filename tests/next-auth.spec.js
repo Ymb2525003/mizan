@@ -94,3 +94,15 @@ test('requests from another site are refused', async ({ request }) => {
   const response = await request.post('/api/auth/sign-in/email', { headers: { origin: 'https://evil.example' }, data: { email: 'a@b.co', password } });
   expect(response.status()).toBe(403);
 });
+
+test('a form mistake moves focus to the first field to fix', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(page.locator('#email')).toBeFocused();
+  await page.locator('#email').fill('someone@example.com');
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(page.locator('#password')).toBeFocused();
+  await page.getByRole('button', { name: 'Create an account' }).click();
+  await page.getByRole('button', { name: 'Create account' }).click();
+  await expect(page.locator('#name')).toBeFocused();
+});

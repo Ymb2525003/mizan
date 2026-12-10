@@ -80,7 +80,9 @@ export default function SignInPage({ resetByEmail = false }: { resetByEmail?: bo
     if (!email) nextErrors.email = 'Email address is required.'; else if (!emailPattern.test(email)) nextErrors.email = 'Enter a valid email address.';
     if (!forgot) { if (!password) nextErrors.password = 'Password is required.'; else if (signUp && password.length < MIN_PASSWORD) nextErrors.password = `Password must be at least ${MIN_PASSWORD} characters.`; }
     setErrors(nextErrors); setFormError(''); setLinkSentTo('');
-    if (Object.keys(nextErrors).length) return;
+    // Move to the first field that needs fixing, so keyboard and screen-reader users land on it (BUG-040).
+    const firstWrong = (['name', 'email', 'password'] as const).find(field => nextErrors[field]);
+    if (firstWrong) { document.getElementById(firstWrong)?.focus(); return; }
     setBusy(true);
     try {
       if (forgot) {

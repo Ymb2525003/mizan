@@ -4,6 +4,8 @@
   gap: var(--plan-gap);
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
+/* Category cards: as many columns as fit, each wide enough for a name plus Edit and Delete on one line (BUG-041). */
+.finance-grid.finance-categories { grid-template-columns: repeat(auto-fill, minmax(min(100%, 15.5rem), 1fr)); }
 .finance-stats { margin-top: var(--plan-gap); }
 .finance-stat { display: grid; align-content: start; gap: .45rem; min-width: 0; font-variant-numeric: tabular-nums; }
 .finance-stat-label { display: flex; justify-content: space-between; gap: .35rem; }
@@ -67,7 +69,10 @@
 [data-theme='dark'] .finance-page [data-color='coral'] { --category-color: #f89872; }
 [data-theme='dark'] .finance-page [data-color='slate'] { --category-color: #b9a9aa; }
 .finance-category-heading, .finance-row-actions, .finance-ledger-category { display: flex; align-items: center; gap: .45rem; }
-.finance-category-heading { justify-content: space-between; flex-wrap: wrap; }
+/* The name shrinks and wraps before the Edit/Delete buttons do, so every card keeps one layout (BUG-041). */
+.finance-category-heading { justify-content: space-between; flex-wrap: nowrap; }
+.finance-category-heading .finance-category-filter { flex: 1 1 auto; }
+.finance-category-heading .finance-row-actions { flex: none; }
 .mizan-dashboard .finance-category-filter {
   align-items: center;
   background: transparent;

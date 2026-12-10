@@ -279,7 +279,7 @@ export default function FinanceEditor({ currency, openSpirituality }: { currency
         <div><h2 id="finance-categories">Categories</h2><p>Totals update automatically. Tap a category to filter the list.</p></div>
         <button type="button" className="plan-button" onClick={() => { setColor(categoryColors[0]); openDialog({ kind: 'category' }); }}>+ Add category</button>
       </div>
-      <div className="finance-grid">
+      <div className="finance-grid finance-categories">
         {categoryCards.map(item => {
           const { count, total } = categoryTotals.get(item.id) ?? { count: 0, total: 0 };
           const percent = spent ? total / spent * 100 : 0;

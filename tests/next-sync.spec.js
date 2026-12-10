@@ -56,6 +56,25 @@ test('switching accounts without sign-out still clears the other account\'s copy
   await expect(page.getByText('Left behind by account A')).toHaveCount(0);
 });
 
+test('after sign-out, a planner written back by another open tab is not imported into the next account', async ({ page, baseURL }) => {
+  await addQuickTask(page, 'Belongs to the first account');
+  const stale = await page.evaluate(key => localStorage.getItem(key), PLAN_KEY);
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeVisible();
+  // Another tab still open on the old planner saves its copy back into this browser.
+  await page.evaluate(([key, value]) => localStorage.setItem(key, value), [PLAN_KEY, stale]);
+  await page.getByRole('button', { name: 'Create an account' }).click();
+  await page.getByLabel('Name').fill('Second Person');
+  await page.getByLabel('Email address').fill(`second-${Date.now()}@mizan.test`);
+  await page.getByRole('textbox', { name: 'Password', exact: true }).fill('second-password-123');
+  await page.getByRole('button', { name: 'Create account' }).click();
+  await expect(page).toHaveURL(/\/dashboard/);
+  await page.goto('/dashboard?view=tasks');
+  await expect(page.getByRole('textbox', { name: 'Add a task' })).toBeVisible();
+  await expect(page.getByText('Belongs to the first account')).toHaveCount(0);
+  expect(JSON.stringify(await accountSections(page.request))).not.toContain('Belongs to the first account');
+});
+
 test('existing browser data is imported into the account once', async ({ page, context }) => {
   const settings = JSON.stringify({ name: 'Yas', greeting: 'Yas', location: 'Kuala Lumpur', currency: 'MYR', weekStart: 'monday' });
   await page.addInitScript(([key, value]) => { if (!localStorage.getItem('mizan.sync.v1')) localStorage.setItem(key, value); }, [SETTINGS_KEY, settings]);
@@ -98,11 +117,48 @@ test('a change made while offline is sent on the next visit', async ({ page, con
   await expect(page.getByRole('status').filter({ hasText: 'Not saved to your account yet' })).toBeVisible();
   expect(JSON.stringify(await accountSections(context.request))).not.toContain('Written while offline');
   await page.unroute('**/api/planner');
-  const saved = page.waitForResponse(response => isSave(response) && response.request().postDataJSON().key === PLAN_KEY);
   await page.reload();
-  expect((await saved).status()).toBe(200);
+  // What the person sees: the change is still there, no warning, and the account receives it.
+  // (On a slow server a save cut off by the reload can arrive first; that is also correct, ENV-010.)
   await expect(page.getByText('Written while offline', { exact: true })).toBeVisible();
-  expect(JSON.stringify(await accountSections(context.request))).toContain('Written while offline');
+  await expect.poll(async () => JSON.stringify(await accountSections(context.request))).toContain('Written while offline');
+  await expect(page.locator('.sync-notice')).toHaveCount(0);
+});
+
+// BUG-038: the server stores a save but the browser never hears back (reload, dropped connection).
+async function loseTheAnswerToOneSave(page, request, lost, after) {
+  await addQuickTask(page, 'Saved before the drop');
+  let first = true;
+  await page.route('**/api/planner', async route => {
+    if (route.request().method() !== 'PUT') return route.continue();
+    if (first) { first = false; await route.fetch(); } // reaches the server, the answer is lost
+    return route.abort();
+  });
+  const input = page.getByRole('textbox', { name: 'Add a task' });
+  await input.fill(lost);
+  await input.press('Enter');
+  await expect.poll(async () => JSON.stringify(await accountSections(request))).toContain(lost);
+  await expect(page.getByRole('status').filter({ hasText: 'Not saved to your account yet' })).toBeVisible();
+  await input.fill(after);
+  await input.press('Enter');
+  await expect(page.getByText(after, { exact: true })).toBeVisible();
+  await page.unroute('**/api/planner');
+}
+
+test('a reload after a save whose answer was lost keeps every change', async ({ page, context }) => {
+  await loseTheAnswerToOneSave(page, context.request, 'Stored but unanswered', 'Written after the drop');
+  await page.reload();
+  for (const title of ['Saved before the drop', 'Stored but unanswered', 'Written after the drop']) await expect(page.getByText(title, { exact: true })).toBeVisible();
+  await expect(page.locator('.sync-notice')).toHaveCount(0);
+  await expect.poll(async () => JSON.stringify(await accountSections(context.request))).toContain('Written after the drop');
+  expect(await page.evaluate(() => localStorage.getItem('mizan.sync.backup.v1'))).toBeNull();
+});
+
+test('a save whose answer was lost is not mistaken for another device', async ({ page, context }) => {
+  await loseTheAnswerToOneSave(page, context.request, 'Stored without answer', 'Added once back online');
+  await expect.poll(async () => JSON.stringify(await accountSections(context.request))).toContain('Added once back online');
+  await expect(page.getByRole('alert').filter({ hasText: 'changed on another device' })).toHaveCount(0);
+  await expect(page.getByRole('status').filter({ hasText: 'Not saved' })).toHaveCount(0);
 });
 
 test('a newer change from another device is not overwritten', async ({ page, context, baseURL }) => {
