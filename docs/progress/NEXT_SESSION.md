@@ -1,6 +1,6 @@
 # Next session
 
-**Launch stabilization (2026-12-10) is merged (PR #13) and verified on the live site**: all live-test bugs fixed (BUG-038 to BUG-043, SEC-002, GAP-002, ENV-009/010); see LIVE-TEST-2026-12-10.md section 6. Still open: confirm a real reset email arrives (009) and the owner's choice of Vercel function region (speed). Rule: always get the database through `getDb()` each time; never keep a `Db` or `MongoClient` in a module variable.
+**Launch stabilization (2026-12-10) is merged (PR #13) and verified on the live site**: all live-test bugs fixed (BUG-038 to BUG-043, SEC-002, GAP-002, ENV-009/010); see LIVE-TEST-2026-12-10.md section 6. All 9 milestones are Complete. Still open: the owner's choice of Vercel function region (speed); reset emails land in Spam (consider a sending service with its own domain). Rule: always get the database through `getDb()` each time; never keep a `Db` or `MongoClient` in a module variable.
 
 **Milestone 009 (password reset by email) is In review** on branch `claude/milestone-009-password-reset`; mark it Complete when its PR is merged and the live reset email check in DEPLOY.md Part 4 passes. Emails go through `app/_lib/mail.ts`; tests read them from the `mail_outbox` collection.
 
