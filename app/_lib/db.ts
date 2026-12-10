@@ -1,5 +1,6 @@
 import 'server-only';
-import { MongoClient, type Db } from 'mongodb';
+import { attachDatabasePool } from '@vercel/functions';
+import { createDbHolder } from './mongo-holder';
 
 /** One MongoDB connection for the whole server: login (005) and planner data (006) share it. */
 function required(name: string) {
@@ -8,9 +9,15 @@ function required(name: string) {
   return value;
 }
 
-let db: Db | undefined;
-export function getDb(): Db {
-  db ??= new MongoClient(required('MONGODB_URI')).db(process.env.MONGODB_DB?.trim() || 'mizan');
-  return db;
-}
+/**
+ * The client is replaced if the driver ever closes it (see mongo-holder.ts, BUG-037).
+ * On Vercel, attachDatabasePool keeps the instance alive just long enough to close idle
+ * connections before it is suspended; @vercel/functions asks for maxIdleTimeMS > 0 and
+ * minPoolSize 0 for MongoDB. Outside Vercel it does nothing.
+ */
+export const getDb = createDbHolder(
+  () => ({ uri: required('MONGODB_URI'), dbName: process.env.MONGODB_DB?.trim() || 'mizan' }),
+  { maxIdleTimeMS: 5000, minPoolSize: 0 },
+  client => attachDatabasePool(client),
+);
 export { required };

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Fix: "This page couldn't load" on the live site (BUG-037)
+- Signed-in pages no longer break for good after one failed database connection. Mizan now replaces the broken connection, so the next page load works.
+- If the database cannot be reached for a moment, you see a friendly "We couldn't load this page. Your saved plans are safe." page with a **Try again** button, instead of a bare error.
+- Database connections are closed properly when Vercel pauses the site (`attachDatabasePool`).
+- New test `tests/next-db-recovery.spec.js`.
+
 ### Forgot password - milestone 009
 - "Forgot password?" now emails a link to choose a new password. The link works once, for 1 hour.
 - After a new password is saved, every device is signed out.

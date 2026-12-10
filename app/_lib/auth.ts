@@ -2,6 +2,7 @@ import 'server-only';
 import { betterAuth } from 'better-auth';
 import { mongodbAdapter } from 'better-auth/adapters/mongodb';
 import { nextCookies } from 'better-auth/next-js';
+import type { Db } from 'mongodb';
 import { getDb, required } from './db';
 import { canSendMail, resetPasswordMail, sendMail } from './mail';
 
@@ -9,10 +10,9 @@ import { canSendMail, resetPasswordMail, sendMail } from './mail';
  * Real sign-in (milestone 005). Accounts and sessions live in MongoDB, the same database
  * milestone 006 uses for planner data. Created on first use so `next build` needs no secrets.
  */
-function createAuth() {
+function createAuth(db: Db) {
   const secret = required('BETTER_AUTH_SECRET');
   if (secret.length < 32) throw new Error('BETTER_AUTH_SECRET must be at least 32 characters.');
-  const db = getDb();
   return betterAuth({
     appName: 'Mizan',
     secret,
@@ -39,8 +39,10 @@ function createAuth() {
   });
 }
 
-let instance: ReturnType<typeof createAuth> | undefined;
+// Rebuilt when the database client is replaced (BUG-037), so it never keeps a closed client.
+let current: { db: Db; auth: ReturnType<typeof createAuth> } | undefined;
 export function getAuth() {
-  instance ??= createAuth();
-  return instance;
+  const db = getDb();
+  if (current?.db !== db) current = { db, auth: createAuth(db) };
+  return current.auth;
 }

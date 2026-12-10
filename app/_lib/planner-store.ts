@@ -1,5 +1,5 @@
 import 'server-only';
-import { MongoServerError } from 'mongodb';
+import { MongoServerError, type Db } from 'mongodb';
 import { getDb } from './db';
 import { PLANNER_KEYS, type PlannerKey, type PlannerSnapshot, type StoredSection } from './planner-keys';
 
@@ -10,11 +10,17 @@ import { PLANNER_KEYS, type PlannerKey, type PlannerSnapshot, type StoredSection
  */
 type SectionDoc = { userId: string; key: PlannerKey; value: string | null; version: number; updatedAt: Date };
 
-let indexReady: Promise<unknown> | undefined;
+// The index is made once per database client; a replaced client (BUG-037) makes it again.
+let index: { db: Db; ready: Promise<unknown> } | undefined;
 function sections() {
-  const collection = getDb().collection<SectionDoc>('planner_sections');
-  indexReady ??= collection.createIndex({ userId: 1, key: 1 }, { unique: true }).catch(error => { indexReady = undefined; throw error; });
-  return indexReady.then(() => collection);
+  const db = getDb();
+  const collection = db.collection<SectionDoc>('planner_sections');
+  if (index?.db !== db) {
+    const entry: { db: Db; ready: Promise<unknown> } = { db, ready: collection.createIndex({ userId: 1, key: 1 }, { unique: true }) };
+    entry.ready.catch(() => { if (index === entry) index = undefined; });
+    index = entry;
+  }
+  return index.ready.then(() => collection);
 }
 
 export async function loadPlanner(userId: string): Promise<PlannerSnapshot> {

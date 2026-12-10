@@ -1091,3 +1091,15 @@ button, a, select, label, [role="switch"] { touch-action: manipulation; }
 .mizan-dashboard .sync-notice p { margin: 0; }
 .mizan-dashboard p.sync-notice.warn { border-left-color: #b91c1c; }
 .mizan-dashboard .sync-notice > div { display: flex; flex-wrap: wrap; gap: .5rem; }
+/* Friendly server error page (app/error.tsx, BUG-037). */
+.page-error { --ink: #171717; --warm: #eee8db; --paper: #fffefd; --muted: #5d5851; align-items: center; background: var(--warm); color: var(--ink); display: flex; justify-content: center; min-height: 100svh; padding: 1.5rem; }
+.page-error-card { background: var(--paper); border-radius: 1rem; box-shadow: 0 1px 3px rgb(0 0 0 / 8%); max-width: 28rem; padding: 2rem; width: 100%; }
+.page-error-kicker { color: var(--muted); font-size: .72rem; font-weight: 800; letter-spacing: .12em; margin: 0; text-transform: uppercase; }
+.page-error h1 { font-size: 1.6rem; letter-spacing: -.03em; line-height: 1.15; margin: .75rem 0; }
+.page-error p { line-height: 1.55; }
+.page-error-actions { align-items: center; display: flex; flex-wrap: wrap; gap: 1rem; margin-top: 1.25rem; }
+.page-error-retry { background: var(--ink); border: 0; border-radius: .6rem; color: var(--warm); cursor: pointer; font: inherit; font-weight: 700; min-height: 44px; padding: .6rem 1.2rem; }
+.page-error-actions a { color: var(--ink); font-weight: 700; min-height: 44px; display: inline-flex; align-items: center; }
+.page-error-retry:focus-visible, .page-error-actions a:focus-visible { outline: 3px solid #cf4308; outline-offset: 2px; }
+.page-error-code { color: var(--muted); font-family: ui-monospace, monospace; font-size: .75rem; margin-bottom: 0; }
+@media (prefers-color-scheme: dark) { .page-error { --ink: #f3efe8; --warm: #171513; --paper: #26231f; --muted: #b8b0a5; } }

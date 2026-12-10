@@ -26,6 +26,7 @@
     "typescript": "^6.0.3"
   },
   "dependencies": {
+    "@vercel/functions": "^3.12.2",
     "better-auth": "^1.7.30",
     "lucide-react": "^1.86.0",
     "mongodb": "^7.10.0",

@@ -1,5 +1,7 @@
 # Next session
 
+**Live test 2026-12-10 in progress.** BUG-037 (live "This page couldn't load", `Topology is closed`) is fixed on branch `claude/fix-db-topology-closed`. After its PR is merged and Vercel redeploys, re-run the reproduction (signed-in loads of `/dashboard` and every `?view=`, parallel bursts, after idle) and the full live test; write results into `docs/progress/LIVE-TEST-2026-12-10.md`. Only then mark 008 and 009 Complete and record the live address in PROGRESS.md. Any database code must go through `getDb()` (never cache a `Db` or `MongoClient` yourself): the holder replaces a closed client.
+
 **Milestone 009 (password reset by email) is In review** on branch `claude/milestone-009-password-reset`; mark it Complete when its PR is merged and the live reset email check in DEPLOY.md Part 4 passes. Emails go through `app/_lib/mail.ts`; tests read them from the `mail_outbox` collection.
 
 **Milestone 008 (deploy on Vercel) is in progress.** Milestones 001 to 007 are Complete. The owner follows `docs/DEPLOY.md` in a browser (no local machine). When the live checks in DEPLOY.md Part 4 pass, record the live address (not the secrets) in PROGRESS.md and mark 008 Complete (8 of 8). If something fails, ask for the Vercel build or runtime log lines and use the troubleshooting table. Login works only on the address in `BETTER_AUTH_URL`, not on preview deployment addresses.
