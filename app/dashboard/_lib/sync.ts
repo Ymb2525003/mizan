@@ -26,7 +26,6 @@ type Entry = { hash: string; version: number; sending?: { base: number; hashes: 
 function adoptOwnSave(entry: Entry | undefined, remote: StoredSection): Entry | undefined {
   if (!entry) return entry;
   const remoteHash = fingerprint(remote.value);
-  if (remoteHash === entry.hash) return { hash: remoteHash, version: remote.version };
   const sent = entry.sending;
   if (sent && sent.base === entry.version && remote.version === sent.base + 1 && sent.hashes.includes(remoteHash)) return { hash: remoteHash, version: remote.version };
   return entry;
@@ -130,8 +129,10 @@ export async function pushSection(key: PlannerKey, retry = true): Promise<PushOu
   const hash = fingerprint(value);
   if (hash === entry.hash) return 'unchanged';
   // Remember this save before sending it, so a lost answer can be recognised later.
+  // The first save on this base is the one most likely stored with its answer lost, so it is always kept.
   const sent = entry.sending?.base === entry.version ? entry.sending.hashes.filter(item => item !== hash) : [];
-  const sending = { ...entry, sending: { base: entry.version, hashes: [...sent, hash].slice(-10) } };
+  const hashes = sent.length < 20 ? [...sent, hash] : [sent[0], ...sent.slice(-18), hash];
+  const sending = { ...entry, sending: { base: entry.version, hashes } };
   state.sections[key] = sending;
   writeState(state);
   let response: Response;
@@ -151,8 +152,11 @@ export async function pushSection(key: PlannerKey, retry = true): Promise<PushOu
     if (body.current.value === value) { latest.sections[key] = { hash, version: body.current.version }; writeState(latest); return 'saved'; }
     // The account holds this browser's own earlier save whose answer was lost (reload or dropped
     // connection, BUG-038): count it as confirmed and send the newer change on top of it.
-    const own = adoptOwnSave(sending, body.current);
-    if (own && own !== sending) {
+    // Another tab may have moved this section on meanwhile: then start again from its record.
+    const current = latest.sections[key];
+    if (current?.version !== entry.version) return retry ? pushSection(key, false) : 'conflict';
+    const own = adoptOwnSave(current, body.current);
+    if (own && own !== current) {
       latest.sections[key] = own;
       writeState(latest);
       return retry ? pushSection(key, false) : 'conflict';
@@ -172,5 +176,7 @@ export function unsentSections(): PlannerKey[] {
 /** After sign-out: remove this account's planner copy from the browser (the theme stays for the sign-in page). */
 export function forgetAccount() {
   for (const key of PLANNER_KEYS) if (key !== THEME_KEY) localStorage.removeItem(key);
-  localStorage.removeItem(SYNC_STATE_KEY);
+  // A record with no account (not none at all): if another open tab writes the old planner back,
+  // the next account to sign in here removes it instead of importing it as old browser data.
+  writeState({ userId: '', sections: {} });
 }

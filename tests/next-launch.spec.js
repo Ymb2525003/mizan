@@ -18,8 +18,13 @@ test.describe('signed out', () => {
   });
 });
 
-test('a phone held sideways gets the phone tab bar instead of the side menu', async ({ page }) => {
-  await page.setViewportSize({ width: 844, height: 390 });
+test('a phone held sideways gets the phone tab bar instead of the side menu', async ({ page: desktop, context, browser }) => {
+  // A short desktop window keeps the side menu; only touch screens switch.
+  await desktop.setViewportSize({ width: 1000, height: 480 });
+  await desktop.goto('/dashboard?view=tasks');
+  await expect(desktop.locator('.dashboard-sidebar')).toBeVisible();
+  const phone = await browser.newContext({ storageState: await context.storageState(), viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true });
+  const page = await phone.newPage();
   await page.goto('/dashboard?view=tasks');
   await expect(page.getByRole('navigation', { name: 'Mobile planner navigation' })).toBeVisible();
   await expect(page.locator('.dashboard-sidebar')).toBeHidden();
@@ -31,6 +36,7 @@ test('a phone held sideways gets the phone tab bar instead of the side menu', as
   await page.setViewportSize({ width: 1024, height: 768 });
   await expect(page.locator('.dashboard-sidebar')).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Mobile planner navigation' })).toBeHidden();
+  await phone.close();
 });
 
 test('every expense category card keeps its name and buttons on one line', async ({ page }) => {

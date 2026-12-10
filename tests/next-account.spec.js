@@ -76,6 +76,7 @@ test('delete account needs the password and removes the account and its planner 
 
   // The server refuses a delete without the password, even with a fresh sign-in.
   expect((await context.request.post('/api/auth/delete-user', { headers: { origin: baseURL }, data: {} })).status()).toBe(400);
+  expect((await context.request.post('/api/auth/delete-user', { headers: { origin: baseURL }, data: { password: '' } })).status()).toBe(400);
 
   await openSettings(page);
   await page.getByRole('button', { name: 'Delete account' }).click();
@@ -101,5 +102,7 @@ test('delete account needs the password and removes the account and its planner 
   expect(await db().collection('account').countDocuments({ userId })).toBe(0);
   expect(await db().collection('session').countDocuments({ userId })).toBe(0);
   expect(await db().collection('planner_sections').countDocuments({ userId })).toBe(0);
-  expect(await page.evaluate(() => Object.keys(localStorage).filter(key => key.startsWith('mizan.') && key !== 'mizan.preview.theme.v1'))).toEqual([]);
+  // Only the theme and an empty "no account" sync record remain in this browser.
+  expect(await page.evaluate(() => Object.keys(localStorage).filter(key => key.startsWith('mizan.') && !['mizan.preview.theme.v1', 'mizan.sync.v1'].includes(key)))).toEqual([]);
+  expect(JSON.parse(await page.evaluate(() => localStorage.getItem('mizan.sync.v1')))).toEqual({ userId: '', sections: {} });
 });

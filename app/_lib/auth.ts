@@ -35,13 +35,13 @@ function createAuth(db: Db) {
         },
       }),
     },
-    // Settings → Delete account (GAP-002). The planner data goes first, then Better Auth removes
-    // the user, its sign-in record and every session.
-    user: { deleteUser: { enabled: true, beforeDelete: async user => { await deletePlanner(user.id); } } },
+    // Settings → Delete account (GAP-002). Better Auth checks the password, removes the user, its
+    // sign-in record and every session; then the planner data goes (no session can save any more).
+    user: { deleteUser: { enabled: true, afterDelete: async user => { await deletePlanner(user.id); } } },
     hooks: {
       before: createAuthMiddleware(async ctx => {
         // Better Auth would also accept a recent sign-in instead of the password; Mizan always asks for it.
-        if (ctx.path === '/delete-user' && typeof ctx.body?.password !== 'string') throw new APIError('BAD_REQUEST', { message: 'Enter your password to delete your account.' });
+        if (ctx.path === '/delete-user' && (typeof ctx.body?.password !== 'string' || !ctx.body.password)) throw new APIError('BAD_REQUEST', { message: 'Enter your password to delete your account.' });
       }),
     },
     // The reset email is sent after the answer (BUG-039), so the answer takes as long whether or not

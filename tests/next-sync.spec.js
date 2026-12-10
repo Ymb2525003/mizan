@@ -56,6 +56,25 @@ test('switching accounts without sign-out still clears the other account\'s copy
   await expect(page.getByText('Left behind by account A')).toHaveCount(0);
 });
 
+test('after sign-out, a planner written back by another open tab is not imported into the next account', async ({ page, baseURL }) => {
+  await addQuickTask(page, 'Belongs to the first account');
+  const stale = await page.evaluate(key => localStorage.getItem(key), PLAN_KEY);
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeVisible();
+  // Another tab still open on the old planner saves its copy back into this browser.
+  await page.evaluate(([key, value]) => localStorage.setItem(key, value), [PLAN_KEY, stale]);
+  await page.getByRole('button', { name: 'Create an account' }).click();
+  await page.getByLabel('Name').fill('Second Person');
+  await page.getByLabel('Email address').fill(`second-${Date.now()}@mizan.test`);
+  await page.getByRole('textbox', { name: 'Password', exact: true }).fill('second-password-123');
+  await page.getByRole('button', { name: 'Create account' }).click();
+  await expect(page).toHaveURL(/\/dashboard/);
+  await page.goto('/dashboard?view=tasks');
+  await expect(page.getByRole('textbox', { name: 'Add a task' })).toBeVisible();
+  await expect(page.getByText('Belongs to the first account')).toHaveCount(0);
+  expect(JSON.stringify(await accountSections(page.request))).not.toContain('Belongs to the first account');
+});
+
 test('existing browser data is imported into the account once', async ({ page, context }) => {
   const settings = JSON.stringify({ name: 'Yas', greeting: 'Yas', location: 'Kuala Lumpur', currency: 'MYR', weekStart: 'monday' });
   await page.addInitScript(([key, value]) => { if (!localStorage.getItem('mizan.sync.v1')) localStorage.setItem(key, value); }, [SETTINGS_KEY, settings]);
