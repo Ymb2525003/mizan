@@ -2,6 +2,8 @@
 
 ## Launch stabilization (2026-12-10)
 
+Reset email confirmed by the owner (arrived in Gmail Spam), so milestone 009 is Complete: 9 of 9 milestones. Live address: https://mizan-two-gamma.vercel.app.
+
 Branch `claude/launch-stabilization`. Fixed every open bug from the live test: BUG-038 (reload during a save), BUG-039 (reset timing), BUG-040 (focus on form mistakes), BUG-041 (expense cards), BUG-042 (phone landscape), the plain 404 page, GAP-002 (change password, delete account), ENV-009 and ENV-010 (unreliable tests). A second independent review of the change found SEC-002 (empty password accepted by delete account in the first draft), BUG-043 (pre-existing: data left by an open tab after sign-out could be imported into the next account) and three sync edge cases; all fixed with tests.
 
 Checks (cloud, MongoDB 8 in Docker): lint 0 problems, typecheck, build and `npm audit --omit=dev --audit-level=high` (0) pass. Full Playwright suite, three rounds: 281, 282 and 282 passed, 0 failed, 0 flaky (2.6–2.7 min). Merged as PR #13 and verified on the live site the same day (LIVE-TEST-2026-12-10.md section 6): suite against the live site 280 passed, 1 retried (test-tool timing), 0 failed; reload race 6 of 6 kept every change; change password and delete account work; reset timing even; WCAG 2.2 AA 0 problems; 0 server errors.
