@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Sign-in page label (2026-12-10)
+- Fix: the vertical "LIFE, IN ORDER" label on the sign-in page is no longer cut off (BUG-044).
+
 ### Launch stabilization (2026-12-10)
 - Fix: a change no longer disappears when the page is reloaded while it is being saved (BUG-038).
 - New: Settings → Account → **Change password** and **Delete account** (GAP-002). Deleting needs the password and removes the account and all its planner data.

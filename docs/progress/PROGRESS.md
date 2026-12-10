@@ -1,5 +1,11 @@
 # Progress
 
+## Post-launch QA pass (2026-12-10)
+
+A report-only gstack `/qa-only` pass on the live site, with one new QA Test account that was deleted afterwards, checked sign-in, sign-up, all 13 dashboard areas, data after reload, phone layout, the 404 page, password reset and account deletion: all passed, with 0 unexpected console errors. It found one cosmetic bug, BUG-044 (the sign-in page label "LIFE, IN ORDER" was cut off), fixed on branch `claude/fix-story-label`. Leads for later: sign-in took about 5 to 9 s to reach the dashboard (timed only roughly), and long task titles are shortened with "…".
+
+Checks (cloud, MongoDB 8 in Docker): lint, typecheck and build pass. Full Playwright suite: three runs. The first had 2 failures that were not kept, because the next run overwrote them; the next two runs passed all 282.
+
 ## Launch stabilization (2026-12-10)
 
 Reset email confirmed by the owner (arrived in Gmail Spam), so milestone 009 is Complete: 9 of 9 milestones. Live address: https://mizan-two-gamma.vercel.app.
