@@ -40,7 +40,7 @@ test('a phone held sideways gets the phone tab bar instead of the side menu', as
 });
 
 test('every expense category card keeps its name and buttons on one line', async ({ page }) => {
-  for (const width of [1024, 1280, 1440]) {
+  for (const width of [1024, 1180, 1280, 1366, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto('/dashboard?view=finance');
     const cards = page.locator('.finance-category');

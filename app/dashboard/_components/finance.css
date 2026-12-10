@@ -4,6 +4,8 @@
   gap: var(--plan-gap);
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
+/* Category cards: as many columns as fit, each wide enough for a name plus Edit and Delete on one line (BUG-041). */
+.finance-grid.finance-categories { grid-template-columns: repeat(auto-fill, minmax(min(100%, 15.5rem), 1fr)); }
 .finance-stats { margin-top: var(--plan-gap); }
 .finance-stat { display: grid; align-content: start; gap: .45rem; min-width: 0; font-variant-numeric: tabular-nums; }
 .finance-stat-label { display: flex; justify-content: space-between; gap: .35rem; }
