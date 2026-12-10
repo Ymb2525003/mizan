@@ -49,3 +49,5 @@ Financial restoration (004) proceeds in three checkpoints. Restore Expenses, inc
 The Expenses dashboard checkpoint was pushed and verified at `7271b2e`. The Debt checkpoint restores financial summaries and two-way payment history using browser storage pending the production authentication and persistence milestones.
 
 The Debt checkpoint was pushed and verified at `9b0adbe`. The financial import checkpoint adds per-section JSON review and explicit confirmation. It reads exports from the original planner, keeps existing preview records, and leaves other legacy planner data outside the import.
+
+Post-launch QA (2026-12-10): a gstack `/qa-only` pass on the live site found one cosmetic bug, BUG-044, now fixed. No milestone changes.
