@@ -1,5 +1,11 @@
 # Progress
 
+## Launch stabilization (2026-12-10)
+
+Branch `claude/launch-stabilization`. Fixed every open bug from the live test: BUG-038 (reload during a save), BUG-039 (reset timing), BUG-040 (focus on form mistakes), BUG-041 (expense cards), BUG-042 (phone landscape), the plain 404 page, GAP-002 (change password, delete account), ENV-009 and ENV-010 (unreliable tests). A second independent review of the change found SEC-002 (empty password accepted by delete account in the first draft), BUG-043 (pre-existing: data left by an open tab after sign-out could be imported into the next account) and three sync edge cases; all fixed with tests.
+
+Checks (cloud, MongoDB 8 in Docker): lint 0 problems, typecheck, build and `npm audit --omit=dev --audit-level=high` (0) pass. Full Playwright suite, three rounds: 281, 282 and 282 passed, 0 failed, 0 flaky (2.6–2.7 min). Live checks after deploy: see LIVE-TEST-2026-12-10.md section 6.
+
 ## Live test (2026-12-10)
 
 Live address: **https://mizan-two-gamma.vercel.app** (Vercel Hobby, production from `master`). Full report: [LIVE-TEST-2026-12-10.md](LIVE-TEST-2026-12-10.md). After PR #11 (BUG-037) was deployed: 0 of 42 signed-in loads failed (twice), 48 of 48 parallel loads worked, idle checks passed. The project's suite run against the live site: 272 tests, 269 passed, 2 passed on retry, 1 failed (a test too strict for live timing, ENV-010). axe WCAG 2.2 AA: 0 problems in 52 scans. New open bugs: BUG-038 (should fix before sharing), BUG-039 to BUG-042 (can wait). Not yet checked live: the reset email arriving (009).
