@@ -113,7 +113,8 @@ test('spirituality rejects a missing sadaqah date and deletes an entry only afte
   await date.fill('');
   await page.getByRole('button', { name: /Log good deed/ }).click();
   await expect(page.getByRole('alert').filter({ hasText: 'Choose a date for the good deed' })).toBeVisible();
-  expect(await page.evaluate(() => localStorage.getItem('mizan.preview.spirituality.v1'))).toBeNull();
+  // Nothing was logged (an empty record may already exist, ENV-010).
+  expect(JSON.parse(await page.evaluate(() => localStorage.getItem('mizan.preview.spirituality.v1')) ?? '{"sadaqah":[]}').sadaqah).toEqual([]);
   const tomorrow = await page.evaluate(() => {
     const day = new Date();
     day.setDate(day.getDate() + 1);

@@ -67,7 +67,10 @@
 [data-theme='dark'] .finance-page [data-color='coral'] { --category-color: #f89872; }
 [data-theme='dark'] .finance-page [data-color='slate'] { --category-color: #b9a9aa; }
 .finance-category-heading, .finance-row-actions, .finance-ledger-category { display: flex; align-items: center; gap: .45rem; }
-.finance-category-heading { justify-content: space-between; flex-wrap: wrap; }
+/* The name shrinks and wraps before the Edit/Delete buttons do, so every card keeps one layout (BUG-041). */
+.finance-category-heading { justify-content: space-between; flex-wrap: nowrap; }
+.finance-category-heading .finance-category-filter { flex: 1 1 auto; }
+.finance-category-heading .finance-row-actions { flex: none; }
 .mizan-dashboard .finance-category-filter {
   align-items: center;
   background: transparent;

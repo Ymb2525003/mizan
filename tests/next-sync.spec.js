@@ -98,11 +98,12 @@ test('a change made while offline is sent on the next visit', async ({ page, con
   await expect(page.getByRole('status').filter({ hasText: 'Not saved to your account yet' })).toBeVisible();
   expect(JSON.stringify(await accountSections(context.request))).not.toContain('Written while offline');
   await page.unroute('**/api/planner');
-  const saved = page.waitForResponse(response => isSave(response) && response.request().postDataJSON().key === PLAN_KEY);
   await page.reload();
-  expect((await saved).status()).toBe(200);
+  // What the person sees: the change is still there, no warning, and the account receives it.
+  // (On a slow server a save cut off by the reload can arrive first; that is also correct, ENV-010.)
   await expect(page.getByText('Written while offline', { exact: true })).toBeVisible();
-  expect(JSON.stringify(await accountSections(context.request))).toContain('Written while offline');
+  await expect.poll(async () => JSON.stringify(await accountSections(context.request))).toContain('Written while offline');
+  await expect(page.locator('.sync-notice')).toHaveCount(0);
 });
 
 // BUG-038: the server stores a save but the browser never hears back (reload, dropped connection).
