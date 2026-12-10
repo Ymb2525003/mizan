@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Live test report (2026-12-10)
+- Full live-site test recorded in `docs/progress/LIVE-TEST-2026-12-10.md`; milestone 008 marked Complete.
+
 ### Fix: "This page couldn't load" on the live site (BUG-037)
 - Signed-in pages no longer break for good after one failed database connection. Mizan now replaces the broken connection, so the next page load works.
 - If the database cannot be reached for a moment, you see a friendly "We couldn't load this page. Your saved plans are safe." page with a **Try again** button, instead of a bare error.

@@ -1,5 +1,9 @@
 # Progress
 
+## Live test (2026-12-10)
+
+Live address: **https://mizan-two-gamma.vercel.app** (Vercel Hobby, production from `master`). Full report: [LIVE-TEST-2026-12-10.md](LIVE-TEST-2026-12-10.md). After PR #11 (BUG-037) was deployed: 0 of 42 signed-in loads failed (twice), 48 of 48 parallel loads worked, idle checks passed. The project's suite run against the live site: 272 tests, 269 passed, 2 passed on retry, 1 failed (a test too strict for live timing, ENV-010). axe WCAG 2.2 AA: 0 problems in 52 scans. New open bugs: BUG-038 (should fix before sharing), BUG-039 to BUG-042 (can wait). Not yet checked live: the reset email arriving (009).
+
 ## Live-site server error fix (BUG-037)
 
 2026-12-10. The live site showed "This page couldn't load" (ERROR 3914836991) after sign-in and at other times. Measured on https://mizan-two-gamma.vercel.app with a new QA account: every signed-in page load failed (42 of 42, HTTP 500, about 0.2 s), the planner API kept working, and only new server instances rendered the planner. The Vercel log line was `MongoTopologyClosedError: Topology is closed`. Root cause, confirmed in the driver source and reproduced locally: a MongoDB client whose first connection fails stays closed for good, and Mizan reused that one client. Fix: replace a closed client (`app/_lib/mongo-holder.ts`), rebuild Better Auth and the planner index for the new client, `attachDatabasePool`, and a friendly error page (`app/error.tsx`). End-to-end check on a local production build: database unreachable on the first request → friendly page; database back → Try again opens the planner, 5 of 5 reloads work. Full details and the live proof: `docs/progress/LIVE-TEST-2026-12-10.md`.
