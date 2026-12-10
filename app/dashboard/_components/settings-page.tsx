@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, useState, useSyncExternalStore, type ChangeEvent } from 'react';
+import AccountActions from './account-actions';
 import Modal from './planner-dialog';
 import ReviewImport from './review-import';
 import { currencies, SETTINGS_KEY, THEME_KEY, type Settings, type Theme } from '../_lib/settings';
@@ -161,6 +162,7 @@ export default function SettingsPage({ theme, settings, error, changeTheme, upda
       <section className="life-card" aria-labelledby="preview-account">
         <h2 id="preview-account">Account</h2>
         <p>You are signed in. Your planner is saved to your account, so it opens with the same data on any device where you sign in.</p>
+        <AccountActions />
       </section>
       <section className="life-card" aria-labelledby="preview-data">
         <h2 id="preview-data">Your data</h2>

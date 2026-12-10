@@ -21,7 +21,7 @@ export default function ResetPasswordForm({ token }: { token: string }) {
     const newPassword = String(new FormData(event.currentTarget).get('password') ?? '');
     const problem = !newPassword ? 'New password is required.' : newPassword.length < MIN_PASSWORD ? `Password must be at least ${MIN_PASSWORD} characters.` : '';
     setFieldError(problem); setFormError('');
-    if (problem) return;
+    if (problem) { document.getElementById('password')?.focus(); return; }
     setBusy(true);
     try {
       const { error } = await authClient.resetPassword({ newPassword, token });
