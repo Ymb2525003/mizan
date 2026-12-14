@@ -99,7 +99,7 @@ test('editing asks: only this day changes one week, all of them changes every we
   await page.getByRole('button', { name: 'Next Week' }).click();
   await expect(weekDay(page, 2).getByText('20:00')).toBeVisible();
   // The week that was changed on its own keeps its own title.
-  await page.getByRole('button', { name: 'Today' }).click();
+  await page.locator('.week-page .plan-actions').getByRole('button', { name: 'Today', exact: true }).click();
   await expect(weekDay(page, 2).getByRole('button', { name: 'Mark Review notes (short) complete' })).toBeVisible();
 });
 
