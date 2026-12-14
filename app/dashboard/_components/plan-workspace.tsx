@@ -5,8 +5,8 @@ import ProjectEditor from './project-editor';
 import Modal from './planner-dialog';
 import { FieldMessage, fieldProps, useFieldError, type FieldError } from './use-field-error';
 import type { View } from './dashboard-shell';
-import { addDays, emptyPlan, formatDay, monday, PLAN_KEY, readPlan, today, type Event, type Habit, type Plan, type Task } from '../_lib/plan';
-import { Check, ChevronDown, ChevronRight, Circle, Diamond, Plus, Search, Square, Sun } from 'lucide-react';
+import { addDays, emptyPlan, formatDay, monday, PLAN_KEY, readPlan, repeatingBetween, repeatLabels, tasksOnDay, today, type Event, type Habit, type Plan, type Repeat, type ShownTask, type Task } from '../_lib/plan';
+import { Check, ChevronDown, ChevronRight, Circle, Diamond, Plus, Repeat as RepeatIcon, Search, Square, Sun } from 'lucide-react';
 
 export type PlanView = 'today' | 'week' | 'calendar' | 'tasks' | 'habits' | 'projects';
 const blankTask = { title: '', date: '', time: '', tag: 'Uncategorized', description: '' };
@@ -16,8 +16,15 @@ const categories = ['Work', 'Health', 'Soul', 'Money', 'Screen', 'Personal', 'Un
 const habitCategories = categories.filter(category => category !== 'Money');
 const filters = [['all', 'All'], ['focus', 'Deep focus'], ['todo', 'To do'], ['done', 'Done']] as const;
 type HabitKind = 'habits' | 'avoidance';
+type RepeatChoice = 'never' | Repeat['every'];
+const repeatOptions: [RepeatChoice, string][] = [['never', 'Does not repeat'], ['daily', 'Every day'], ['weekdays', 'Every weekday (Mon–Fri)'], ['weekly', 'Every week']];
+/** How many days back and ahead the Tasks list and the Work panel show repeating tasks. */
+const REPEAT_PAST = 7;
+const REPEAT_AHEAD = 14;
 type Editor =
-  | { kind: 'task'; date: string; item?: Task; showDetails?: boolean }
+  // scope 'one': one day of a repeating task (item is that day); 'all': the whole repeating task (item is the saved task).
+  | { kind: 'task'; date: string; item?: ShownTask; showDetails?: boolean; scope?: 'one' | 'all' }
+  | { kind: 'repeat-scope'; action: 'edit' | 'delete'; item: ShownTask; showDetails: boolean }
   | { kind: 'event'; date: string; item?: Event }
   | { kind: HabitKind; item: Habit }
   | { kind: 'delete'; collection: keyof Omit<Plan, 'v'>; id: string; name: string };
@@ -112,8 +119,11 @@ export default function PlanWorkspace({ view, areas, openView, onTaskCount, comm
     habits: { error: habitError, check: checkHabit, clear: clearHabit },
     avoidance: { error: avoidanceError, check: checkAvoidance, clear: clearAvoidance },
   };
+  const [repeatChoice, setRepeatChoice] = useState<RepeatChoice>('never');
   const snapshot = useRef<string | null>(null);
-  const openCount = (items: Task[]) => items.filter(task => !task.done && task.date <= today()).length;
+  // Missed days of a repeating task are not counted as overdue; only today's day is.
+  const openCount = (items: Task[]) => items.filter(task => !task.repeat && !task.done && task.date <= today()).length
+    + tasksOnDay(items.filter(task => task.repeat), today()).filter(task => !task.done).length;
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -173,17 +183,124 @@ export default function PlanWorkspace({ view, areas, openView, onTaskCount, comm
     setCommandOpen(false);
   }
 
-  const tasksOn = (day: string) => ordered(plan.tasks.filter(item => item.date === day));
+  const tasksOn = (day: string) => ordered(tasksOnDay(plan.tasks, day));
   const eventsOn = (day: string) => ordered(plan.events.filter(item => item.date === day));
   const week = (offset: number) => Array.from({ length: 7 }, (_, index) => addDays(monday(date), offset * 7 + index));
   const shortDate = (day: string) => formatDay(day, { day: 'numeric', month: 'short' });
   const range = (days: string[]) => shortDate(days[0]) + ' – ' + shortDate(days[6]);
-  const taskEditor = (item: Task, showDetails: boolean) => setEditor({ kind: 'task', date: item.date, item, showDetails });
-  const addTask = (day: string, showDetails = false) => setEditor({ kind: 'task', date: day, showDetails });
   const closeEditor = () => { setEditor(null); clearEditor(); };
+  const seriesOf = (item: ShownTask) => plan.tasks.find(entry => entry.id === item.series);
+  function taskEditor(item: ShownTask, showDetails: boolean) {
+    if (item.series) { setEditor({ kind: 'repeat-scope', action: 'edit', item, showDetails }); return; }
+    setRepeatChoice(item.repeat?.every ?? 'never');
+    setEditor({ kind: 'task', date: item.date, item, showDetails, scope: item.repeat ? 'all' : undefined });
+  }
+  function addTask(day: string, showDetails = false) {
+    setRepeatChoice('never');
+    setEditor({ kind: 'task', date: day, showDetails });
+  }
+  /** Ticks or unticks a task; for a repeating task only that day changes. */
+  function toggleDone(item: ShownTask) {
+    const series = item.series ? seriesOf(item) : undefined;
+    if (series?.repeat) {
+      const done = series.repeat.done ?? [];
+      const repeat = { ...series.repeat, done: item.done ? done.filter(day => day !== item.date) : [...done, item.date] };
+      save({ ...plan, tasks: plan.tasks.map(entry => entry.id === series.id ? { ...series, repeat } : entry) });
+    } else save({ ...plan, tasks: plan.tasks.map(entry => entry.id === item.id ? { ...entry, done: !entry.done } : entry) });
+  }
+  function confirmDelete() {
+    if (editor?.kind !== 'delete') return;
+    const { collection, id } = editor;
+    if (save({ ...plan, [collection]: plan[collection].filter(item => item.id !== id) })) closeEditor();
+  }
+  /** Saves the task or event dialog. */
+  function saveEditor(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!editor || !("date" in editor) || !checkEditor(event.currentTarget)) return;
+    const fields = new FormData(event.currentTarget);
+    const title = String(fields.get('title')).trim();
+    if (!title) return;
+    const changed = {
+      id: editor.item?.id ?? crypto.randomUUID(), title, date: String(fields.get('date')),
+      time: String(fields.get('time')), description: String(fields.get('description')).trim(),
+    };
+    if (editor.kind === 'task') {
+      const details = { tag: String(fields.get('category')), ...(editor.showDetails && { duration: Number(fields.get('duration')), focus: fields.has('focus') }) };
+      if (editor.scope === 'one' && editor.item?.series) {
+        // One day of a repeating task: that day leaves the series and becomes its own task.
+        const day = editor.item.date;
+        const series = seriesOf(editor.item);
+        if (!series) return;
+        const single: Task = { ...series, ...changed, ...details, id: crypto.randomUUID(), done: editor.item.done, repeat: undefined };
+        if (!save({ ...plan, tasks: [...plan.tasks.map(entry => entry.id === series.id ? skipDay(series, day) : entry), single] })) return;
+      } else {
+        const every = String(fields.get('repeat') ?? 'never') as RepeatChoice;
+        const until = String(fields.get('until') ?? '');
+        if (every !== 'never' && until && until < changed.date) {
+          const input = event.currentTarget.elements.namedItem('until') as HTMLInputElement;
+          input.setCustomValidity('Choose an end date on or after the first date');
+          checkEditor(event.currentTarget);
+          return;
+        }
+        const previous = editor.item?.repeat;
+        const repeat: Repeat | undefined = every === 'never' ? undefined : { skip: previous?.skip, done: previous?.done, every, until: until || undefined };
+        const task: Task = { ...editor.item, ...changed, ...details, series: undefined, repeat, done: every === 'never' && !previous ? editor.item?.done ?? false : false } as Task;
+        if (!save({ ...plan, tasks: editor.item ? plan.tasks.map(entry => entry.id === task.id ? task : entry) : [...plan.tasks, task] })) return;
+      }
+    } else {
+      if (!save({ ...plan, events: editor.item ? plan.events.map(entry => entry.id === changed.id ? changed : entry) : [...plan.events, changed] })) return;
+      selectDate(changed.date);
+    }
+    closeEditor();
+  }
 
-  function row(item: Task | Event, task: boolean, detailed = false) {
-    const taskItem = task ? item as Task : null;
+  /** Saves the habit edit dialog, moving the habit between the two lists when its type changes. */
+  function saveHabitEdit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!editor || editor.kind !== 'habits' && editor.kind !== 'avoidance') return;
+    const { kind, item } = editor;
+    if (!checkEditor(event.currentTarget)) return;
+    const fields = new FormData(event.currentTarget);
+    const name = String(fields.get('name')).trim();
+    const target = fields.get('kind');
+    if (!name || (target !== 'habits' && target !== 'avoidance')) return;
+    const moved = target !== kind;
+    const id = moved && plan[target].some(entry => entry.id === item.id) ? crypto.randomUUID() : item.id;
+    const updated = { ...item, id, name, tag: String(fields.get('category')) };
+    const next = moved
+      ? {
+          ...plan,
+          [kind]: plan[kind].filter(entry => entry.id !== item.id),
+          [target]: [...plan[target], updated],
+        }
+      : { ...plan, [kind]: plan[kind].map(entry => entry.id === item.id ? updated : entry) };
+    if (!save(next)) return;
+    closeEditor();
+    if (moved) requestAnimationFrame(() => document.getElementById(`habit-edit-${target}-${id}`)?.focus());
+  }
+  /** The answer to "only this day or all of them?" for editing or deleting a repeating task. */
+  function chooseScope(choice: 'one' | 'all') {
+    if (editor?.kind !== 'repeat-scope') return;
+    const { action, item, showDetails } = editor;
+    const series = seriesOf(item);
+    if (!series?.repeat) return;
+    if (action === 'delete') {
+      const tasks = choice === 'one' ? plan.tasks.map(entry => entry.id === series.id ? skipDay(series, item.date) : entry) : plan.tasks.filter(entry => entry.id !== series.id);
+      if (save({ ...plan, tasks })) closeEditor();
+      return;
+    }
+    setRepeatChoice(choice === 'one' ? 'never' : series.repeat.every);
+    setEditor(choice === 'one' ? { kind: 'task', date: item.date, item, showDetails, scope: 'one' } : { kind: 'task', date: series.date, item: series, showDetails, scope: 'all' });
+  }
+  /** Removes one day of a repeating task: the rest of the series stays. */
+  function skipDay(series: Task, day: string) {
+    if (!series.repeat) return { ...series };
+    return { ...series, repeat: { ...series.repeat, skip: [...(series.repeat.skip ?? []), day], done: (series.repeat.done ?? []).filter(entry => entry !== day) } };
+  }
+
+  function row(item: ShownTask | Event, task: boolean, detailed = false) {
+    const taskItem = task ? item as ShownTask : null;
+    const rule = taskItem?.series ? seriesOf(taskItem)?.repeat : undefined;
     const edit = () => taskItem ? taskEditor(taskItem, detailed) : setEditor({ kind: 'event', date: item.date, item });
     const parsedTime = new Date('2000-01-01T' + item.time + 'Z');
     const time = detailed && !Number.isNaN(parsedTime.getTime())
@@ -193,17 +310,19 @@ export default function PlanWorkspace({ view, areas, openView, onTaskCount, comm
     return <div className={'plan-row' + (task ? '' : ' event')} key={(task ? 'task-' : 'event-') + item.id}>
       {taskItem ? <button className={'plan-check' + (taskItem.done ? ' checked' : '')} aria-pressed={taskItem.done}
         aria-label={`Mark ${item.title} ${taskItem.done ? 'incomplete' : 'complete'}`}
-        onClick={() => save({ ...plan, tasks: plan.tasks.map(entry => entry.id === item.id ? { ...entry, done: !entry.done } : entry) })}>{taskItem.done ? <Check size={12} aria-hidden="true" /> : null}</button> :
+        onClick={() => toggleDone(taskItem)}>{taskItem.done ? <Check size={12} aria-hidden="true" /> : null}</button> :
         <span className="event-dot" aria-hidden="true"><Diamond size={12} aria-hidden="true" /></span>}
       <button className={'plan-row-main' + (taskItem?.done ? ' done' : '')} onClick={edit}>
-        <span>{!detailed && time && <b>{time} </b>}{item.title}</span>
+        <span>{!detailed && time && <b>{time} </b>}{item.title}{rule && <span className="repeat-mark" title={'Repeats ' + repeatLabels[rule.every]}>
+          <RepeatIcon size={12} aria-hidden="true" /><span className="plan-visually-hidden">, repeats {repeatLabels[rule.every]}</span></span>}</span>
         {meta && <small className="task-meta">{meta}</small>}
         {item.description && <small>{item.description}</small>}
       </button>
       {detailed && taskItem && <CategoryChip category={taskItem.tag} />}
       {detailed && <button className="plan-button compact row-edit" aria-label={`Edit ${item.title}`} onClick={edit}>Edit</button>}
       <button className="plan-icon-button" aria-label={`Delete ${item.title}`}
-        onClick={() => setEditor({ kind: 'delete', collection: task ? 'tasks' : 'events', id: item.id, name: item.title })}><Trash /></button>
+        onClick={() => taskItem?.series ? setEditor({ kind: 'repeat-scope', action: 'delete', item: taskItem, showDetails: detailed })
+          : setEditor({ kind: 'delete', collection: task ? 'tasks' : 'events', id: item.id, name: item.title })}><Trash /></button>
     </div>;
   }
 
@@ -308,18 +427,20 @@ export default function PlanWorkspace({ view, areas, openView, onTaskCount, comm
   }
 
   function renderTasks() {
-    const tasks = ordered(plan.tasks.filter(item => (area === 'All areas' || item.tag === area) &&
+    // Repeating tasks show their days from a week ago to two weeks ahead; missed days are not listed as overdue.
+    const shown: ShownTask[] = [...plan.tasks.filter(item => !item.repeat), ...repeatingBetween(plan.tasks, addDays(date, -REPEAT_PAST), addDays(date, REPEAT_AHEAD))];
+    const tasks = ordered(shown.filter(item => (area === 'All areas' || item.tag === area) &&
       (filter === 'all' || (filter === 'focus' && item.focus) || (filter === 'todo' && !item.done) || (filter === 'done' && item.done))));
-    const overdue = tasks.filter(item => !item.done && item.date < date);
+    const overdue = tasks.filter(item => !item.series && !item.done && item.date < date);
     const current = tasks.filter(item => item.date === date);
     const completed = tasks.filter(item => item.done && item.date < date);
-    const upcoming = new Map<string, Task[]>();
+    const upcoming = new Map<string, ShownTask[]>();
     for (const item of tasks.filter(item => item.date > date)) {
       const group = upcoming.get(item.date);
       if (group) group.push(item);
       else upcoming.set(item.date, [item]);
     }
-    const group = (label: string, caption: string, entries: Task[], marker: ReactNode) => entries.length > 0 && <section>
+    const group = (label: string, caption: string, entries: ShownTask[], marker: ReactNode) => entries.length > 0 && <section>
       <h2 className="task-group"><span aria-hidden="true">{marker}</span>{label}<small>· {caption}</small><output>{entries.length}</output></h2>
       {entries.map(item => row(item, true, true))}
     </section>;
@@ -451,41 +572,31 @@ export default function PlanWorkspace({ view, areas, openView, onTaskCount, comm
 
   function renderEditor() {
     if (!editor) return null;
+    if (editor.kind === 'repeat-scope') {
+      const { action, item } = editor;
+      const series = seriesOf(item);
+      if (!series?.repeat) return null;
+      const when = formatDay(item.date);
+      return <Modal title={action === 'edit' ? 'Edit repeating task' : 'Delete repeating task?'} close={closeEditor}>
+        <p className="plan-dialog-message">“{item.title}” repeats {repeatLabels[series.repeat.every]}. {action === 'edit' ? 'Change' : 'Delete'} only {when}, or every day it repeats?</p>
+        <footer><button className="plan-button" onClick={closeEditor}>Cancel</button>
+          <button className={'plan-button' + (action === 'edit' ? '' : ' danger')} onClick={() => chooseScope('one')}>Only {when}</button>
+          <button className={'plan-button ' + (action === 'edit' ? 'primary' : 'danger')} onClick={() => chooseScope('all')}>{action === 'edit' ? 'All of them' : 'Delete all of them'}</button></footer>
+      </Modal>;
+    }
     if (editor.kind === 'delete') {
-      const { collection, name, id } = editor;
+      const { collection, name } = editor;
       const label = collection === 'avoidance' || collection === 'habits' ? 'habit' : collection.slice(0, -1);
       return <Modal title={`Delete ${label}?`} close={closeEditor}>
         <p className="plan-dialog-message">“{name}” will be removed.</p>
         <footer><button className="plan-button" onClick={closeEditor}>Cancel</button>
-          <button className="plan-button danger" onClick={() => {
-            if (save({ ...plan, [collection]: plan[collection].filter(item => item.id !== id) })) closeEditor();
-          }}>Delete {label}</button></footer>
+          <button className="plan-button danger" onClick={confirmDelete}>Delete {label}</button></footer>
       </Modal>;
     }
     if (!('date' in editor)) {
       const { kind, item } = editor;
       return <Modal title={kind === 'avoidance' ? 'Edit habit to avoid' : 'Edit habit'} close={closeEditor}>
-        <form noValidate onInput={clearEditor} onSubmit={event => {
-          event.preventDefault();
-          if (!checkEditor(event.currentTarget)) return;
-          const fields = new FormData(event.currentTarget);
-          const name = String(fields.get('name')).trim();
-          const target = fields.get('kind');
-          if (!name || (target !== 'habits' && target !== 'avoidance')) return;
-          const moved = target !== kind;
-          const id = moved && plan[target].some(entry => entry.id === item.id) ? crypto.randomUUID() : item.id;
-          const updated = { ...item, id, name, tag: String(fields.get('category')) };
-          const next = moved
-            ? {
-                ...plan,
-                [kind]: plan[kind].filter(entry => entry.id !== item.id),
-                [target]: [...plan[target], updated],
-              }
-            : { ...plan, [kind]: plan[kind].map(entry => entry.id === item.id ? updated : entry) };
-          if (!save(next)) return;
-          closeEditor();
-          if (moved) requestAnimationFrame(() => document.getElementById(`habit-edit-${target}-${id}`)?.focus());
-        }}>
+        <form noValidate onInput={clearEditor} onSubmit={saveHabitEdit}>
           <div className="plan-form"><label>Habit<input name="name" maxLength={200} defaultValue={item.name} required pattern={String.raw`.*\S.*`} data-error="Enter a habit name" data-initial-focus {...fieldProps(editorError, 'name')} /><FieldMessage error={editorError} name="name" /></label>
             <label>Category<CategorySelect value={item.tag} options={habitCategories} /></label>
             <label>Habit type<select name="kind" defaultValue={kind}>
@@ -497,37 +608,24 @@ export default function PlanWorkspace({ view, areas, openView, onTaskCount, comm
     }
 
     const { kind, item } = editor;
-    function submit(event: FormEvent<HTMLFormElement>) {
-      event.preventDefault();
-      if (!editor || !("date" in editor) || !checkEditor(event.currentTarget)) return;
-      const fields = new FormData(event.currentTarget);
-      const title = String(fields.get('title')).trim();
-      if (!title) return;
-      const changed = {
-        id: editor.item?.id ?? crypto.randomUUID(), title, date: String(fields.get('date')),
-        time: String(fields.get('time')), description: String(fields.get('description')).trim(),
-      };
-      if (editor.kind === 'task') {
-        const task = {
-          ...editor.item, ...changed, tag: String(fields.get('category')), done: editor.item?.done ?? false,
-          ...(editor.showDetails && { duration: Number(fields.get('duration')), focus: fields.has('focus') }),
-        };
-        if (!save({ ...plan, tasks: editor.item ? plan.tasks.map(entry => entry.id === task.id ? task : entry) : [...plan.tasks, task] })) return;
-      } else {
-        if (!save({ ...plan, events: editor.item ? plan.events.map(entry => entry.id === changed.id ? changed : entry) : [...plan.events, changed] })) return;
-        selectDate(changed.date);
-      }
-      closeEditor();
-    }
-    return <Modal title={(item ? 'Edit ' : 'Add ') + kind} close={closeEditor}>
-      <form noValidate onSubmit={submit} onInput={clearEditor}>
+
+    const scope = editor.kind === 'task' ? editor.scope : undefined;
+    const repeating = editor.kind === 'task' && scope !== 'one' && repeatChoice !== 'never';
+    return <Modal title={scope === 'one' ? `Edit task on ${formatDay(editor.date, { day: 'numeric', month: 'short' })}` : scope === 'all' ? 'Edit repeating task' : (item ? 'Edit ' : 'Add ') + kind} close={closeEditor}>
+      <form noValidate onSubmit={saveEditor} onInput={clearEditor}>
         <div className="plan-form">
           <label>Title *<input name="title" maxLength={200} aria-label={kind === 'task' ? 'Task title' : 'Event title'} defaultValue={item?.title} required pattern={String.raw`.*\S.*`} data-error={'Enter ' + (kind === 'task' ? 'a task' : 'an event') + ' title'} data-initial-focus {...fieldProps(editorError, 'title')} /><FieldMessage error={editorError} name="title" /></label>
           <div className="plan-form-pair">
-            <label>Date<input name="date" aria-label={kind === 'task' ? 'Task date' : 'Event date'} type="date" defaultValue={editor.date} required data-error={'Choose the ' + kind + ' date'} {...fieldProps(editorError, 'date')} /><FieldMessage error={editorError} name="date" /></label>
+            <label>{repeating ? 'Starts on' : 'Date'}<input name="date" aria-label={kind === 'task' ? 'Task date' : 'Event date'} type="date" defaultValue={editor.date} required data-error={'Choose the ' + kind + ' date'} {...fieldProps(editorError, 'date')} /><FieldMessage error={editorError} name="date" /></label>
             <label>Time (optional)<input name="time" aria-label={kind === 'task' ? 'Task time' : 'Event time'} type="time" defaultValue={item?.time} /></label>
           </div>
           {editor.kind === 'task' && <label>Category<CategorySelect value={editor.item?.tag ?? 'Uncategorized'} label="Task category" /></label>}
+          {editor.kind === 'task' && scope !== 'one' && <div className="plan-form-pair">
+            <label>Repeat<select name="repeat" aria-label="Repeat" value={repeatChoice} onChange={event => setRepeatChoice(event.target.value as RepeatChoice)}>
+              {repeatOptions.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            </select></label>
+            {repeating && <label>Until (optional)<input name="until" aria-label="Repeat until" type="date" defaultValue={editor.item?.repeat?.until} {...fieldProps(editorError, 'until')} /><FieldMessage error={editorError} name="until" /></label>}
+          </div>}
           <label>Description (optional)<textarea name="description" aria-label={kind === 'task' ? 'Task description' : 'Event description'} defaultValue={item?.description} rows={3} /></label>
           {editor.kind === 'task' && editor.showDetails && <div className="plan-form-pair task-options">
             <label>Duration (minutes)<input name="duration" aria-label="Duration (minutes)" type="number" min={5} max={600} defaultValue={editor.item?.duration ?? 30} required data-error="Enter a duration from 5 to 600 minutes" {...fieldProps(editorError, 'duration')} /><FieldMessage error={editorError} name="duration" /></label>
@@ -541,7 +639,7 @@ export default function PlanWorkspace({ view, areas, openView, onTaskCount, comm
 
   if (!ready) return view ? <section className="planner-section"><p>Loading your Plan workspace…</p></section> : null;
   const workTasks = view === 'projects' && !storageError
-    ? ordered(plan.tasks.filter(task => task.tag === 'Work' && !task.done))
+    ? ordered([...plan.tasks.filter(task => !task.repeat), ...repeatingBetween(plan.tasks, date, addDays(date, REPEAT_AHEAD))].filter(task => task.tag === 'Work' && !task.done))
     : [];
   const content = view === null ? null : view === 'projects' ? <ProjectEditor
     today={date}
