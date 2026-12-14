@@ -6,7 +6,7 @@ Added on 2026-12-14 at the owner's request: tasks in the Weekly planner can repe
 
 Also: three form handlers in `plan-workspace.tsx` (task/event dialog, habit edit, delete confirm) moved out of the render code into named functions, because the React hooks lint rule flagged them once the file changed.
 
-Checks on 2026-12-14 (cloud): lint, typecheck and build pass. No MongoDB can run in this cloud session (Docker Hub is not reachable), so the browser suite, including the 6 new tests, runs in GitHub CI.
+Checks on 2026-12-14 (cloud): lint, typecheck and build pass. No MongoDB can run in this cloud session (Docker Hub is not reachable), so the browser suite, including the 6 new tests, runs in GitHub CI. First CI run: 287 passed, 1 failed (the new test's "Today" locator also matched the sidebar link; fixed). Second CI run (49210684117): 288 passed, 0 failed.
 
 ## Post-launch QA pass (2026-12-10)
 
