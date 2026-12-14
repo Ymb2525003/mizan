@@ -1,5 +1,13 @@
 # Progress
 
+## Repeating tasks (010)
+
+Added on 2026-12-14 at the owner's request: tasks in the Weekly planner can repeat instead of being written again each week. The task form has **Repeat** (Does not repeat, Every day, Every weekday, Every week) and an optional **Until** date. A repeating task is one saved task with a `repeat` rule; the days it appears on are worked out when the planner is drawn (`tasksOnDay`, `repeatingBetween` in `app/dashboard/_lib/plan.ts`), so nothing is copied and older saved data still reads. Ticks are stored per day. Editing or deleting one day asks "Only this day" or "All of them"; changing only one day moves that day out of the series into its own task. The Tasks list shows repeating tasks from 7 days back to 14 days ahead and does not list missed days as overdue, so a daily task cannot pile up. Planner data needs no server change: the planner API stores the section's JSON as it is.
+
+Also: three form handlers in `plan-workspace.tsx` (task/event dialog, habit edit, delete confirm) moved out of the render code into named functions, because the React hooks lint rule flagged them once the file changed.
+
+Checks on 2026-12-14 (cloud): lint, typecheck and build pass. No MongoDB can run in this cloud session (Docker Hub is not reachable), so the browser suite, including the 6 new tests, runs in GitHub CI.
+
 ## Post-launch QA pass (2026-12-10)
 
 A report-only gstack `/qa-only` pass on the live site, with one new QA Test account that was deleted afterwards, checked sign-in, sign-up, all 13 dashboard areas, data after reload, phone layout, the 404 page, password reset and account deletion: all passed, with 0 unexpected console errors. It found one cosmetic bug, BUG-044 (the sign-in page label "LIFE, IN ORDER" was cut off), fixed on branch `claude/fix-story-label`. Leads for later: sign-in took about 5 to 9 s to reach the dashboard (timed only roughly), and long task titles are shortened with "…".

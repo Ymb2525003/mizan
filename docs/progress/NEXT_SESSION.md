@@ -1,5 +1,7 @@
 # Next session
 
+**Milestone 010 (repeating tasks) is In review** on branch `claude/repeating-tasks`. Mark it Complete (10 of 10) when CI passes, its PR is merged and the owner has tried it on the live site. Repeat rules live on the task (`repeat` in `app/dashboard/_lib/plan.ts`); any new place that lists tasks must use `tasksOnDay` or `repeatingBetween`, not `plan.tasks` directly, or repeating tasks show only on their first day.
+
 **Post-launch QA (2026-12-10):** BUG-044 (sign-in label cut off) is fixed on branch `claude/fix-story-label`, waiting for its PR to merge. Open leads: measure sign-in time on the live site (about 5 to 9 s, rough), and check that long task titles can be read in full. One full suite run had 2 failures that were not kept; watch for repeats.
 
 **Launch stabilization (2026-12-10) is merged (PR #13) and verified on the live site**: all live-test bugs fixed (BUG-038 to BUG-043, SEC-002, GAP-002, ENV-009/010); see LIVE-TEST-2026-12-10.md section 6. All 9 milestones are Complete. Still open: the owner's choice of Vercel function region (speed); reset emails land in Spam (consider a sending service with its own domain). Rule: always get the database through `getDb()` each time; never keep a `Db` or `MongoClient` in a module variable.

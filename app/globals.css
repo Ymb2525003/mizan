@@ -1106,3 +1106,6 @@ button, a, select, label, [role="switch"] { touch-action: manipulation; }
 .page-error-retry:focus-visible, .page-error-actions a:focus-visible { outline: 3px solid #cf4308; outline-offset: 2px; }
 .page-error-code { color: var(--muted); font-family: ui-monospace, monospace; font-size: .75rem; margin-bottom: 0; }
 @media (prefers-color-scheme: dark) { .page-error { --ink: #f3efe8; --warm: #171513; --paper: #26231f; --muted: #b8b0a5; } }
+
+/* Repeating tasks: a small mark after the title. */
+.repeat-mark { display: inline-flex; align-items: center; margin-inline-start: 6px; color: var(--muted, currentColor); opacity: .75; vertical-align: -1px; }

@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Repeating tasks (milestone 010, 2026-12-14)
+- New: a task can repeat every day, every weekday (Mon–Fri) or every week, with an optional end date. It is saved once and shows on every day it repeats, with a small repeat mark.
+- New: each day of a repeating task is ticked on its own.
+- New: editing or deleting a repeating task asks whether to change only that day or all of them.
+
 ### Sign-in page label (2026-12-10)
 - Fix: the vertical "LIFE, IN ORDER" label on the sign-in page is no longer cut off (BUG-044).
 
