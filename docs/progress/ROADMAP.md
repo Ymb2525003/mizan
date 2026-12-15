@@ -52,3 +52,5 @@ The Expenses dashboard checkpoint was pushed and verified at `7271b2e`. The Debt
 The Debt checkpoint was pushed and verified at `9b0adbe`. The financial import checkpoint adds per-section JSON review and explicit confirmation. It reads exports from the original planner, keeps existing preview records, and leaves other legacy planner data outside the import.
 
 Post-launch QA (2026-12-10): a gstack `/qa-only` pass on the live site found one cosmetic bug, BUG-044, now fixed. No milestone changes.
+
+Code quality (2026-12-15): formatting, unit tests (sync included), Dependabot, legacy folder and a first split of the planner screen (DEBT-011, DEBT-012). No milestone changes.

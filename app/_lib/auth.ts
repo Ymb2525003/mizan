@@ -24,24 +24,46 @@ function createAuth(db: Db) {
     database: mongodbAdapter(db, { transaction: false }),
     // Email and password only, by the owner's choice: no Google or other outside sign-in.
     emailAndPassword: {
-      enabled: true, minPasswordLength: 8, maxPasswordLength: 128, autoSignIn: true,
+      enabled: true,
+      minPasswordLength: 8,
+      maxPasswordLength: 128,
+      autoSignIn: true,
       // Milestone 009: "Forgot password?" emails a one-time link that works for 1 hour.
       // Offered only when email is set up (see mail.ts). A new password signs out every other device.
       ...(canSendMail() && {
         resetPasswordTokenExpiresIn: 60 * 60,
         revokeSessionsOnPasswordReset: true,
-        sendResetPassword: async ({ user, url }: { user: { name: string; email: string }; url: string }) => {
+        sendResetPassword: async ({
+          user,
+          url,
+        }: {
+          user: { name: string; email: string };
+          url: string;
+        }) => {
           await sendMail(resetPasswordMail(user.name, user.email, url));
         },
       }),
     },
     // Settings → Delete account (GAP-002). Better Auth checks the password, removes the user, its
     // sign-in record and every session; then the planner data goes (no session can save any more).
-    user: { deleteUser: { enabled: true, afterDelete: async user => { await deletePlanner(user.id); } } },
+    user: {
+      deleteUser: {
+        enabled: true,
+        afterDelete: async user => {
+          await deletePlanner(user.id);
+        },
+      },
+    },
     hooks: {
       before: createAuthMiddleware(async ctx => {
         // Better Auth would also accept a recent sign-in instead of the password; Mizan always asks for it.
-        if (ctx.path === '/delete-user' && (typeof ctx.body?.password !== 'string' || !ctx.body.password)) throw new APIError('BAD_REQUEST', { message: 'Enter your password to delete your account.' });
+        if (
+          ctx.path === '/delete-user' &&
+          (typeof ctx.body?.password !== 'string' || !ctx.body.password)
+        )
+          throw new APIError('BAD_REQUEST', {
+            message: 'Enter your password to delete your account.',
+          });
       }),
     },
     // The reset email is sent after the answer (BUG-039), so the answer takes as long whether or not
@@ -49,7 +71,11 @@ function createAuth(db: Db) {
     advanced: { backgroundTasks: { handler: waitUntil } },
     session: { expiresIn: 60 * 60 * 24 * 30, updateAge: 60 * 60 * 24 },
     // Counts are kept in MongoDB so limits hold across server instances. Only the browser test server turns them off.
-    rateLimit: { enabled: process.env.MIZAN_AUTH_RATE_LIMIT !== 'off', storage: 'database', customRules: { '/delete-user': { window: 10, max: 3 } } },
+    rateLimit: {
+      enabled: process.env.MIZAN_AUTH_RATE_LIMIT !== 'off',
+      storage: 'database',
+      customRules: { '/delete-user': { window: 10, max: 3 } },
+    },
     plugins: [nextCookies()],
   });
 }

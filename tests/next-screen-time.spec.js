@@ -9,8 +9,12 @@ async function openScreenTime(page) {
   await expect(page.getByRole('heading', { name: 'Protect your attention' })).toBeVisible();
 }
 
-test('screen time app totals, limits and bedtime persist without touching legacy data', async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('lifepulse.os.v2', '{"v":2,"keep":"legacy"}'));
+test('screen time app totals, limits and bedtime persist without touching legacy data', async ({
+  page,
+}) => {
+  await page.addInitScript(() =>
+    localStorage.setItem('lifepulse.os.v2', '{"v":2,"keep":"legacy"}')
+  );
   await page.goto('/dashboard');
   await openScreenTime(page);
   await page.getByLabel('App name').fill('Instagram');
@@ -32,55 +36,114 @@ test('screen time app totals, limits and bedtime persist without touching legacy
   await expect(page.getByLabel('Phone off at')).toHaveValue('21:45');
   await expect(page.getByText(/Bedtime cutoff 9:45 PM/)).toBeVisible();
   await expect(page.getByText('Limit 120m', { exact: true })).toBeVisible();
-  expect(await page.evaluate(() => localStorage.getItem('lifepulse.os.v2'))).toBe('{"v":2,"keep":"legacy"}');
+  expect(await page.evaluate(() => localStorage.getItem('lifepulse.os.v2'))).toBe(
+    '{"v":2,"keep":"legacy"}'
+  );
 });
 
-test('screen time rolls a previous day forward without overwriting legacy data', async ({ page }) => {
-  const yesterday = new Date(); yesterday.setDate(yesterday.getDate() - 1);
+test('screen time rolls a previous day forward without overwriting legacy data', async ({
+  page,
+}) => {
+  const yesterday = new Date();
+  yesterday.setDate(yesterday.getDate() - 1);
   const day = `${yesterday.getFullYear()}-${String(yesterday.getMonth() + 1).padStart(2, '0')}-${String(yesterday.getDate()).padStart(2, '0')}`;
-  const stored = JSON.stringify({ day, limit: 60, bedtime: '22:30', apps: [{ id: 'app', name: 'Shorts', minutes: 25 }], totals: {} });
-  await page.addInitScript((value) => localStorage.setItem('mizan.preview.screen-time.v1', value), stored);
+  const stored = JSON.stringify({
+    day,
+    limit: 60,
+    bedtime: '22:30',
+    apps: [{ id: 'app', name: 'Shorts', minutes: 25 }],
+    totals: {},
+  });
+  await page.addInitScript(
+    value => localStorage.setItem('mizan.preview.screen-time.v1', value),
+    stored
+  );
   await page.goto('/dashboard');
   await openScreenTime(page);
   await expect(page.getByLabel('Today’s screen time')).toContainText('0m');
   await page.getByRole('button', { name: 'Five minutes more for Shorts' }).click();
-  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('mizan.preview.screen-time.v1')));
+  const saved = await page.evaluate(() =>
+    JSON.parse(localStorage.getItem('mizan.preview.screen-time.v1'))
+  );
   expect(saved.totals[day]).toBe(25);
   expect(saved.apps[0].minutes).toBe(5);
   expect(saved.appHistory[day]).toEqual([{ id: 'app', name: 'Shorts', minutes: 25 }]);
 });
 
 test('malformed screen time data remains untouched', async ({ page }) => {
-  const invalid = JSON.stringify({ day: '2026-99-99', limit: 60, bedtime: '22:30', apps: [], totals: {} });
-  await page.addInitScript((value) => localStorage.setItem('mizan.preview.screen-time.v1', value), invalid);
+  const invalid = JSON.stringify({
+    day: '2026-99-99',
+    limit: 60,
+    bedtime: '22:30',
+    apps: [],
+    totals: {},
+  });
+  await page.addInitScript(
+    value => localStorage.setItem('mizan.preview.screen-time.v1', value),
+    invalid
+  );
   await page.goto('/dashboard');
   await openScreenTime(page);
-  await expect(page.getByRole('alert').filter({ hasText: 'Screen time data could not be read' })).toBeVisible();
+  await expect(
+    page.getByRole('alert').filter({ hasText: 'Screen time data could not be read' })
+  ).toBeVisible();
   await expect(page.getByRole('button', { name: 'Add app' })).toHaveCount(0);
-  expect(await page.evaluate(() => localStorage.getItem('mizan.preview.screen-time.v1'))).toBe(invalid);
+  expect(await page.evaluate(() => localStorage.getItem('mizan.preview.screen-time.v1'))).toBe(
+    invalid
+  );
 });
 
 test('future-dated screen time data remains untouched', async ({ page }) => {
-  const tomorrow = new Date(); tomorrow.setDate(tomorrow.getDate() + 1);
+  const tomorrow = new Date();
+  tomorrow.setDate(tomorrow.getDate() + 1);
   const day = `${tomorrow.getFullYear()}-${String(tomorrow.getMonth() + 1).padStart(2, '0')}-${String(tomorrow.getDate()).padStart(2, '0')}`;
-  const invalid = JSON.stringify({ day, limit: 60, bedtime: '22:30', apps: [], totals: { [day]: 5 } });
-  await page.addInitScript((value) => localStorage.setItem('mizan.preview.screen-time.v1', value), invalid);
+  const invalid = JSON.stringify({
+    day,
+    limit: 60,
+    bedtime: '22:30',
+    apps: [],
+    totals: { [day]: 5 },
+  });
+  await page.addInitScript(
+    value => localStorage.setItem('mizan.preview.screen-time.v1', value),
+    invalid
+  );
   await page.goto('/dashboard');
   await openScreenTime(page);
-  await expect(page.getByRole('alert').filter({ hasText: 'Screen time data could not be read' })).toBeVisible();
-  expect(await page.evaluate(() => localStorage.getItem('mizan.preview.screen-time.v1'))).toBe(invalid);
+  await expect(
+    page.getByRole('alert').filter({ hasText: 'Screen time data could not be read' })
+  ).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem('mizan.preview.screen-time.v1'))).toBe(
+    invalid
+  );
 });
 
 test('a stale screen time snapshot is not overwritten', async ({ page }) => {
   await page.goto('/dashboard');
   await openScreenTime(page);
   await page.getByLabel('App name').fill('Stale app');
-  const today = await page.evaluate(() => { const date = new Date(); return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`; });
-  const competing = JSON.stringify({ day: today, limit: 60, bedtime: '22:30', apps: [], totals: {} });
-  await page.evaluate((value) => localStorage.setItem('mizan.preview.screen-time.v1', value), competing);
+  const today = await page.evaluate(() => {
+    const date = new Date();
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+  });
+  const competing = JSON.stringify({
+    day: today,
+    limit: 60,
+    bedtime: '22:30',
+    apps: [],
+    totals: {},
+  });
+  await page.evaluate(
+    value => localStorage.setItem('mizan.preview.screen-time.v1', value),
+    competing
+  );
   await page.getByRole('button', { name: 'Add app' }).click();
-  await expect(page.getByRole('alert').filter({ hasText: 'Screen time changed in another tab' })).toBeVisible();
-  expect(await page.evaluate(() => localStorage.getItem('mizan.preview.screen-time.v1'))).toBe(competing);
+  await expect(
+    page.getByRole('alert').filter({ hasText: 'Screen time changed in another tab' })
+  ).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem('mizan.preview.screen-time.v1'))).toBe(
+    competing
+  );
 });
 
 test('screen time controls fit on a phone and delete only after confirmation', async ({ page }) => {
@@ -97,21 +160,33 @@ test('screen time controls fit on a phone and delete only after confirmation', a
   await expect(page.getByText('Screen time shows how long you spend in each app')).toBeVisible();
   for (const width of [390, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 844 });
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)
+    ).toBe(true);
   }
 });
 
-test('screen history preserves deleted app minutes and reflects limits and rollover', async ({ page }, testInfo) => {
+test('screen history preserves deleted app minutes and reflects limits and rollover', async ({
+  page,
+}, testInfo) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.clock.setFixedTime(new Date(2026, 11, 2, 12));
   await page.addInitScript(() => {
     localStorage.setItem('mizan.preview.theme.v1', 'light');
     if (localStorage.getItem('mizan.preview.screen-time.v1') === null) {
-      localStorage.setItem('mizan.preview.screen-time.v1', JSON.stringify({
-        day: '2026-12-02', limit: 180, bedtime: '22:30',
-        apps: [{ id: 'reading', name: 'Reading', minutes: 0 }, { id: 'video', name: 'Video', minutes: 15 }],
-        totals: { '2026-11-26': 140, '2026-11-30': 45 },
-      }));
+      localStorage.setItem(
+        'mizan.preview.screen-time.v1',
+        JSON.stringify({
+          day: '2026-12-02',
+          limit: 180,
+          bedtime: '22:30',
+          apps: [
+            { id: 'reading', name: 'Reading', minutes: 0 },
+            { id: 'video', name: 'Video', minutes: 15 },
+          ],
+          totals: { '2026-11-26': 140, '2026-11-30': 45 },
+        })
+      );
     }
   });
   await page.goto('/dashboard');
@@ -129,10 +204,17 @@ test('screen history preserves deleted app minutes and reflects limits and rollo
   await expect(chart.getByText('Limit 10m', { exact: true })).toBeVisible();
   await page.getByLabel('Daily limit (min)').fill('180');
   await page.getByLabel('Daily limit (min)').blur();
-  await page.screenshot({ path: testInfo.outputPath('screen-time-light-desktop.png'), animations: 'disabled' });
+  await page.screenshot({
+    path: testInfo.outputPath('screen-time-light-desktop.png'),
+    animations: 'disabled',
+  });
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(chart.getByText('140m', { exact: true })).toHaveCSS('white-space', 'nowrap');
-  await page.screenshot({ path: testInfo.outputPath('screen-time-light-phone.png'), fullPage: true, animations: 'disabled' });
+  await page.screenshot({
+    path: testInfo.outputPath('screen-time-light-phone.png'),
+    fullPage: true,
+    animations: 'disabled',
+  });
   await page.getByRole('button', { name: 'Delete Video' }).click();
   await page.getByRole('button', { name: 'Confirm delete' }).click();
   await expect(page.getByRole('button', { name: 'Delete Video' })).toHaveCount(0);
@@ -143,9 +225,12 @@ test('screen history preserves deleted app minutes and reflects limits and rollo
   await expect(chart.getByLabel('Today: 0 minutes')).toBeVisible();
   await expect(chart.getByLabel(/Wednesday,? 2 Dec: 20 minutes/)).toBeVisible();
   await page.getByRole('button', { name: 'Five minutes more for Reading' }).click();
-  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('mizan.preview.screen-time.v1')));
+  const saved = await page.evaluate(() =>
+    JSON.parse(localStorage.getItem('mizan.preview.screen-time.v1'))
+  );
   expect(saved.appHistory['2026-12-02']).toEqual([
-    { id: 'reading', name: 'Reading', minutes: 5 }, { id: 'video', name: 'Video', minutes: 15 },
+    { id: 'reading', name: 'Reading', minutes: 5 },
+    { id: 'video', name: 'Video', minutes: 15 },
   ]);
 });
 
@@ -163,11 +248,17 @@ test('empty + Add names the missing app inline instead of the browser bubble', a
   await expect(apps.getByRole('alert')).toHaveCount(0);
 });
 
-test('screen time explains itself when no apps are tracked and starts the first one', async ({ page }) => {
+test('screen time explains itself when no apps are tracked and starts the first one', async ({
+  page,
+}) => {
   await page.goto('/dashboard');
   await openScreenTime(page);
   const apps = page.getByRole('region', { name: 'Social apps today' });
-  await expect(apps.getByText('Screen time shows how long you spend in each app, so you can stay under your daily limit.')).toBeVisible();
+  await expect(
+    apps.getByText(
+      'Screen time shows how long you spend in each app, so you can stay under your daily limit.'
+    )
+  ).toBeVisible();
   await apps.getByRole('button', { name: 'Track your first app' }).click();
   await expect(page.getByLabel('App name')).toBeFocused();
   await page.getByLabel('App name').fill('YouTube');

@@ -1,0 +1,12 @@
+# The original standalone planner stays as it was (see legacy/README.md).
+legacy/
+# Generated, vendored or prose.
+.next/
+node_modules/
+test-results/
+playwright-report/
+package-lock.json
+next-env.d.ts
+docs/
+assets/
+*.md

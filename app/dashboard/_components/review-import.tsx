@@ -21,18 +21,37 @@ export default function ReviewImport() {
       setResult('Imported ' + imported.added + ' review records.');
       form.reset();
     } catch (failure) {
-      (form.elements.namedItem('export') as HTMLTextAreaElement).setCustomValidity(failure instanceof Error ? failure.message : 'Review import failed.');
+      (form.elements.namedItem('export') as HTMLTextAreaElement).setCustomValidity(
+        failure instanceof Error ? failure.message : 'Review import failed.'
+      );
       check(form);
     }
   }
 
-  return <details className="review-import">
-    <summary>Import legacy weekly review</summary>
-    <p>In the original planner, open Settings and choose Copy data as JSON. Paste the export below to copy your review questions and answers into this browser.</p>
-    <form noValidate onInput={clear} onSubmit={submit}>
-      <label>Legacy review planner JSON<textarea name="export" required rows={4} data-error="Paste the review planner JSON export" {...fieldProps(error, 'export')} /><FieldMessage error={error} name="export" /></label>
-      <button className="plan-button" type="submit">Import review copy</button>
-    </form>
-    {result && <p role="status">{result}</p>}
-  </details>;
+  return (
+    <details className="review-import">
+      <summary>Import legacy weekly review</summary>
+      <p>
+        In the original planner, open Settings and choose Copy data as JSON. Paste the export below
+        to copy your review questions and answers into this browser.
+      </p>
+      <form noValidate onInput={clear} onSubmit={submit}>
+        <label>
+          Legacy review planner JSON
+          <textarea
+            name="export"
+            required
+            rows={4}
+            data-error="Paste the review planner JSON export"
+            {...fieldProps(error, 'export')}
+          />
+          <FieldMessage error={error} name="export" />
+        </label>
+        <button className="plan-button" type="submit">
+          Import review copy
+        </button>
+      </form>
+      {result && <p role="status">{result}</p>}
+    </details>
+  );
 }

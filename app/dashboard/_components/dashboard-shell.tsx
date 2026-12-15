@@ -3,10 +3,35 @@
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Briefcase, LogOut, CalendarDays, CalendarRange, ClipboardCheck, Dumbbell, HandCoins, LayoutGrid, Moon, Repeat, Search, Settings as SettingsIcon, Smartphone, SquareCheckBig, Sun, Wallet, type LucideIcon } from 'lucide-react';
+import {
+  Briefcase,
+  LogOut,
+  CalendarDays,
+  CalendarRange,
+  ClipboardCheck,
+  Dumbbell,
+  HandCoins,
+  LayoutGrid,
+  Moon,
+  Repeat,
+  Search,
+  Settings as SettingsIcon,
+  Smartphone,
+  SquareCheckBig,
+  Sun,
+  Wallet,
+  type LucideIcon,
+} from 'lucide-react';
 import WeeklyReviewEditor from './weekly-review-editor';
 import SettingsPage from './settings-page';
-import { defaultSettings, readSettings, SETTINGS_KEY, THEME_KEY, type Settings, type Theme } from '../_lib/settings';
+import {
+  defaultSettings,
+  readSettings,
+  SETTINGS_KEY,
+  THEME_KEY,
+  type Settings,
+  type Theme,
+} from '../_lib/settings';
 import FitnessEditor from './fitness-editor';
 import SpiritualityEditor from './spirituality-editor';
 import ScreenTimeEditor from './screen-time-editor';
@@ -17,21 +42,47 @@ import { closeOnBackdrop, useModal } from './planner-dialog';
 import { authClient } from '../../_lib/auth-client';
 import { SyncNotice, usePlannerSync } from './planner-sync';
 
-export type View = PlanView | 'fitness' | 'spirituality' | 'screen-time' | 'finance' | 'debt' | 'review' | 'settings';
+export type View =
+  | PlanView
+  | 'fitness'
+  | 'spirituality'
+  | 'screen-time'
+  | 'finance'
+  | 'debt'
+  | 'review'
+  | 'settings';
 const navigation: { view: View; label: string; group?: string; icon: LucideIcon }[] = [
-  { view: 'today', label: 'Today', group: 'Plan', icon: Sun }, { view: 'week', label: 'Week planner', icon: CalendarRange },
-  { view: 'calendar', label: 'Calendar', icon: CalendarDays }, { view: 'tasks', label: 'Tasks', icon: SquareCheckBig }, { view: 'habits', label: 'Habits', icon: Repeat },
-  { view: 'projects', label: 'Work & projects', group: 'Life areas', icon: Briefcase }, { view: 'fitness', label: 'Fitness & energy', icon: Dumbbell },
-  { view: 'spirituality', label: 'Spirituality', icon: Moon }, { view: 'screen-time', label: 'Screen time', icon: Smartphone },
-  { view: 'finance', label: 'Expenses', group: 'Financial', icon: Wallet }, { view: 'debt', label: 'Debt', icon: HandCoins },
-  { view: 'review', label: 'Weekly review', group: 'Reflect', icon: ClipboardCheck }, { view: 'settings', label: 'Settings', icon: SettingsIcon },
+  { view: 'today', label: 'Today', group: 'Plan', icon: Sun },
+  { view: 'week', label: 'Week planner', icon: CalendarRange },
+  { view: 'calendar', label: 'Calendar', icon: CalendarDays },
+  { view: 'tasks', label: 'Tasks', icon: SquareCheckBig },
+  { view: 'habits', label: 'Habits', icon: Repeat },
+  { view: 'projects', label: 'Work & projects', group: 'Life areas', icon: Briefcase },
+  { view: 'fitness', label: 'Fitness & energy', icon: Dumbbell },
+  { view: 'spirituality', label: 'Spirituality', icon: Moon },
+  { view: 'screen-time', label: 'Screen time', icon: Smartphone },
+  { view: 'finance', label: 'Expenses', group: 'Financial', icon: Wallet },
+  { view: 'debt', label: 'Debt', icon: HandCoins },
+  { view: 'review', label: 'Weekly review', group: 'Reflect', icon: ClipboardCheck },
+  { view: 'settings', label: 'Settings', icon: SettingsIcon },
 ];
-const isView = (value: string | null): value is View => navigation.some(item => item.view === value);
+const isView = (value: string | null): value is View =>
+  navigation.some(item => item.view === value);
 /** Unknown ?view= values go to the area whose name or label starts with it (screen → screen-time, expenses → finance), else Today. */
 const nearestView = (value: string | null): View => {
-  const text = (value ?? '').trim().toLowerCase().replace(/^money$/, 'finance');
+  const text = (value ?? '')
+    .trim()
+    .toLowerCase()
+    .replace(/^money$/, 'finance');
   if (!text) return 'today';
-  return navigation.find(item => item.view.startsWith(text) || item.label.toLowerCase().startsWith(text) || text.startsWith(item.view))?.view ?? 'today';
+  return (
+    navigation.find(
+      item =>
+        item.view.startsWith(text) ||
+        item.label.toLowerCase().startsWith(text) ||
+        text.startsWith(item.view)
+    )?.view ?? 'today'
+  );
 };
 export default function DashboardShell({ user }: { user: { name: string; email: string } }) {
   const router = useRouter();
@@ -39,13 +90,24 @@ export default function DashboardShell({ user }: { user: { name: string; email: 
   const { signOutCleanup } = usePlannerSync();
   const signOut = async () => {
     setSigningOut(true);
-    try { await signOutCleanup(); await authClient.signOut(); } finally { router.replace('/'); router.refresh(); }
+    try {
+      await signOutCleanup();
+      await authClient.signOut();
+    } finally {
+      router.replace('/');
+      router.refresh();
+    }
   };
   const requested = useSearchParams().get('view');
   const view: View = isView(requested) ? requested : nearestView(requested);
   useEffect(() => {
     // A bad ?view= (typo, old link) is replaced so the address bar shows the area actually open.
-    if (requested !== null && requested !== view) window.history.replaceState(null, '', view === 'today' ? '/dashboard' : '/dashboard?view=' + view);
+    if (requested !== null && requested !== view)
+      window.history.replaceState(
+        null,
+        '',
+        view === 'today' ? '/dashboard' : '/dashboard?view=' + view
+      );
   }, [requested, view]);
   const [theme, setTheme] = useState<Theme>('light');
   const [settings, setSettings] = useState<Settings>(defaultSettings);
@@ -72,8 +134,15 @@ export default function DashboardShell({ user }: { user: { name: string; email: 
   }, []);
   const openView = (next: View) => {
     // Native history calls are synced with useSearchParams by Next, so Back/Forward and refresh keep the area.
-    if (next !== view) window.history.pushState(null, '', next === 'today' ? '/dashboard' : '/dashboard?view=' + next);
-    setMoreOpen(false); setCommandOpen(false); window.scrollTo({ top: 0 });
+    if (next !== view)
+      window.history.pushState(
+        null,
+        '',
+        next === 'today' ? '/dashboard' : '/dashboard?view=' + next
+      );
+    setMoreOpen(false);
+    setCommandOpen(false);
+    window.scrollTo({ top: 0 });
   };
   const changeTheme = (next: Theme) => {
     try {
@@ -85,7 +154,10 @@ export default function DashboardShell({ user }: { user: { name: string; email: 
   };
   const updateSettings = (field: keyof Settings, value: string) => {
     try {
-      if (settingsSnapshot.current === undefined || localStorage.getItem(SETTINGS_KEY) !== settingsSnapshot.current) {
+      if (
+        settingsSnapshot.current === undefined ||
+        localStorage.getItem(SETTINGS_KEY) !== settingsSnapshot.current
+      ) {
         setSettingsError('Settings could not be saved. Reload to read the latest saved settings.');
         return;
       }
@@ -100,14 +172,26 @@ export default function DashboardShell({ user }: { user: { name: string; email: 
     }
   };
   const editors: Partial<Record<View, ReactNode>> = {
-    fitness: <FitnessEditor />, spirituality: <SpiritualityEditor location={settings.location} currency={settings.currency} />,
-    'screen-time': <ScreenTimeEditor />, finance: <FinanceEditor currency={settings.currency} openSpirituality={() => openView('spirituality')} />,
+    fitness: <FitnessEditor />,
+    spirituality: <SpiritualityEditor location={settings.location} currency={settings.currency} />,
+    'screen-time': <ScreenTimeEditor />,
+    finance: (
+      <FinanceEditor
+        currency={settings.currency}
+        openSpirituality={() => openView('spirituality')}
+      />
+    ),
     debt: <DebtEditor currency={settings.currency} />,
   };
   const isPlan = ['today', 'week', 'calendar', 'tasks', 'habits', 'projects'].includes(view);
   useEffect(() => {
     const onShortcut = (event: KeyboardEvent) => {
-      if ((!event.metaKey && !event.ctrlKey) || event.key.toLowerCase() !== 'k' || document.querySelector('dialog[open]')) return;
+      if (
+        (!event.metaKey && !event.ctrlKey) ||
+        event.key.toLowerCase() !== 'k' ||
+        document.querySelector('dialog[open]')
+      )
+        return;
       event.preventDefault();
       setMoreOpen(false);
       setCommandOpen(true);
@@ -117,38 +201,228 @@ export default function DashboardShell({ user }: { user: { name: string; email: 
   }, []);
   const areaLabel = navigation.find(item => item.view === view)?.label;
   const displayName = settings.name.trim() || user.name.trim() || 'Mizan';
-  const initials = displayName.split(/\s+/).map(word => word[0]).join('').slice(0, 2).toUpperCase() || 'M';
+  const initials =
+    displayName
+      .split(/\s+/)
+      .map(word => word[0])
+      .join('')
+      .slice(0, 2)
+      .toUpperCase() || 'M';
 
-  return <div className="mizan-dashboard" data-theme={theme}>
-    <title>{areaLabel + ' · Mizan'}</title>
-    <a className="skip-link" href="#main-content">Skip to content</a>
-    <aside className="dashboard-sidebar">
-      <Link className="dashboard-brand" href="/"><span className="dashboard-mark" aria-hidden="true" /><span>Mizan</span></Link>
-      <button type="button" className="command-hint" aria-label="Search or command" onClick={() => setCommandOpen(true)}><Search size={18} strokeWidth={2.5} aria-hidden="true" /><span>Search</span></button>
-      <nav aria-label="Planner navigation"><ul className="dashboard-nav">{navigation.map(item => <li key={item.view}>
-        {item.group && <p className="nav-group">{item.group}</p>}
-        <button type="button" className={view === item.view ? 'active' : ''} aria-label={item.label} aria-description={item.view === 'tasks' && taskCount > 0 ? taskCount + ' open today and overdue' : undefined} aria-current={view === item.view ? 'page' : undefined} onClick={() => openView(item.view)}><span className="nav-icon" aria-hidden="true"><item.icon size={16} /></span>{item.label}{item.view === 'tasks' && taskCount > 0 && <span className="nav-count">{taskCount}</span>}</button>
-      </li>)}</ul></nav>
-      <div className="sidebar-bottom"><span className="profile-avatar">{initials}</span><span className="profile-text"><strong>{displayName}</strong><small>{user.email}</small></span><button type="button" className="sign-out-button" aria-label="Sign out" title="Sign out" disabled={signingOut} onClick={signOut}><LogOut size={16} aria-hidden="true" /></button></div>
-    </aside>
-    <main className="dashboard-content" id="main-content" tabIndex={-1}>
-      <SyncNotice />
-      {(isPlan || commandOpen) && <PlanWorkspace view={isPlan ? view as PlanView : null} areas={navigation} openView={openView} onTaskCount={setTaskCount} commandOpen={commandOpen} setCommandOpen={setCommandOpen} greetingName={settings.greeting} />}
-      {view === 'settings' && <SettingsPage theme={theme} settings={settings} error={settingsError} changeTheme={changeTheme} updateSettings={updateSettings} />}
-      {view === 'review' && <WeeklyReviewEditor currency={settings.currency} />}
-      {!isPlan && view !== 'settings' && view !== 'review' && Object.entries(editors).map(([name, editor]) => visited.has(name as View) && <section hidden={view !== name} key={name}>{editor}</section>)}
-    </main>
-    <nav className="mobile-tabbar" aria-label="Mobile planner navigation">{([
-      ['today', 'Today', Sun], ['tasks', 'Tasks', SquareCheckBig], ['fitness', 'Fitness', Dumbbell],
-      ['spirituality', 'Spirit', Moon], ['finance', 'Money', Wallet],
-    ] as [View, string, LucideIcon][]).map(([target, label, TabIcon]) => <button key={target} type="button" aria-label={label} aria-description={target === 'tasks' && taskCount > 0 ? taskCount + ' open today and overdue' : undefined} aria-current={view === target ? 'page' : undefined} className={view === target ? 'active' : ''} onClick={() => openView(target)}><span aria-hidden="true"><TabIcon size={20} /></span>{label}{target === 'tasks' && taskCount > 0 && <small>{taskCount}</small>}</button>)}<button type="button" className={moreOpen || !['today', 'tasks', 'fitness', 'spirituality', 'finance'].includes(view) ? 'active' : ''} onClick={() => setMoreOpen(true)}><span aria-hidden="true"><LayoutGrid size={20} /></span>More</button></nav>
-    {moreOpen && <MoreSheet close={() => setMoreOpen(false)}><div className="mobile-more-head"><h2 id="mobile-more-title">All areas</h2><button type="button" aria-label="Close all areas" onClick={() => setMoreOpen(false)}>×</button></div><button type="button" className="command-hint mobile-search" aria-label="Search or command" onClick={() => { setMoreOpen(false); setCommandOpen(true); }}><Search size={18} strokeWidth={2.5} aria-hidden="true" /><span>Search</span></button><div className="mobile-more-grid">{navigation.map(item => <button type="button" key={item.view} onClick={() => openView(item.view)}><span aria-hidden="true"><item.icon size={20} /></span>{item.label}</button>)}</div><div className="mobile-more-profile"><span className="profile-avatar">{initials}</span><strong>{displayName}</strong><small>{user.email}</small><button type="button" className="sign-out-button" disabled={signingOut} onClick={signOut}><LogOut size={16} aria-hidden="true" />Sign out</button></div></MoreSheet>}
-  </div>;
+  return (
+    <div className="mizan-dashboard" data-theme={theme}>
+      <title>{areaLabel + ' · Mizan'}</title>
+      <a className="skip-link" href="#main-content">
+        Skip to content
+      </a>
+      <aside className="dashboard-sidebar">
+        <Link className="dashboard-brand" href="/">
+          <span className="dashboard-mark" aria-hidden="true" />
+          <span>Mizan</span>
+        </Link>
+        <button
+          type="button"
+          className="command-hint"
+          aria-label="Search or command"
+          onClick={() => setCommandOpen(true)}
+        >
+          <Search size={18} strokeWidth={2.5} aria-hidden="true" />
+          <span>Search</span>
+        </button>
+        <nav aria-label="Planner navigation">
+          <ul className="dashboard-nav">
+            {navigation.map(item => (
+              <li key={item.view}>
+                {item.group && <p className="nav-group">{item.group}</p>}
+                <button
+                  type="button"
+                  className={view === item.view ? 'active' : ''}
+                  aria-label={item.label}
+                  aria-description={
+                    item.view === 'tasks' && taskCount > 0
+                      ? taskCount + ' open today and overdue'
+                      : undefined
+                  }
+                  aria-current={view === item.view ? 'page' : undefined}
+                  onClick={() => openView(item.view)}
+                >
+                  <span className="nav-icon" aria-hidden="true">
+                    <item.icon size={16} />
+                  </span>
+                  {item.label}
+                  {item.view === 'tasks' && taskCount > 0 && (
+                    <span className="nav-count">{taskCount}</span>
+                  )}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </nav>
+        <div className="sidebar-bottom">
+          <span className="profile-avatar">{initials}</span>
+          <span className="profile-text">
+            <strong>{displayName}</strong>
+            <small>{user.email}</small>
+          </span>
+          <button
+            type="button"
+            className="sign-out-button"
+            aria-label="Sign out"
+            title="Sign out"
+            disabled={signingOut}
+            onClick={signOut}
+          >
+            <LogOut size={16} aria-hidden="true" />
+          </button>
+        </div>
+      </aside>
+      <main className="dashboard-content" id="main-content" tabIndex={-1}>
+        <SyncNotice />
+        {(isPlan || commandOpen) && (
+          <PlanWorkspace
+            view={isPlan ? (view as PlanView) : null}
+            areas={navigation}
+            openView={openView}
+            onTaskCount={setTaskCount}
+            commandOpen={commandOpen}
+            setCommandOpen={setCommandOpen}
+            greetingName={settings.greeting}
+          />
+        )}
+        {view === 'settings' && (
+          <SettingsPage
+            theme={theme}
+            settings={settings}
+            error={settingsError}
+            changeTheme={changeTheme}
+            updateSettings={updateSettings}
+          />
+        )}
+        {view === 'review' && <WeeklyReviewEditor currency={settings.currency} />}
+        {!isPlan &&
+          view !== 'settings' &&
+          view !== 'review' &&
+          Object.entries(editors).map(
+            ([name, editor]) =>
+              visited.has(name as View) && (
+                <section hidden={view !== name} key={name}>
+                  {editor}
+                </section>
+              )
+          )}
+      </main>
+      <nav className="mobile-tabbar" aria-label="Mobile planner navigation">
+        {(
+          [
+            ['today', 'Today', Sun],
+            ['tasks', 'Tasks', SquareCheckBig],
+            ['fitness', 'Fitness', Dumbbell],
+            ['spirituality', 'Spirit', Moon],
+            ['finance', 'Money', Wallet],
+          ] as [View, string, LucideIcon][]
+        ).map(([target, label, TabIcon]) => (
+          <button
+            key={target}
+            type="button"
+            aria-label={label}
+            aria-description={
+              target === 'tasks' && taskCount > 0
+                ? taskCount + ' open today and overdue'
+                : undefined
+            }
+            aria-current={view === target ? 'page' : undefined}
+            className={view === target ? 'active' : ''}
+            onClick={() => openView(target)}
+          >
+            <span aria-hidden="true">
+              <TabIcon size={20} />
+            </span>
+            {label}
+            {target === 'tasks' && taskCount > 0 && <small>{taskCount}</small>}
+          </button>
+        ))}
+        <button
+          type="button"
+          className={
+            moreOpen || !['today', 'tasks', 'fitness', 'spirituality', 'finance'].includes(view)
+              ? 'active'
+              : ''
+          }
+          onClick={() => setMoreOpen(true)}
+        >
+          <span aria-hidden="true">
+            <LayoutGrid size={20} />
+          </span>
+          More
+        </button>
+      </nav>
+      {moreOpen && (
+        <MoreSheet close={() => setMoreOpen(false)}>
+          <div className="mobile-more-head">
+            <h2 id="mobile-more-title">All areas</h2>
+            <button type="button" aria-label="Close all areas" onClick={() => setMoreOpen(false)}>
+              ×
+            </button>
+          </div>
+          <button
+            type="button"
+            className="command-hint mobile-search"
+            aria-label="Search or command"
+            onClick={() => {
+              setMoreOpen(false);
+              setCommandOpen(true);
+            }}
+          >
+            <Search size={18} strokeWidth={2.5} aria-hidden="true" />
+            <span>Search</span>
+          </button>
+          <div className="mobile-more-grid">
+            {navigation.map(item => (
+              <button type="button" key={item.view} onClick={() => openView(item.view)}>
+                <span aria-hidden="true">
+                  <item.icon size={20} />
+                </span>
+                {item.label}
+              </button>
+            ))}
+          </div>
+          <div className="mobile-more-profile">
+            <span className="profile-avatar">{initials}</span>
+            <strong>{displayName}</strong>
+            <small>{user.email}</small>
+            <button
+              type="button"
+              className="sign-out-button"
+              disabled={signingOut}
+              onClick={signOut}
+            >
+              <LogOut size={16} aria-hidden="true" />
+              Sign out
+            </button>
+          </div>
+        </MoreSheet>
+      )}
+    </div>
+  );
 }
 
 /** The phone All areas sheet: a native modal dialog, so focus stays inside, Escape closes and focus returns to More. */
 function MoreSheet({ close, children }: { close: () => void; children: ReactNode }) {
   const dialog = useRef<HTMLDialogElement>(null);
   useModal(dialog);
-  return <dialog className="mobile-more" ref={dialog} aria-modal="true" aria-labelledby="mobile-more-title" onCancel={event => { event.preventDefault(); close(); }} onClick={event => closeOnBackdrop(event, close)}>{children}</dialog>;
+  return (
+    <dialog
+      className="mobile-more"
+      ref={dialog}
+      aria-modal="true"
+      aria-labelledby="mobile-more-title"
+      onCancel={event => {
+        event.preventDefault();
+        close();
+      }}
+      onClick={event => closeOnBackdrop(event, close)}
+    >
+      {children}
+    </dialog>
+  );
 }

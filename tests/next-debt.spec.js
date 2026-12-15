@@ -2,7 +2,8 @@ const { test, expect } = require('./fixtures');
 const AxeBuilder = require('@axe-core/playwright').default;
 
 async function openDebt(page) {
-  if (page.viewportSize().width <= 768) await page.getByRole('button', { name: 'More', exact: true }).click();
+  if (page.viewportSize().width <= 768)
+    await page.getByRole('button', { name: 'More', exact: true }).click();
   await page.getByRole('button', { name: 'Debt', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Money I owe' })).toBeVisible();
 }
@@ -18,14 +19,19 @@ async function addDebt(page, name, borrowed, given, saved = true) {
 }
 
 async function recordPayment(page, person, action, amount, note = '') {
-  await page.getByRole('article', { name: new RegExp(person) }).getByRole('button', { name: action }).click();
+  await page
+    .getByRole('article', { name: new RegExp(person) })
+    .getByRole('button', { name: action })
+    .click();
   const form = page.getByRole('dialog');
   await form.getByLabel('Amount (RM)').fill(amount);
   await form.getByLabel('Note (optional)').fill(note);
   await form.getByRole('button', { name: 'Record payment' }).click();
 }
 
-test('debt tracks payables and receivables separately with partial, full and edited payments', async ({ page }) => {
+test('debt tracks payables and receivables separately with partial, full and edited payments', async ({
+  page,
+}) => {
   await page.goto('/dashboard');
   await openDebt(page);
   await addDebt(page, 'Borrowed only', '500');
@@ -46,8 +52,12 @@ test('debt tracks payables and receivables separately with partial, full and edi
   await both.getByRole('button', { name: 'Delete', exact: true }).click();
   await dialog.getByRole('button', { name: 'Confirm delete' }).click();
   const totals = page.getByRole('region', { name: 'Debt totals' });
-  await expect(totals.locator('.finance-stat').filter({ hasText: /^You owe/ })).toContainText('300.00');
-  await expect(totals.locator('.finance-stat').filter({ hasText: /^They owe you/ })).toContainText('350.00');
+  await expect(totals.locator('.finance-stat').filter({ hasText: /^You owe/ })).toContainText(
+    '300.00'
+  );
+  await expect(totals.locator('.finance-stat').filter({ hasText: /^They owe you/ })).toContainText(
+    '350.00'
+  );
 
   await recordPayment(page, 'Borrowed only', 'Pay back', '301');
   await expect(dialog.getByRole('alert')).toContainText('exceeds');
@@ -82,18 +92,30 @@ test('preserves an existing debt record on a stale write', async ({ page }) => {
   await expect(page.getByText('No balances yet.', { exact: false })).toBeVisible();
   await page.evaluate(() => localStorage.setItem('mizan.preview.debt.v1', '[]'));
   await addDebt(page, 'Stale change', '100', undefined, false);
-  await expect(page.locator('#debt').getByRole('alert')).toContainText('Debt changed in another tab');
+  await expect(page.locator('#debt').getByRole('alert')).toContainText(
+    'Debt changed in another tab'
+  );
   expect(await page.evaluate(() => localStorage.getItem('mizan.preview.debt.v1'))).toBe('[]');
 });
 
 test('malformed dated payment history remains untouched', async ({ page }) => {
-  const raw = JSON.stringify([{ id: 'existing', person: 'Example', borrowed: 100, given: 0, date: '2026-11-10', note: '', payments: [
-    { id: 'payment', date: '2026-02-31', direction: 'paid', amount: 50, note: '' },
-  ] }]);
+  const raw = JSON.stringify([
+    {
+      id: 'existing',
+      person: 'Example',
+      borrowed: 100,
+      given: 0,
+      date: '2026-11-10',
+      note: '',
+      payments: [{ id: 'payment', date: '2026-02-31', direction: 'paid', amount: 50, note: '' }],
+    },
+  ]);
   await page.addInitScript(value => localStorage.setItem('mizan.preview.debt.v1', value), raw);
   await page.goto('/dashboard');
   await openDebt(page);
-  await expect(page.locator('#debt').getByRole('alert')).toContainText('Debt data could not be read');
+  await expect(page.locator('#debt').getByRole('alert')).toContainText(
+    'Debt data could not be read'
+  );
   expect(await page.evaluate(() => localStorage.getItem('mizan.preview.debt.v1'))).toBe(raw);
 });
 
@@ -109,8 +131,18 @@ for (const theme of ['light', 'dark']) {
       await page.setViewportSize({ width, height: 900 });
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
       if (width === 1440 || width === 390) {
-        expect((await new AxeBuilder({ page }).include('#debt').withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze()).violations).toEqual([]);
-        await page.screenshot({ path: testInfo.outputPath('debt-' + theme + '-' + width + '.png'), fullPage: true });
+        expect(
+          (
+            await new AxeBuilder({ page })
+              .include('#debt')
+              .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
+              .analyze()
+          ).violations
+        ).toEqual([]);
+        await page.screenshot({
+          path: testInfo.outputPath('debt-' + theme + '-' + width + '.png'),
+          fullPage: true,
+        });
       }
     }
   });

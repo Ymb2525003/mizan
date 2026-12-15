@@ -1,4 +1,9 @@
-import { PLANNER_KEYS, type PlannerKey, type PlannerSnapshot, type StoredSection } from '../../_lib/planner-keys';
+import {
+  PLANNER_KEYS,
+  type PlannerKey,
+  type PlannerSnapshot,
+  type StoredSection,
+} from '../../_lib/planner-keys';
 import { THEME_KEY } from './settings';
 
 /**
@@ -27,7 +32,13 @@ function adoptOwnSave(entry: Entry | undefined, remote: StoredSection): Entry | 
   if (!entry) return entry;
   const remoteHash = fingerprint(remote.value);
   const sent = entry.sending;
-  if (sent && sent.base === entry.version && remote.version === sent.base + 1 && sent.hashes.includes(remoteHash)) return { hash: remoteHash, version: remote.version };
+  if (
+    sent &&
+    sent.base === entry.version &&
+    remote.version === sent.base + 1 &&
+    sent.hashes.includes(remoteHash)
+  )
+    return { hash: remoteHash, version: remote.version };
   return entry;
 }
 type SyncState = { userId: string; sections: Partial<Record<PlannerKey, Entry>> };
@@ -35,7 +46,8 @@ type SyncState = { userId: string; sections: Partial<Record<PlannerKey, Entry>> 
 /** Short fingerprint of a section's text (cyrb53). Only compared with itself, never sent. */
 export function fingerprint(value: string | null) {
   if (value === null) return 'none';
-  let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+  let h1 = 0xdeadbeef,
+    h2 = 0x41c6ce57;
   for (let i = 0; i < value.length; i++) {
     const ch = value.charCodeAt(i);
     h1 = Math.imul(h1 ^ ch, 2654435761);
@@ -49,10 +61,18 @@ export function fingerprint(value: string | null) {
 function readState(): SyncState | null {
   try {
     const parsed = JSON.parse(localStorage.getItem(SYNC_STATE_KEY) ?? 'null');
-    return parsed && typeof parsed.userId === 'string' && parsed.sections && typeof parsed.sections === 'object' ? parsed : null;
-  } catch { return null; }
+    return parsed &&
+      typeof parsed.userId === 'string' &&
+      parsed.sections &&
+      typeof parsed.sections === 'object'
+      ? parsed
+      : null;
+  } catch {
+    return null;
+  }
 }
-const writeState = (state: SyncState) => localStorage.setItem(SYNC_STATE_KEY, JSON.stringify(state));
+const writeState = (state: SyncState) =>
+  localStorage.setItem(SYNC_STATE_KEY, JSON.stringify(state));
 
 function writeLocal(key: PlannerKey, value: string | null) {
   if (value === null) localStorage.removeItem(key);
@@ -63,10 +83,22 @@ function keepBackup(copies: Partial<Record<PlannerKey, string>>, reason: string)
   const entries = Object.entries(copies).filter(([key]) => key !== THEME_KEY);
   if (!entries.length) return;
   let previous: unknown[] = [];
-  try { const parsed = JSON.parse(localStorage.getItem(SYNC_BACKUP_KEY) ?? '[]'); if (Array.isArray(parsed)) previous = parsed; } catch { /* replace a damaged backup list */ }
+  try {
+    const parsed = JSON.parse(localStorage.getItem(SYNC_BACKUP_KEY) ?? '[]');
+    if (Array.isArray(parsed)) previous = parsed;
+  } catch {
+    /* replace a damaged backup list */
+  }
   // The newest five are kept; older ones would crowd out the planner's own storage.
-  const next = [{ savedAt: new Date().toISOString(), reason, stores: Object.fromEntries(entries) }, ...previous].slice(0, 5);
-  try { localStorage.setItem(SYNC_BACKUP_KEY, JSON.stringify(next)); } catch { /* storage full: the account copy still stands */ }
+  const next = [
+    { savedAt: new Date().toISOString(), reason, stores: Object.fromEntries(entries) },
+    ...previous,
+  ].slice(0, 5);
+  try {
+    localStorage.setItem(SYNC_BACKUP_KEY, JSON.stringify(next));
+  } catch {
+    /* storage full: the account copy still stands */
+  }
 }
 
 export type OpenResult = { imported: PlannerKey[]; kept: PlannerKey[]; pending: PlannerKey[] };
@@ -84,7 +116,8 @@ export function openAccount(userId: string, server: PlannerSnapshot): OpenResult
   const lost: Partial<Record<PlannerKey, string>> = {};
 
   // Another account used this browser last: its copy is not ours, so it is removed first.
-  if (previous && !sameAccount) for (const key of PLANNER_KEYS) if (key !== THEME_KEY) localStorage.removeItem(key);
+  if (previous && !sameAccount)
+    for (const key of PLANNER_KEYS) if (key !== THEME_KEY) localStorage.removeItem(key);
 
   for (const key of PLANNER_KEYS) {
     const remote: StoredSection = server[key] ?? { value: null, version: 0 };
@@ -101,7 +134,8 @@ export function openAccount(userId: string, server: PlannerSnapshot): OpenResult
       result.imported.push(key);
       continue;
     }
-    const changedHere = sameAccount && (confirmed ? fingerprint(local) !== confirmed.hash : local !== null);
+    const changedHere =
+      sameAccount && (confirmed ? fingerprint(local) !== confirmed.hash : local !== null);
     if (changedHere && remote.version === (confirmed?.version ?? 0)) {
       // A change made here was not sent yet (tab closed or offline), and nothing newer is on the account.
       state.sections[key] = confirmed ?? { hash: fingerprint(null), version: 0 };
@@ -109,11 +143,19 @@ export function openAccount(userId: string, server: PlannerSnapshot): OpenResult
       continue;
     }
     // The account copy wins. A browser copy that differs is kept as a backup instead of being lost.
-    if (local !== null && (firstVisit || changedHere)) { lost[key] = local; result.kept.push(key); }
+    if (local !== null && (firstVisit || changedHere)) {
+      lost[key] = local;
+      result.kept.push(key);
+    }
     writeLocal(key, remote.value);
     state.sections[key] = { hash: fingerprint(remote.value), version: remote.version };
   }
-  keepBackup(lost, firstVisit ? 'This browser had different data than your account.' : 'Changed on another device before this browser could save.');
+  keepBackup(
+    lost,
+    firstVisit
+      ? 'This browser had different data than your account.'
+      : 'Changed on another device before this browser could save.'
+  );
   writeState(state);
   return result;
 }
@@ -121,7 +163,10 @@ export function openAccount(userId: string, server: PlannerSnapshot): OpenResult
 export type PushOutcome = 'saved' | 'conflict' | 'offline' | 'refused';
 
 /** Sends one section if it changed since the account last confirmed it. */
-export async function pushSection(key: PlannerKey, retry = true): Promise<PushOutcome | 'unchanged'> {
+export async function pushSection(
+  key: PlannerKey,
+  retry = true
+): Promise<PushOutcome | 'unchanged'> {
   const state = readState();
   const entry = state?.sections[key];
   if (!state || !entry) return 'unchanged';
@@ -130,15 +175,22 @@ export async function pushSection(key: PlannerKey, retry = true): Promise<PushOu
   if (hash === entry.hash) return 'unchanged';
   // Remember this save before sending it, so a lost answer can be recognised later.
   // The first save on this base is the one most likely stored with its answer lost, so it is always kept.
-  const sent = entry.sending?.base === entry.version ? entry.sending.hashes.filter(item => item !== hash) : [];
+  const sent =
+    entry.sending?.base === entry.version ? entry.sending.hashes.filter(item => item !== hash) : [];
   const hashes = sent.length < 20 ? [...sent, hash] : [sent[0], ...sent.slice(-18), hash];
   const sending = { ...entry, sending: { base: entry.version, hashes } };
   state.sections[key] = sending;
   writeState(state);
   let response: Response;
   try {
-    response = await fetch('/api/planner', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ key, value, baseVersion: entry.version }) });
-  } catch { return 'offline'; }
+    response = await fetch('/api/planner', {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ key, value, baseVersion: entry.version }),
+    });
+  } catch {
+    return 'offline';
+  }
   const body = await response.json().catch(() => ({}));
   const latest = readState();
   if (!latest || latest.userId !== state.userId) return 'refused';
@@ -149,7 +201,11 @@ export async function pushSection(key: PlannerKey, retry = true): Promise<PushOu
   }
   if (response.status === 409 && body.current && typeof body.current.version === 'number') {
     // Another tab of this browser may have sent the very same text a moment earlier.
-    if (body.current.value === value) { latest.sections[key] = { hash, version: body.current.version }; writeState(latest); return 'saved'; }
+    if (body.current.value === value) {
+      latest.sections[key] = { hash, version: body.current.version };
+      writeState(latest);
+      return 'saved';
+    }
     // The account holds this browser's own earlier save whose answer was lost (reload or dropped
     // connection, BUG-038): count it as confirmed and send the newer change on top of it.
     // Another tab may have moved this section on meanwhile: then start again from its record.
@@ -170,7 +226,10 @@ export async function pushSection(key: PlannerKey, retry = true): Promise<PushOu
 export function unsentSections(): PlannerKey[] {
   const state = readState();
   if (!state) return [];
-  return PLANNER_KEYS.filter(key => { const entry = state.sections[key]; return entry && fingerprint(localStorage.getItem(key)) !== entry.hash; });
+  return PLANNER_KEYS.filter(key => {
+    const entry = state.sections[key];
+    return entry && fingerprint(localStorage.getItem(key)) !== entry.hash;
+  });
 }
 
 /** After sign-out: remove this account's planner copy from the browser (the theme stays for the sign-in page). */

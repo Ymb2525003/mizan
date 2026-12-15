@@ -1,0 +1,17 @@
+# GitHub opens pull requests when a library or a CI action has an update.
+# CI runs the full checks on each one; merge only when they pass.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      # Small updates arrive together in one pull request; major versions come one by one.
+      minor-and-patch:
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
