@@ -1,5 +1,9 @@
 # Progress
 
+## Project clean-up (2026-12-15)
+
+DEBT-013, branch `claude/repo-cleanup`: README, package renamed `mizan` with a description and licence `UNLICENSED` (all rights reserved, chosen as the reversible option), `CODEX.md` merged into `AGENTS.md`, screenshot rule, original standalone planner and its 9 browser tests removed (they ran in CI but tested code that is not on the live site). Next planned pull requests: storage safety (5 MB per account, 5 sign-ups an hour per network), phone sign-in form visible without scrolling, split `plan-workspace.tsx`.
+
 ## Code quality and speed (2026-12-15)
 
 **Speed.** The live site's functions ran in Washington, D.C. (`iad1`) while MongoDB Atlas is in Singapore. The owner set the Vercel Function Region to Singapore (`sin1`) and redeployed. Measured from a US test machine (median): sign-in to dashboard on screen 4.4 s → 1.0 s, sign-in request 1.4 → 0.5 s, planner data 0.7 → 0.3 s, dashboard page 0.8 → 0.3 s, reset request about 1.2 → 0.3 s. The `x-vercel-id` response header shows the function region (second part). One test account from a broken script run, `qa-test-speed-…@example.com`, was left on the live database (harmless; delete in Atlas when convenient).

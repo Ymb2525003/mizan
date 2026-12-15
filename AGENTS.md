@@ -1,6 +1,6 @@
 # Mizan development workflow
 
-Every session starts by reading this file, `CODEX.md`, and `docs/progress/` before touching implementation work.
+Every session starts by reading this file and `docs/progress/` before touching implementation work. The progress records in `docs/progress/` are the source of truth for milestone status and the next session. (This file replaces the old `CODEX.md`, which only pointed here.)
 
 1. Work sequentially through the roadmap. A milestone is independently testable and includes objectives, tasks, deliverables, acceptance criteria, and tests.
 2. Before each milestone, inspect the codebase and the previous progress records. Implement only its scoped work, then review it for correctness, accessibility, maintainability, security, and regressions.
@@ -11,6 +11,8 @@ Every session starts by reading this file, `CODEX.md`, and `docs/progress/` befo
 7. A milestone is complete only after its implementation, review, applicable tests, documentation, commit, successful push, and push verification all succeed.
 
 Use `.agents/skills/progress-management/SKILL.md` for the reusable operating procedure.
+
+Screenshots: put new before/after screenshots in the pull request description, not in the repository. The screenshots already in `docs/` stay, because the progress records link to them.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

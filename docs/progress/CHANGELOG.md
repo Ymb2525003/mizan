@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Project clean-up (2026-12-15)
+- New README: what Mizan is, a screenshot, how to run it and the checks.
+- The project is named `mizan` (it was `planning-system`) and has a description. Licence: all rights reserved (`UNLICENSED`, no LICENSE file), the owner's choice; it can be opened up later.
+- `CODEX.md` merged into `AGENTS.md`.
+- New screenshots go in pull requests, not the repository (rule in `AGENTS.md`). Existing screenshots stay, because the progress records link to them.
+- The original standalone planner (`legacy/`) and its 9 tests were removed. It was never part of the live site; it stays in Git history. The Import legacy buttons keep their own tests.
+
 ### Code quality (2026-12-15)
 - 13 unit tests for account sync: import, another account's data, backups, unsent changes, lost answers (BUG-038), sign-out (BUG-043), conflicts and errors. 36 unit tests in all.
 - Dependabot proposes library and CI action updates.

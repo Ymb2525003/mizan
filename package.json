@@ -1,6 +1,9 @@
 {
-  "name": "planning-system",
+  "name": "mizan",
   "version": "1.0.0",
+  "private": true,
+  "description": "A personal planner for tasks, habits, money, debt, fitness and weekly reviews, saved to your account.",
+  "license": "UNLICENSED",
   "scripts": {
     "dev": "next dev --hostname 127.0.0.1 --port 35561",
     "build": "next build",
@@ -12,10 +15,6 @@
     "format:check": "prettier --check .",
     "test:unit": "node --import tsx --test \"tests/unit/*.test.ts\""
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "description": "",
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
     "@playwright/test": "^1.65.1",

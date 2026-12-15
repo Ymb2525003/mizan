@@ -7,7 +7,7 @@ description: Manage Mizan in small, verified milestones with persistent progress
 
 ## Before starting
 
-1. Read `AGENTS.md`, `CODEX.md`, and all files in `docs/progress/`.
+1. Read `AGENTS.md` and all files in `docs/progress/`.
 2. Inspect `git status`, current branch, remotes, and recent commits.
 3. Select the first roadmap milestone that is not complete. Do not repeat completed work.
 
