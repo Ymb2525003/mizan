@@ -2,7 +2,9 @@ import { DEBT_KEY } from './debt';
 import { EVENT_KEY } from './events';
 import { FINANCE_KEY } from './finance';
 import { HABIT_KEY } from './habits';
+import { PLAN_KEY } from './plan';
 import { TASK_KEY } from './tasks';
+import { THEME_KEY } from './settings';
 
 /**
  * Milestone 011: what this account has seen of the welcome cards and the getting-started
@@ -13,11 +15,27 @@ import { TASK_KEY } from './tasks';
  */
 export const WELCOME_KEY = 'mizan.preview.welcome.v1';
 
+export const CHECKLIST_STEPS = ['task', 'habit', 'expense', 'repeat', 'dark'] as const;
+export type ChecklistStep = (typeof CHECKLIST_STEPS)[number];
+
 export type WelcomeState = {
   /** The welcome cards were closed (finished or skipped). */
   tour?: number;
   /** The NEW bar for existing accounts was dismissed with ×. */
   bar?: number;
+  /** The getting-started checklist on Today. */
+  list?: {
+    /** It started: the first time the welcome cards were closed. */
+    start?: number;
+    /** Hide was pressed. */
+    hidden?: number;
+    /** Settings → Show getting-started checklist was pressed. */
+    shown?: number;
+    /** Close was pressed on the all-set card. */
+    closed?: number;
+    /** When each step was first seen done. Ticks stay even if the task is deleted later. */
+    done?: Partial<Record<ChecklistStep, number>>;
+  };
 };
 
 type Json = Record<string, unknown>;
@@ -52,10 +70,61 @@ export function mergeWelcome(a: string | null, b: string | null): string | null 
   return JSON.stringify(mergeValue(parse(a), parse(b)) ?? {});
 }
 
+const time = (field: unknown) => (typeof field === 'number' && field > 0 ? field : undefined);
+
 export function readWelcome(raw: string | null): WelcomeState {
   const value = parse(raw);
-  const time = (field: unknown) => (typeof field === 'number' && field > 0 ? field : undefined);
-  return { tour: time(value.tour), bar: time(value.bar) };
+  const list = isRecord(value.list) ? value.list : {};
+  const done = isRecord(list.done) ? list.done : {};
+  return {
+    tour: time(value.tour),
+    bar: time(value.bar),
+    list: {
+      start: time(list.start),
+      hidden: time(list.hidden),
+      shown: time(list.shown),
+      closed: time(list.closed),
+      done: Object.fromEntries(
+        CHECKLIST_STEPS.flatMap(step => (time(done[step]) ? [[step, time(done[step])]] : []))
+      ),
+    },
+  };
+}
+
+/**
+ * The checklist is on once it started (the welcome cards were closed) or was turned on in
+ * Settings, and stays on until Hide or Close is pressed later than that.
+ */
+export function checklistOn(state: WelcomeState) {
+  const list = state.list ?? {};
+  const on = Math.max(list.start ?? state.tour ?? 0, list.shown ?? 0);
+  return on > 0 && on > Math.max(list.hidden ?? 0, list.closed ?? 0);
+}
+
+/** Which steps the planner data already shows as done (a task exists, dark mode is on, …). */
+export function stepsDoneNow(read: (key: string) => string | null): ChecklistStep[] {
+  const json = (key: string) => {
+    try {
+      const value: unknown = JSON.parse(read(key) ?? 'null');
+      return isRecord(value) ? value : {};
+    } catch {
+      return {};
+    }
+  };
+  const plan = json(PLAN_KEY);
+  const tasks = Array.isArray(plan.tasks) ? plan.tasks.filter(isRecord) : [];
+  const habits = [plan.habits, plan.avoidance].flatMap(list =>
+    Array.isArray(list) ? list.filter(isRecord) : []
+  );
+  const finance = json(FINANCE_KEY);
+  const done: Record<ChecklistStep, boolean> = {
+    task: tasks.length > 0,
+    habit: habits.some(habit => isRecord(habit.days) && Object.keys(habit.days).length > 0),
+    expense: listed(finance.expenses),
+    repeat: tasks.some(task => isRecord(task.repeat)),
+    dark: read(THEME_KEY) === 'dark',
+  };
+  return CHECKLIST_STEPS.filter(step => done[step]);
 }
 
 /** Saves the given events into the browser copy; the planner sync then sends it to the account. */
@@ -73,11 +142,21 @@ export function recordWelcome(patch: WelcomeState) {
 const listed = (value: unknown) => Array.isArray(value) && value.length > 0;
 
 /**
- * An account counts as existing once it has tasks, events, habits or money entries. Settings and
+ * An account counts as existing once it has tasks, events, habits or money entries (BUG-047:
+ * the planner keeps tasks, events and habits in `PLAN_KEY`; the other keys are older copies). Settings and
  * the theme do not count: the theme is carried into new accounts by this browser.
  */
 export function hasPlannerData(read: (key: string) => string | null) {
   const sections: [string, (value: unknown) => boolean][] = [
+    [
+      PLAN_KEY,
+      value =>
+        isRecord(value) &&
+        (listed(value.tasks) ||
+          listed(value.events) ||
+          listed(value.habits) ||
+          listed(value.avoidance)),
+    ],
     [TASK_KEY, listed],
     [EVENT_KEY, listed],
     [HABIT_KEY, value => isRecord(value) && (listed(value.positive) || listed(value.avoidance))],

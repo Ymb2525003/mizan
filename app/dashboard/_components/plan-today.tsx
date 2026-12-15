@@ -9,10 +9,12 @@ export default function TodayView({
   tools,
   greetingName,
   banner,
+  checklist,
 }: {
   tools: PlanTools;
   greetingName: string;
   banner?: ReactNode;
+  checklist?: (addTask: () => void) => ReactNode;
 }) {
   const { date, tasksOn, dayRows, row, addTask } = tools;
   const tasks = tasksOn(date);
@@ -34,6 +36,7 @@ export default function TodayView({
           {greeting}, {greetingName.trim()}
         </p>
       )}
+      {checklist?.(() => addTask(date, true))}
       <section className="plan-progress">
         <b>
           {complete} of {tasks.length} tasks completed

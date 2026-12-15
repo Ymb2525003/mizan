@@ -43,12 +43,18 @@ import { closeOnBackdrop, useModal } from './planner-dialog';
 import { authClient } from '../../_lib/auth-client';
 import { SyncNotice, usePlannerSync } from './planner-sync';
 import WelcomeBar from './welcome-bar';
+import GettingStarted, { ChecklistHidden } from './getting-started';
 import {
+  CHECKLIST_STEPS,
+  checklistOn,
   hasPlannerData,
   readWelcome,
   recordWelcome,
+  stepsDoneNow,
   WELCOME_KEY,
   welcomeStart,
+  type ChecklistStep,
+  type WelcomeState,
 } from '../_lib/welcome';
 
 // The welcome cards are only downloaded when they are shown, so the planner opens as fast as before.
@@ -130,6 +136,8 @@ export default function DashboardShell({ user }: { user: { name: string; email: 
   const [commandOpen, setCommandOpen] = useState(false);
   const [tourOpen, setTourOpen] = useState(false);
   const [barOpen, setBarOpen] = useState(false);
+  const [welcome, setWelcome] = useState<WelcomeState>({});
+  const [checklistJustHidden, setChecklistJustHidden] = useState(false);
   const [visited, setVisited] = useState<Set<View>>(() => new Set([view]));
   if (!visited.has(view)) setVisited(new Set(visited).add(view));
   useEffect(() => {
@@ -141,8 +149,10 @@ export default function DashboardShell({ user }: { user: { name: string; email: 
         setSettings(readSettings(raw));
         settingsSnapshot.current = raw;
         // Milestone 011: a new account gets the welcome cards once; an existing one the NEW bar.
+        const saved = readWelcome(localStorage.getItem(WELCOME_KEY));
+        setWelcome(saved);
         const start = welcomeStart(
-          readWelcome(localStorage.getItem(WELCOME_KEY)),
+          saved,
           hasPlannerData(key => localStorage.getItem(key))
         );
         setTourOpen(start === 'tour');
@@ -165,8 +175,19 @@ export default function DashboardShell({ user }: { user: { name: string; email: 
     setCommandOpen(false);
     window.scrollTo({ top: 0 });
   };
+  /** Saves welcome or checklist events and shows the result. */
+  const saveWelcome = (patch: WelcomeState) => {
+    recordWelcome(patch);
+    try {
+      setWelcome(readWelcome(localStorage.getItem(WELCOME_KEY)));
+    } catch {
+      /* storage blocked: keep what is shown */
+    }
+  };
   const closeTour = () => {
-    recordWelcome({ tour: Date.now() });
+    // The checklist starts the first time the cards close (also for existing accounts that take the tour).
+    const now = Date.now();
+    saveWelcome({ tour: now, list: { start: welcome.list?.start ?? welcome.tour ?? now } });
     setTourOpen(false);
     setBarOpen(false);
     openView('today'); // the cards always end on Today
@@ -176,10 +197,65 @@ export default function DashboardShell({ user }: { user: { name: string; email: 
         document.getElementById('main-content')?.focus();
     });
   };
+  const focusPage = () => document.getElementById('main-content')?.focus();
+  const showChecklist = () => {
+    saveWelcome({ list: { shown: Date.now() } });
+    setChecklistJustHidden(false);
+    openView('today');
+  };
+  const listOn = checklistOn(welcome);
+  const allDone = CHECKLIST_STEPS.every(step => welcome.list?.done?.[step]);
+  useEffect(() => {
+    if (!listOn || allDone) return;
+    // Steps tick themselves once the planner data shows them done, wherever that happened.
+    const check = () => {
+      let found: ChecklistStep[] = [];
+      try {
+        const saved = readWelcome(localStorage.getItem(WELCOME_KEY));
+        found = stepsDoneNow(key => localStorage.getItem(key)).filter(
+          step => !saved.list?.done?.[step]
+        );
+      } catch {
+        return;
+      }
+      if (!found.length) return;
+      const now = Date.now();
+      recordWelcome({ list: { done: Object.fromEntries(found.map(step => [step, now])) } });
+      setWelcome(readWelcome(localStorage.getItem(WELCOME_KEY)));
+    };
+    const first = window.setTimeout(check, 0);
+    const timer = window.setInterval(check, 1000);
+    return () => {
+      window.clearTimeout(first);
+      window.clearInterval(timer);
+    };
+  }, [listOn, allDone]);
+  const todayChecklist = (addTask: () => void) =>
+    listOn ? (
+      <GettingStarted
+        state={welcome}
+        show={step => {
+          if (step === 'task' || step === 'repeat') addTask();
+          else openView(step === 'habit' ? 'habits' : step === 'expense' ? 'finance' : 'settings');
+        }}
+        hide={() => {
+          saveWelcome({ list: { hidden: Date.now() } });
+          setChecklistJustHidden(true);
+          focusPage();
+        }}
+        close={() => {
+          saveWelcome({ list: { closed: Date.now() } });
+          focusPage();
+        }}
+        replay={() => setTourOpen(true)}
+      />
+    ) : (
+      checklistJustHidden && <ChecklistHidden replay={() => setTourOpen(true)} />
+    );
   const dismissBar = () => {
-    recordWelcome({ bar: Date.now() });
+    saveWelcome({ bar: Date.now() });
     setBarOpen(false);
-    document.getElementById('main-content')?.focus();
+    focusPage();
   };
   const changeTheme = (next: Theme) => {
     try {
@@ -324,6 +400,7 @@ export default function DashboardShell({ user }: { user: { name: string; email: 
             commandOpen={commandOpen}
             setCommandOpen={setCommandOpen}
             greetingName={settings.greeting}
+            todayChecklist={todayChecklist}
             todayBanner={
               barOpen && <WelcomeBar show={() => setTourOpen(true)} dismiss={dismissBar} />
             }
@@ -337,6 +414,7 @@ export default function DashboardShell({ user }: { user: { name: string; email: 
             changeTheme={changeTheme}
             updateSettings={updateSettings}
             replayWelcome={() => setTourOpen(true)}
+            showChecklist={showChecklist}
           />
         )}
         {view === 'review' && <WeeklyReviewEditor currency={settings.currency} />}

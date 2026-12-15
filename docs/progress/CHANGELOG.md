@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Getting-started checklist (2026-12-15, milestone 011 part B)
+- Today shows **Get started with Mizan**: five small first steps (add a task, check in a habit, log an expense, make a task repeat, try dark mode). Each ticks itself when you really do it; **Show me** opens the right place. Dark mode already on counts as done.
+- **Hide** removes it on every device; Settings → Getting started → **Show getting-started checklist** brings it back with its ticks.
+- When all five are done, a “You’re all set!” card appears; **Close** removes it.
+- Accounts that already had data get the checklist only after they take the welcome tour.
+- Fix: an account whose tasks were only in the newer planner section was shown the full welcome instead of the NEW bar (BUG-047).
+
 ### Screen time: fill in a missed day (2026-12-15, BUG-046)
 - In Screen time you can now go back to an earlier day and log its minutes: use ‹ › next to the day in **Social apps**, or tap a bar in **Last 7 days**. **Back to today** returns. Today’s ring and limit are not changed.
 

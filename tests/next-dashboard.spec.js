@@ -143,7 +143,9 @@ for (const [theme, viewport] of [
     await page.getByLabel('Task category').selectOption('Work');
     await save();
     await page.getByRole('button', { name: 'Mark Design review complete' }).click();
-    await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '100');
+    await expect(
+      page.getByRole('progressbar', { name: "Today's task completion" })
+    ).toHaveAttribute('aria-valuenow', '100');
     await noOverflow();
 
     await go('Week planner');
