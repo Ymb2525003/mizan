@@ -266,3 +266,59 @@ test('screen time explains itself when no apps are tracked and starts the first 
   await expect(apps.getByText('YouTube', { exact: true })).toBeVisible();
   await expect(apps.getByRole('button', { name: 'Track your first app' })).toHaveCount(0);
 });
+
+test('a missed day can be filled in later from the day switch or the chart (BUG-046)', async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date(2026, 11, 3, 12));
+  await page.addInitScript(() => {
+    if (!localStorage.getItem('mizan.preview.screen-time.v1'))
+      localStorage.setItem(
+        'mizan.preview.screen-time.v1',
+        JSON.stringify({
+          day: '2026-12-03',
+          limit: 240,
+          bedtime: '22:30',
+          apps: [{ id: 'phone', name: 'whole phone', minutes: 180 }],
+          totals: { '2026-11-29': 80 },
+        })
+      );
+  });
+  await page.goto('/dashboard');
+  await openScreenTime(page);
+  const usage = page.getByRole('region', { name: 'Today’s screen time' });
+  const chart = page.getByRole('region', { name: 'Last 7 days' });
+  await expect(page.getByRole('button', { name: 'Next day' })).toBeDisabled();
+
+  // Yesterday was missed: go back one day and log 10 minutes.
+  await page.getByRole('button', { name: 'Previous day' }).click();
+  const apps = page.getByRole('region', { name: /Social apps on Wednesday,? 2 Dec/ });
+  await expect(apps.getByText('0m', { exact: true })).toBeVisible();
+  await expect(apps.getByRole('button', { name: 'Delete whole phone' })).toHaveCount(0);
+  await apps.getByRole('button', { name: 'Five minutes more for whole phone' }).click();
+  await apps.getByRole('button', { name: 'Five minutes more for whole phone' }).click();
+  await expect(chart.getByLabel(/Wednesday,? 2 Dec: 10 minutes/)).toBeVisible();
+  await expect(usage).toContainText('180m'); // today is unchanged
+
+  // A day saved only as a total opens from the chart, with its minutes under "Other".
+  await chart.getByRole('button', { name: /Sunday,? 29 Nov: 80 minutes/ }).click();
+  const sunday = page.getByRole('region', { name: /Social apps on Sunday,? 29 Nov/ });
+  await expect(sunday.getByText('Other', { exact: true })).toBeVisible();
+  await sunday.getByRole('button', { name: 'Five minutes more for whole phone' }).click();
+  await expect(chart.getByLabel(/Sunday,? 29 Nov: 85 minutes/)).toBeVisible();
+  await page.getByRole('button', { name: 'Back to today' }).click();
+  await expect(page.getByRole('region', { name: 'Social apps today' })).toBeVisible();
+
+  await page.reload();
+  await openScreenTime(page);
+  await expect(chart.getByLabel(/Wednesday,? 2 Dec: 10 minutes/)).toBeVisible();
+  await expect(chart.getByLabel(/Sunday,? 29 Nov: 85 minutes/)).toBeVisible();
+  await expect(chart.getByLabel('Today: 180 minutes')).toBeVisible();
+  const saved = await page.evaluate(() =>
+    JSON.parse(localStorage.getItem('mizan.preview.screen-time.v1'))
+  );
+  expect(saved.appHistory['2026-12-02']).toEqual([
+    { id: 'phone', name: 'whole phone', minutes: 10 },
+  ]);
+  expect(saved.totals['2026-11-29']).toBe(85);
+});

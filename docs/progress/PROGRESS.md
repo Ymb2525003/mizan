@@ -1,5 +1,9 @@
 # Progress
 
+## Screen time past days (2026-12-15)
+
+BUG-046, branch `claude/screen-time-past-days`: earlier days can be filled in. Logic in `app/dashboard/_lib/screen-time.ts` (`appsOnDay`, `changePastMinutes`, up to `PAST_DAYS` = 365 back), screen in `screen-time-editor.tsx`, styles in `globals.css`. Saved in the existing `totals` and `appHistory`, so no data change. Checks: see the pull request.
+
 ## Welcome cards (2026-12-15, milestone 011 part A)
 
 Branch `claude/welcome-cards`, from the owner's brief and design canvas. New: `app/dashboard/_lib/welcome.ts` (state, merge, new-or-existing rule), `welcome-tour.tsx` + `welcome.css` (cards, loaded with `next/dynamic`), `welcome-bar.tsx` + `welcome-bar.css` (NEW bar), Settings **Replay welcome**. `mizan.preview.welcome.v1` added to `PLANNER_KEYS`; `sync.ts` merges it on the first visit and on a 409 instead of keeping a backup or reporting a conflict. Test accounts made by `tests/fixtures.js` start with the welcome seen (`test.use({ welcomeSeen: false })` turns that off). Checked at 320×568, 390×844, 844×390, 768, 1024 and 1440 in light and dark. Checks: see the pull request. Part B (checklist) is next.

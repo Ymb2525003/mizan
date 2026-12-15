@@ -4,10 +4,13 @@ import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 
 import PlannerDialog from './planner-dialog';
 import { FieldMessage, fieldProps, useFieldError } from './use-field-error';
 import {
+  appsOnDay,
+  changePastMinutes,
   defaultScreenTime,
   isBedtime,
   isScreenLimit,
   localDate,
+  PAST_DAYS,
   readScreenTime,
   resetForNewDay,
   SCREEN_TIME_KEY,
@@ -15,7 +18,7 @@ import {
   type ScreenApp,
   type ScreenTimeData,
 } from '../_lib/screen-time';
-import { Plus } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
 
 const clock = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' });
 const weekday = new Intl.DateTimeFormat('en-GB', { weekday: 'short' });
@@ -35,7 +38,24 @@ function daysEnding(day: string) {
   });
 }
 
-function ScreenHistory({ data, used }: { data: ScreenTimeData; used: number }) {
+/** The day `count` days after `day` (negative for earlier), as YYYY-MM-DD. */
+function addDays(day: string, count: number) {
+  const date = new Date(day + 'T12:00:00');
+  date.setDate(date.getDate() + count);
+  return localDate(date);
+}
+
+function ScreenHistory({
+  data,
+  used,
+  shown,
+  show,
+}: {
+  data: ScreenTimeData;
+  used: number;
+  shown: string;
+  show: (day: string) => void;
+}) {
   const days = daysEnding(data.day);
   const amounts = days.map((date, index) =>
     index === 6 ? used : (data.totals[localDate(date)] ?? 0)
@@ -61,21 +81,29 @@ function ScreenHistory({ data, used }: { data: ScreenTimeData; used: number }) {
           {days.map((date, index) => {
             const amount = amounts[index];
             const today = index === 6;
+            const key = localDate(date);
+            const label = `${today ? 'Today' : fullDate.format(date)}: ${amount} minutes`;
             return (
-              <li
-                className={today ? 'current' : undefined}
-                key={localDate(date)}
-                aria-label={`${today ? 'Today' : fullDate.format(date)}: ${amount} minutes`}
-              >
-                <div
-                  className="screen-bar"
-                  style={{ '--bar-height': height(amount) } as CSSProperties}
+              <li className={key === shown ? 'current' : undefined} key={key} aria-label={label}>
+                {/* Choosing a day shows its apps above, so a missed day can be filled in (BUG-046). */}
+                <button
+                  type="button"
+                  className="screen-day-button"
+                  aria-pressed={key === shown}
+                  onClick={() => show(key)}
                 >
-                  <strong>{amount}m</strong>
-                </div>
-                <span className="screen-day-label">
-                  {today ? 'Today' : weekday.format(date).slice(0, 2)}
-                </span>
+                  <span className="sr-only">{label}</span>
+                  <div
+                    className="screen-bar"
+                    style={{ '--bar-height': height(amount) } as CSSProperties}
+                    aria-hidden="true"
+                  >
+                    <strong>{amount}m</strong>
+                  </div>
+                  <span className="screen-day-label" aria-hidden="true">
+                    {today ? 'Today' : weekday.format(date).slice(0, 2)}
+                  </span>
+                </button>
               </li>
             );
           })}
@@ -97,6 +125,8 @@ export default function ScreenTimeEditor() {
   const [limitDraft, setLimitDraft] = useState('60');
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
+  /** The earlier day being filled in, or null for today. */
+  const [pastDay, setPastDay] = useState<string | null>(null);
 
   useEffect(() => {
     const load = window.setTimeout(() => {
@@ -122,6 +152,20 @@ export default function ScreenTimeEditor() {
 
   const data = resetForNewDay(stored, day);
   const used = totalMinutes(data);
+  const past = pastDay && pastDay < data.day ? pastDay : null;
+  const shownDay = past ?? data.day;
+  const firstDay = addDays(data.day, -PAST_DAYS);
+  const shownApps = past ? appsOnDay(data, past) : data.apps;
+  const shownTotal = past ? shownApps.reduce((sum, app) => sum + app.minutes, 0) : used;
+  const shownName = past ? fullDate.format(new Date(past + 'T12:00:00')) : 'today';
+  const showDay = (next: string) => {
+    setPastDay(next < data.day ? next : null);
+    setMessage(
+      next < data.day
+        ? 'Showing ' + fullDate.format(new Date(next + 'T12:00:00')) + '.'
+        : 'Showing today.'
+    );
+  };
   const remaining = data.limit - used;
   const fraction = Math.min(used / data.limit, 1);
   const limitStatus =
@@ -172,6 +216,10 @@ export default function ScreenTimeEditor() {
   }
 
   function adjustApp(app: ScreenApp, delta: number) {
+    if (past) {
+      update(current => changePastMinutes(current, past, app, delta));
+      return;
+    }
     update(current => {
       const minutes = current.apps.find(item => item.id === app.id)?.minutes ?? 0;
       const next = Math.max(0, Math.min(1440 - totalMinutes(current) + minutes, minutes + delta));
@@ -291,12 +339,42 @@ export default function ScreenTimeEditor() {
           <div className="life-stack">
             <section className="life-card screen-apps" aria-labelledby="screen-apps-heading">
               <header className="life-split">
-                <h2 id="screen-apps-heading">Social apps today</h2>
+                <h2 id="screen-apps-heading">Social apps {past ? 'on ' + shownName : 'today'}</h2>
                 <p>Tap ± to log 5 minutes</p>
               </header>
-              {data.apps.length > 0 ? (
+              <div className="screen-day-switch">
+                <button
+                  type="button"
+                  className="plan-button compact screen-day-arrow"
+                  aria-label="Previous day"
+                  disabled={shownDay <= firstDay}
+                  onClick={() => showDay(addDays(shownDay, -1))}
+                >
+                  <ChevronLeft size={18} aria-hidden="true" />
+                </button>
+                <strong>{past ? shownName : 'Today'}</strong>
+                <button
+                  type="button"
+                  className="plan-button compact screen-day-arrow"
+                  aria-label="Next day"
+                  disabled={!past}
+                  onClick={() => showDay(addDays(shownDay, 1))}
+                >
+                  <ChevronRight size={18} aria-hidden="true" />
+                </button>
+                {past && (
+                  <button
+                    type="button"
+                    className="plan-button compact"
+                    onClick={() => showDay(data.day)}
+                  >
+                    Back to today
+                  </button>
+                )}
+              </div>
+              {shownApps.length > 0 ? (
                 <ul>
-                  {data.apps.map(app => (
+                  {shownApps.map(app => (
                     <li key={app.id}>
                       <span className="screen-app-icon" aria-hidden="true">
                         {Array.from(app.name)[0]}
@@ -320,27 +398,33 @@ export default function ScreenTimeEditor() {
                         >
                           −
                         </button>
-                        <output aria-label={`${app.name} minutes today`}>{app.minutes}m</output>
+                        <output
+                          aria-label={`${app.name} minutes ${past ? 'on ' + shownName : 'today'}`}
+                        >
+                          {app.minutes}m
+                        </output>
                         <button
                           type="button"
                           aria-label={`Five minutes more for ${app.name}`}
-                          disabled={used >= 1440}
+                          disabled={shownTotal >= 1440}
                           onClick={() => adjustApp(app, 5)}
                         >
                           +
                         </button>
                       </div>
-                      <button
-                        className="plan-icon-button"
-                        type="button"
-                        aria-label={`Delete ${app.name}`}
-                        onClick={() => {
-                          setError('');
-                          setDeleting(app);
-                        }}
-                      >
-                        ×
-                      </button>
+                      {!past && (
+                        <button
+                          className="plan-icon-button"
+                          type="button"
+                          aria-label={`Delete ${app.name}`}
+                          onClick={() => {
+                            setError('');
+                            setDeleting(app);
+                          }}
+                        >
+                          ×
+                        </button>
+                      )}
                     </li>
                   ))}
                 </ul>
@@ -379,7 +463,7 @@ export default function ScreenTimeEditor() {
                 <FieldMessage error={appError} name="app" />
               </form>
             </section>
-            <ScreenHistory data={data} used={used} />
+            <ScreenHistory data={data} used={used} shown={shownDay} show={showDay} />
           </div>
         </div>
       )}

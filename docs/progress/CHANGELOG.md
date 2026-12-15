@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Screen time: fill in a missed day (2026-12-15, BUG-046)
+- In Screen time you can now go back to an earlier day and log its minutes: use ‹ › next to the day in **Social apps**, or tap a bar in **Last 7 days**. **Back to today** returns. Today’s ring and limit are not changed.
+
 ### Welcome cards (2026-12-15, milestone 011 part A)
 - A new account sees five short welcome cards the first time it opens the planner: what Mizan is, planning, habits, life areas and saving to the account. Skip, Back and Next on every card; swipe on a phone, ← → keys and Esc on a computer. The cards end on Today and are not shown again, on any device.
 - Accounts that already had tasks, events, habits or money entries get a small NEW bar on Today instead: **Show me** opens the cards, **×** hides the bar for good.

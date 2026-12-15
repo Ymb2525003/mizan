@@ -107,3 +107,52 @@ export function resetForNewDay(data: ScreenTimeData, day = localDate()): ScreenT
     appHistory: usedApps.length ? { ...data.appHistory, [data.day]: usedApps } : data.appHistory,
   };
 }
+
+/** How many days back a missed day can still be filled in (Screen time, BUG-046). */
+export const PAST_DAYS = 365;
+/** Minutes logged before apps were recorded one by one, kept under this name when a day is edited. */
+export const OTHER_APP: Pick<ScreenApp, 'id' | 'name'> = { id: 'earlier-total', name: 'Other' };
+
+/**
+ * The apps of an earlier day: the apps tracked now (0 minutes if not used that day) and the apps
+ * used that day that are no longer tracked. A day saved only as a total shows it as "Other".
+ */
+export function appsOnDay(data: ScreenTimeData, date: string): ScreenApp[] {
+  const history = data.appHistory?.[date] ?? [];
+  const known = new Map(history.map(app => [app.id, app]));
+  const apps = data.apps.map(app => known.get(app.id) ?? { ...app, minutes: 0 });
+  const tracked = new Set(data.apps.map(app => app.id));
+  apps.push(...history.filter(app => !tracked.has(app.id)));
+  const unknown = (data.totals[date] ?? 0) - appMinutes(history);
+  if (unknown > 0) apps.push({ ...OTHER_APP, minutes: unknown });
+  return apps;
+}
+
+/** Changes one app's minutes on an earlier day (not today); the day's total follows. */
+export function changePastMinutes(
+  data: ScreenTimeData,
+  date: string,
+  app: Pick<ScreenApp, 'id' | 'name'>,
+  delta: number
+): ScreenTimeData {
+  if (!isCalendarDate(date) || date >= data.day) return data;
+  const apps = appsOnDay(data, date);
+  const minutes = apps.find(item => item.id === app.id)?.minutes ?? 0;
+  const total = appMinutes(apps);
+  const next = Math.max(0, Math.min(1440 - total + minutes, minutes + delta));
+  if (next === minutes) return data;
+  const used = [
+    ...apps.filter(item => item.id !== app.id),
+    { id: app.id, name: app.name, minutes: next },
+  ].filter(item => item.minutes > 0);
+  const totals = { ...data.totals };
+  const appHistory = { ...data.appHistory };
+  if (used.length) {
+    totals[date] = appMinutes(used);
+    appHistory[date] = used;
+  } else {
+    delete totals[date];
+    delete appHistory[date];
+  }
+  return { ...data, totals, appHistory: Object.keys(appHistory).length ? appHistory : undefined };
+}
