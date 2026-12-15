@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Planner screen split (2026-12-15)
+- The Plan screens are now one file each (`plan-today`, `plan-week`, `plan-calendar`, `plan-tasks`, `plan-habits`), with the task row (`plan-row`), the dialogs (`plan-editor`) and shared types (`plan-types`) in their own files. `plan-workspace.tsx` went from 1,556 to 564 lines and keeps the state, saving and the command search.
+- No change to how the app works: the moved code is the same apart from spacing, and every browser test passes.
+
 ### Phone sign-in (2026-12-15)
 - On phones the sign-in form starts on the first screen: the picture at the top is now a short banner (brand, headline, a small scale). Before, the email box started about 900 px down, below the first screen on every phone.
 - Desktop and tablet are unchanged.
