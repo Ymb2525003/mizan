@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Updates (2026-12-15)
+- Library updates: Next.js 16.5 and five other small updates (#19), `@vercel/functions` 4 (#22, needs Node.js 22 or newer; the live site uses 26). Both checked on the live site.
+- CI now runs on Node.js 26, the same version as the live site (it was 22).
+- TypeScript 7 and ESLint 10 are on hold: `typescript-eslint` does not support TypeScript 7 yet, and Next.js's lint add-ons support ESLint up to 9. Dependabot was told to ignore those major versions (#20, #21).
+
 ### Planner screen split (2026-12-15)
 - The Plan screens are now one file each (`plan-today`, `plan-week`, `plan-calendar`, `plan-tasks`, `plan-habits`), with the task row (`plan-row`), the dialogs (`plan-editor`) and shared types (`plan-types`) in their own files. `plan-workspace.tsx` went from 1,556 to 564 lines and keeps the state, saving and the command search.
 - No change to how the app works: the moved code is the same apart from spacing, and every browser test passes.

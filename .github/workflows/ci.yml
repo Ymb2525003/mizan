@@ -26,7 +26,8 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@v7
         with:
-          node-version: '22'
+          # Same major version as the live site (Vercel → Settings → Build and Deployment → Node.js Version).
+          node-version: '26'
           cache: npm
       - run: npm ci
       # Fail on known security holes in code that runs on the live site.

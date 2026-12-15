@@ -1,5 +1,9 @@
 # Progress
 
+## Updates (2026-12-15)
+
+Merged Dependabot #19 (Next.js 16.5 and five others) and #22 (`@vercel/functions` 4) after testing each on the latest code (283 browser tests) and on the live site. #20 (TypeScript 7) and #21 (ESLint 10) held. CI moved to Node.js 26 (branch `claude/ci-node-26`).
+
 ## Planner screen split (2026-12-15)
 
 DEBT-014, branch `claude/split-plan-workspace`: `plan-workspace.tsx` split into one file per Plan screen (1,556 → 564 lines; largest new file `plan-habits.tsx`, 327 lines). Each moved block was checked to match the original apart from spacing. Checks: format, lint, typecheck, 36 unit, 3 integration, build, 283 browser tests (2 workers, as in CI).

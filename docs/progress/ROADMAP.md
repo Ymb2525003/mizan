@@ -55,6 +55,8 @@ Post-launch QA (2026-12-10): a gstack `/qa-only` pass on the live site found one
 
 Code quality (2026-12-15): formatting, unit tests (sync included), Dependabot, legacy folder and a first split of the planner screen (DEBT-011, DEBT-012). No milestone changes.
 
+Updates (2026-12-15): library updates, CI on Node.js 26. No milestone changes.
+
 Planner screen split (2026-12-15): one file per Plan screen (DEBT-014). No milestone changes.
 
 Phone sign-in (2026-12-15): sign-in form on the first screen on phones (BUG-045). No milestone changes.
