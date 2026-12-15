@@ -1,5 +1,7 @@
 # Next session
 
+**Phone sign-in (2026-12-15):** at 760 px and below the sign-in story is a short banner so the form is on the first screen; `tests/next-entry.spec.js` checks 390×844, 375×667 and 360×640. Watch: two planner tests (`next-dashboard` Plan controls, `next-spirituality` Sadaqah) can fail under heavy local load with 4 workers. Next: split `plan-workspace.tsx`.
+
 **Storage safety (2026-12-15):** an account holds at most `MAX_ACCOUNT_LENGTH` (5 million characters) in all, and `/sign-up/email` allows 5 an hour per network. Browser tests turn rate limits off, so the sign-up rule is tested only in `npm run test:integration` (needs `MONGODB_URI`). Next: the phone sign-in form, then splitting `plan-workspace.tsx`.
 
 **Clean-up (2026-12-15):** the project now has a README; licence is all rights reserved (`UNLICENSED`). Put new screenshots in pull requests, not the repository. Planned next, one pull request each: (1) storage safety: a 5 MB total per account (store each section's size when saved; sections saved earlier get theirs worked out in the same query) and at most 5 sign-ups an hour per network; the owner adds an Atlas storage alert at 80% if the plan offers it; (2) sign-in form visible on phones without scrolling (the email field starts at about 904 px on a 390×844 phone); (3) split `plan-workspace.tsx` into one file per view. Confirm the Atlas plan with the owner before writing database sizes as fact.

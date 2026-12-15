@@ -55,6 +55,8 @@ Post-launch QA (2026-12-10): a gstack `/qa-only` pass on the live site found one
 
 Code quality (2026-12-15): formatting, unit tests (sync included), Dependabot, legacy folder and a first split of the planner screen (DEBT-011, DEBT-012). No milestone changes.
 
+Phone sign-in (2026-12-15): sign-in form on the first screen on phones (BUG-045). No milestone changes.
+
 Storage safety (2026-12-15): about 5 MB per account and 5 sign-ups an hour per network (GAP-003). No milestone changes.
 
 Project clean-up (2026-12-15): README, package name and licence, `CODEX.md` merged into `AGENTS.md`, original standalone planner removed (DEBT-013). No milestone changes. The roadmap line "The existing browser app and its local data remain available" now means users' own copies of the original planner: its exports can still be imported.

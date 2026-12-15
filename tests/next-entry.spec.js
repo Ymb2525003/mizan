@@ -16,3 +16,29 @@ test('sign-in checks the form before asking the server', async ({ page }) => {
   // No demo shortcut into the planner is left.
   await expect(page.getByRole('link', { name: /open planner preview/i })).toHaveCount(0);
 });
+
+// On phones the sign-in form starts on the first screen: no scrolling to find the email box.
+for (const [width, height, inView] of [
+  [390, 844, '.sign-in-submit'],
+  [375, 667, '#password'],
+  [360, 640, '#password'],
+]) {
+  test(`at ${width}×${height} the sign-in form is visible without scrolling`, async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({
+      viewport: { width, height },
+      isMobile: true,
+      hasTouch: true,
+    });
+    const page = await context.newPage();
+    await page.goto('/');
+    for (const selector of ['#email', inView]) {
+      const box = await page.locator(selector).boundingBox();
+      expect(box, selector).not.toBeNull();
+      expect(box.y + box.height, `${selector} bottom`).toBeLessThanOrEqual(height);
+    }
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+    await context.close();
+  });
+}

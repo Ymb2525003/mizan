@@ -26,4 +26,4 @@ The login inherits the planner's active theme tokens (`--bg`, `--side`, `--ink`,
 
 ## Responsive behavior
 
-The desktop surface is an asymmetric story/form composition. At 860px and below, the story becomes a compact top panel and the form follows in normal document flow. At 480px and below, the supporting story note is removed but the heading and 3D paper planes remain.
+The desktop surface is an asymmetric story/form composition. At 760px and below (phones), the story becomes a short banner (about 13.5rem): the brand, the headline and a small balance scale on the right. The floating chips, the supporting line and the vertical index are hidden, so the email and password fields start on the first screen without scrolling (checked at 390×844, 375×667 and 360×640). At 400px and below the headline is smaller, and at 340px and below the scale is smaller too.

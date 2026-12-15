@@ -1,5 +1,9 @@
 # Progress
 
+## Phone sign-in (2026-12-15)
+
+BUG-045, branch `claude/phone-sign-in`: the phone sign-in form is on the first screen (email box from 904 px to 493 px). CSS only, in `app/sign-in-scene.css` (760 px and below); `DESIGN.md` updated. Checks: format, lint, typecheck, 36 unit, 3 integration, build, 283 browser tests (3 new) with 2 workers as in CI. With 4 workers locally, two planner tests (Habits, Sadaqah to Expenses) failed once each under load and passed 5 times out of 5 alone; not related to this change.
+
 ## Storage safety (2026-12-15)
 
 GAP-003, branch `claude/storage-safety`: about 5 MB per account in all and 5 sign-ups an hour per network. Checks: format, lint, typecheck, 36 unit tests, 3 integration tests, build, 280 browser tests (one new). Owner, optional: an Atlas storage alert at 80% if the cluster's plan offers it. The Atlas plan (free M0 or other) is not yet confirmed, so no database size is stated here.

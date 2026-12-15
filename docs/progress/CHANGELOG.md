@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Phone sign-in (2026-12-15)
+- On phones the sign-in form starts on the first screen: the picture at the top is now a short banner (brand, headline, a small scale). Before, the email box started about 900 px down, below the first screen on every phone.
+- Desktop and tablet are unchanged.
+
 ### Storage safety (2026-12-15)
 - Each account holds at most about 5 MB (5 million characters) in all. A change that would go over is kept in the browser and the planner says "Your account is full"; deleting old entries frees space and the change is saved within a minute. Making something smaller or clearing it is always allowed.
 - At most 5 new accounts an hour from one network (failed attempts count). A 6th attempt gets "too many requests" (429), as expected.
