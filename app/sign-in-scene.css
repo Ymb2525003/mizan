@@ -271,28 +271,62 @@
     scale: 0.9;
   }
 }
+/*
+ * Phones: the story becomes a short banner (brand, headline, a small scale on the right) so the
+ * sign-in form starts on the first screen without scrolling.
+ */
 @media (max-width: 760px) {
-  .sign-in-story {
-    min-height: 36rem;
+  .sign-in-shell .sign-in-story {
+    min-height: 13.5rem;
+    padding: 1.25rem;
   }
   .sign-in-story .scale-stage {
-    height: 240px;
-    top: 5rem;
+    height: 11rem;
+    left: auto;
+    right: 5.5rem;
+    top: -2.25rem;
+    width: 40%;
   }
   .scale-3d {
-    scale: 0.7;
+    scale: 0.36;
   }
-  .scale-chip.three,
-  .scale-chip.four {
+  .sign-in-story .scale-stage::before,
+  .scale-chip,
+  .story-copy p,
+  .story-index {
     display: none;
   }
-  .scale-chip.one {
-    left: 4%;
-    top: 0;
+  .story-copy {
+    bottom: 1.25rem;
+    left: 1.25rem;
   }
-  .scale-chip.two {
-    right: 4%;
-    top: 0;
+  .sign-in-story .story-copy h1 {
+    font-size: 2.6rem;
+  }
+  .sign-in-shell .sign-in-panel {
+    padding: 1.25rem 1.5rem 2rem;
+  }
+  .sign-in-form-wrap h2 {
+    font-size: 2rem;
+    margin-top: 1.25rem;
+  }
+  .sign-in-intro {
+    margin-bottom: 1rem;
+  }
+}
+
+@media (max-width: 400px) {
+  .sign-in-story .story-copy h1 {
+    font-size: 2.25rem;
+  }
+}
+
+@media (max-width: 340px) {
+  .sign-in-story .scale-stage {
+    right: 4.5rem;
+  }
+  .scale-3d {
+    scale: 0.3;
   }
 }
 
