@@ -14,6 +14,8 @@ async function createAccount(page, email, name = 'Test Person') {
   await page.getByRole('textbox', { name: 'Password', exact: true }).fill(password);
   await page.getByRole('button', { name: 'Create account' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
+  // A new account starts with the welcome cards (milestone 011).
+  await page.getByRole('dialog').getByRole('button', { name: 'Skip' }).click();
 }
 
 test('the planner is closed to signed-out visitors', async ({ page, request }) => {

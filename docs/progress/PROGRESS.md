@@ -1,5 +1,9 @@
 # Progress
 
+## Welcome cards (2026-12-15, milestone 011 part A)
+
+Branch `claude/welcome-cards`, from the owner's brief and design canvas. New: `app/dashboard/_lib/welcome.ts` (state, merge, new-or-existing rule), `welcome-tour.tsx` + `welcome.css` (cards, loaded with `next/dynamic`), `welcome-bar.tsx` + `welcome-bar.css` (NEW bar), Settings **Replay welcome**. `mizan.preview.welcome.v1` added to `PLANNER_KEYS`; `sync.ts` merges it on the first visit and on a 409 instead of keeping a backup or reporting a conflict. Test accounts made by `tests/fixtures.js` start with the welcome seen (`test.use({ welcomeSeen: false })` turns that off). Checked at 320×568, 390×844, 844×390, 768, 1024 and 1440 in light and dark. Checks: see the pull request. Part B (checklist) is next.
+
 ## Updates (2026-12-15)
 
 Merged Dependabot #19 (Next.js 16.5 and five others) and #22 (`@vercel/functions` 4) after testing each on the latest code (283 browser tests) and on the live site. #20 (TypeScript 7) and #21 (ESLint 10) held. CI moved to Node.js 26 (branch `claude/ci-node-26`).

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Welcome cards (2026-12-15, milestone 011 part A)
+- A new account sees five short welcome cards the first time it opens the planner: what Mizan is, planning, habits, life areas and saving to the account. Skip, Back and Next on every card; swipe on a phone, ← → keys and Esc on a computer. The cards end on Today and are not shown again, on any device.
+- Accounts that already had tasks, events, habits or money entries get a small NEW bar on Today instead: **Show me** opens the cards, **×** hides the bar for good.
+- Settings has a new **Getting started** card with **Replay welcome**.
+- The welcome is downloaded only when it is shown, so the planner opens as fast as before; the sign-in page is unchanged.
+
 ### Updates (2026-12-15)
 - Library updates: Next.js 16.5 and five other small updates (#19), `@vercel/functions` 4 (#22, needs Node.js 22 or newer; the live site uses 26). Both checked on the live site.
 - CI now runs on Node.js 26, the same version as the live site (it was 22).

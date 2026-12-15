@@ -10,6 +10,7 @@ import { SCREEN_TIME_KEY } from '../dashboard/_lib/screen-time';
 import { SETTINGS_KEY, THEME_KEY } from '../dashboard/_lib/settings';
 import { SPIRITUALITY_KEY } from '../dashboard/_lib/spirituality';
 import { TASK_KEY } from '../dashboard/_lib/tasks';
+import { WELCOME_KEY } from '../dashboard/_lib/welcome';
 
 /**
  * Every planner section saved to the signed-in account (milestone 006). Each one is a whole
@@ -29,6 +30,7 @@ export const PLANNER_KEYS = [
   SCREEN_TIME_KEY,
   FINANCE_KEY,
   DEBT_KEY,
+  WELCOME_KEY,
 ] as const;
 export type PlannerKey = (typeof PLANNER_KEYS)[number];
 export const isPlannerKey = (value: unknown): value is PlannerKey =>

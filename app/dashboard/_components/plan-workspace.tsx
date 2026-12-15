@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Plus } from 'lucide-react';
 import ProjectEditor from './project-editor';
 import Modal from './planner-dialog';
@@ -54,10 +54,13 @@ export default function PlanWorkspace({
   commandOpen,
   setCommandOpen,
   greetingName,
+  todayBanner,
 }: {
   view: PlanView | null;
   areas: { view: View; label: string }[];
   greetingName: string;
+  /** Shown above Today's heading (the NEW bar of milestone 011). */
+  todayBanner?: ReactNode;
   openView: (view: View) => void;
   onTaskCount: (count: number) => void;
   commandOpen: boolean;
@@ -435,7 +438,7 @@ export default function PlanWorkspace({
       </section>
     ) : (
       {
-        today: () => <TodayView tools={tools} greetingName={greetingName} />,
+        today: () => <TodayView tools={tools} greetingName={greetingName} banner={todayBanner} />,
         week: () => (
           <WeekView
             tools={tools}
