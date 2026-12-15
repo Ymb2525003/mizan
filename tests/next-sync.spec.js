@@ -312,6 +312,43 @@ test('a newer change from another device is not overwritten', async ({
   expect(backup[0].stores[PLAN_KEY]).toContain('Added on laptop');
 });
 
+test('a full account keeps the change in the browser and says so', async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  await page.goto('/dashboard?view=tasks');
+  await expect(page.getByRole('textbox', { name: 'Add a task' })).toBeVisible();
+  // Fill the account to exactly 5 million characters from elsewhere (not loaded into this page).
+  const jsonText = length => JSON.stringify('x'.repeat(length - 2));
+  for (const [key, length] of [
+    ['mizan.preview.events.v1', 2_000_000],
+    ['mizan.preview.debt.v1', 2_000_000],
+    ['mizan.preview.reviews.v1', 1_000_000],
+  ]) {
+    const response = await context.request.put('/api/planner', {
+      headers: { origin: baseURL },
+      data: { key, value: jsonText(length), baseVersion: 0 },
+    });
+    expect(response.status()).toBe(200);
+  }
+  const refused = page.waitForResponse(
+    response => isSave(response) && response.request().postDataJSON().key === PLAN_KEY
+  );
+  const input = page.getByRole('textbox', { name: 'Add a task' });
+  await input.fill('Task while the account is full');
+  await input.press('Enter');
+  const answer = await refused;
+  expect(answer.status()).toBe(413);
+  expect(await answer.json()).toMatchObject({ full: true });
+  await expect(page.getByRole('alert').filter({ hasText: 'Your account is full' })).toBeVisible();
+  // Kept in this browser, not in the account.
+  expect(await page.evaluate(key => localStorage.getItem(key), PLAN_KEY)).toContain(
+    'Task while the account is full'
+  );
+  expect((await accountSections(context.request))[PLAN_KEY]).toBeUndefined();
+});
+
 test('the planner data API checks sign-in, site, section and version', async ({
   context,
   baseURL,

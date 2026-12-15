@@ -160,7 +160,7 @@ export function openAccount(userId: string, server: PlannerSnapshot): OpenResult
   return result;
 }
 
-export type PushOutcome = 'saved' | 'conflict' | 'offline' | 'refused';
+export type PushOutcome = 'saved' | 'conflict' | 'offline' | 'refused' | 'full';
 
 /** Sends one section if it changed since the account last confirmed it. */
 export async function pushSection(
@@ -219,6 +219,8 @@ export async function pushSection(
     }
     return 'conflict';
   }
+  // Too large for the account (5 MB in all) or for one section: kept in this browser for now.
+  if (response.status === 413) return 'full';
   return response.status >= 500 ? 'offline' : 'refused';
 }
 

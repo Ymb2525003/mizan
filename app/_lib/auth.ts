@@ -74,7 +74,12 @@ function createAuth(db: Db) {
     rateLimit: {
       enabled: process.env.MIZAN_AUTH_RATE_LIMIT !== 'off',
       storage: 'database',
-      customRules: { '/delete-user': { window: 10, max: 3 } },
+      customRules: {
+        '/delete-user': { window: 10, max: 3 },
+        // At most 5 new accounts an hour from one network (friends on the same Wi-Fi share one address),
+        // so a script cannot fill the free database with accounts. Failed attempts count too.
+        '/sign-up/email': { window: 60 * 60, max: 5 },
+      },
     },
     plugins: [nextCookies()],
   });

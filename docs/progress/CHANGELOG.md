@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Storage safety (2026-12-15)
+- Each account holds at most about 5 MB (5 million characters) in all. A change that would go over is kept in the browser and the planner says "Your account is full"; deleting old entries frees space and the change is saved within a minute. Making something smaller or clearing it is always allowed.
+- At most 5 new accounts an hour from one network (failed attempts count). A 6th attempt gets "too many requests" (429), as expected.
+- Each saved section now stores its size, so the total is one quick database query; sections saved earlier are measured in the same query.
+- New `npm run test:integration` (3 tests against a real MongoDB), also in CI.
+
 ### Project clean-up (2026-12-15)
 - New README: what Mizan is, a screenshot, how to run it and the checks.
 - The project is named `mizan` (it was `planning-system`) and has a description. Licence: all rights reserved (`UNLICENSED`, no LICENSE file), the owner's choice; it can be opened up later.

@@ -22,7 +22,8 @@
     "app/**/*.ts",
     "app/**/*.tsx",
     "proxy.ts",
-    "tests/unit/**/*.ts"
+    "tests/unit/**/*.ts",
+    "tests/integration/**/*.ts"
   ],
   "exclude": ["node_modules"]
 }

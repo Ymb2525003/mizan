@@ -1,5 +1,9 @@
 # Progress
 
+## Storage safety (2026-12-15)
+
+GAP-003, branch `claude/storage-safety`: about 5 MB per account in all and 5 sign-ups an hour per network. Checks: format, lint, typecheck, 36 unit tests, 3 integration tests, build, 280 browser tests (one new). Owner, optional: an Atlas storage alert at 80% if the cluster's plan offers it. The Atlas plan (free M0 or other) is not yet confirmed, so no database size is stated here.
+
 ## Project clean-up (2026-12-15)
 
 DEBT-013, branch `claude/repo-cleanup`: README, package renamed `mizan` with a description and licence `UNLICENSED` (all rights reserved, chosen as the reversible option), `CODEX.md` merged into `AGENTS.md`, screenshot rule, original standalone planner and its 9 browser tests removed (they ran in CI but tested code that is not on the live site). Next planned pull requests: storage safety (5 MB per account, 5 sign-ups an hour per network), phone sign-in form visible without scrolling, split `plan-workspace.tsx`.

@@ -40,3 +40,8 @@ export type PlannerSnapshot = Partial<Record<PlannerKey, StoredSection>>;
 
 /** Largest section accepted, in characters. Browsers keep about 5 MB for the whole site. */
 export const MAX_SECTION_LENGTH = 2_000_000;
+/**
+ * Largest total of all sections of one account, in characters (about 5 MB). A browser cannot hold
+ * more than this for the site anyway, so it only stops misuse of the free database.
+ */
+export const MAX_ACCOUNT_LENGTH = 5_000_000;
