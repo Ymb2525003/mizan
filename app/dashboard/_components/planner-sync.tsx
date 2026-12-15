@@ -19,7 +19,7 @@ import {
   type OpenResult,
 } from '../_lib/sync';
 
-type SyncProblem = '' | 'offline' | 'conflict' | 'refused';
+type SyncProblem = '' | 'offline' | 'conflict' | 'refused' | 'full';
 type SyncContext = {
   opened: OpenResult | null;
   problem: SyncProblem;
@@ -33,6 +33,8 @@ const Context = createContext<SyncContext>({
 export const usePlannerSync = () => useContext(Context);
 
 const PUSH_EVERY_MS = 1500;
+/** A section the account refused as too large is tried again after this long, not every round. */
+const FULL_RETRY_MS = 60_000;
 
 /**
  * Milestone 006: the planner opens only after the browser copy matches the signed-in account
@@ -52,6 +54,7 @@ export default function PlannerSync({
   const [openError, setOpenError] = useState(false);
   const [problem, setProblem] = useState<SyncProblem>('');
   const conflicted = useRef(new Set<PlannerKey>());
+  const fullUntil = useRef(new Map<PlannerKey, number>());
   const running = useRef<Promise<void> | null>(null);
   const stopped = useRef(false);
   const openedOnce = useRef(false);
@@ -62,7 +65,14 @@ export default function PlannerSync({
       let next: SyncProblem = '';
       for (const key of unsentSections()) {
         if (stopped.current || conflicted.current.has(key)) continue;
+        if ((fullUntil.current.get(key) ?? 0) > Date.now()) {
+          next = next || 'full';
+          continue;
+        }
         const outcome = await pushSection(key);
+        if (outcome === 'full') fullUntil.current.set(key, Date.now() + FULL_RETRY_MS);
+        else fullUntil.current.delete(key);
+        if (outcome === 'full' && (!next || next === 'offline')) next = 'full';
         if (outcome === 'conflict') conflicted.current.add(key);
         if (outcome === 'offline' && !next) next = 'offline';
         if (outcome === 'refused') next = 'refused';
@@ -165,6 +175,12 @@ export function SyncNotice() {
         <p className="sync-notice warn" role="alert">
           Some data was changed on another device. Reload to see the latest copy; your change from
           here will be kept as a backup.
+        </p>
+      )}
+      {problem === 'full' && (
+        <p className="sync-notice warn" role="alert">
+          Your account is full (about 5 MB), so the last change was not saved to it. It is kept in
+          this browser. Delete old entries you no longer need and it will be saved.
         </p>
       )}
       {problem === 'refused' && (

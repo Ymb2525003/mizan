@@ -52,7 +52,7 @@ export async function PUT(request: Request) {
     return answer({ error: 'Bad version.' }, 400);
 
   const result = await saveSection(userId, key, value, baseVersion);
-  return result.ok
-    ? answer({ version: result.version })
-    : answer({ error: 'Changed on another device.', current: result.current }, 409);
+  if (result.ok) return answer({ version: result.version });
+  if ('full' in result) return answer({ error: 'Your account is full.', full: true }, 413);
+  return answer({ error: 'Changed on another device.', current: result.current }, 409);
 }

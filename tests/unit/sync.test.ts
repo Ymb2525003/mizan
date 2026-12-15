@@ -172,7 +172,7 @@ test('another tab that already sent the very same text counts as saved', async (
   assert.equal(await pushSection(PLAN_KEY), 'unchanged');
 });
 
-test('offline and server errors keep the change for later; refusals are reported', async () => {
+test('offline, server errors and a full account keep the change for later; refusals are reported', async () => {
   openAccount('ana', server.snapshot());
   edit('A');
   server.offline = true;
@@ -182,6 +182,8 @@ test('offline and server errors keep the change for later; refusals are reported
   assert.equal(await pushSection(PLAN_KEY), 'offline');
   server.status = 400;
   assert.equal(await pushSection(PLAN_KEY), 'refused');
+  server.status = 413; // account full (5 MB) or section too large
+  assert.equal(await pushSection(PLAN_KEY), 'full');
   assert.deepEqual(unsentSections(), [PLAN_KEY]);
   server.status = 0;
   assert.equal(await pushSection(PLAN_KEY), 'saved');
