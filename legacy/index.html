@@ -455,7 +455,7 @@ body { font-family: Manrope, -apple-system, BlinkMacSystemFont, "Segoe UI", sans
 <section id="auth-screen" aria-labelledby="auth-title">
   <div class="auth-stage">
     <section class="auth-story" aria-labelledby="auth-story-title">
-      <div class="auth-brand"><span class="auth-logo" aria-hidden="true"><img src="assets/mizan-logo.svg" alt=""></span><span>Mizan</span></div>
+      <div class="auth-brand"><span class="auth-logo" aria-hidden="true"><img src="../assets/mizan-logo.svg" alt=""></span><span>Mizan</span></div>
       <div class="auth-story-copy">
         <p class="auth-kicker">A quieter way to run a full life</p>
         <h2 id="auth-story-title" class="sr-only">Make room for what matters</h2>
@@ -973,7 +973,7 @@ const initials = () => S.settings.name.split(/\s+/).map(w => w[0]).join('').slic
 function renderShell() {
   const v = S.ui.view, n = openCount(), signedInUser = Auth.user;
   $('#sidebar').innerHTML = `
-    <div class="brand"><div class="logo"><img src="assets/mizan-logo.svg" alt="" /></div><div class="lbl"><div class="font-bold tracking-tight text-[15px]">Mizan</div></div></div>
+    <div class="brand"><div class="logo"><img src="../assets/mizan-logo.svg" alt="" /></div><div class="lbl"><div class="font-bold tracking-tight text-[15px]">Mizan</div></div></div>
     <button class="searchbtn" data-act="palette" title="Open search">${ic('search')}<span class="lbl flex-1 text-left">Search or command</span><span class="search-action lbl">Open</span></button>
     ${NAV.map(s => `<div class="nav-sec"><span>${s.sec}</span></div>` + s.items.map(([id, icon, label, badge]) => `
       <button class="nav-item ${v === id ? 'on' : ''}" data-act="nav" data-v="${id}" title="${label}" ${v === id ? 'aria-current="page"' : ''}>${ic(icon)}<span class="lbl">${label}</span>${badge && n ? `<span class="nav-badge">${n}</span>` : ''}</button>`).join('')).join('')}

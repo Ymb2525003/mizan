@@ -6,7 +6,7 @@ const path = require('node:path');
 // which made the "persists after reload" tests fail at random.
 const root = path.join(__dirname, '..');
 const origin = 'http://legacy-planner.test';
-const appUrl = origin + '/index.html';
+const appUrl = origin + '/legacy/index.html';
 async function openApp(page) {
   await page.addInitScript(() => {
     localStorage.setItem(
@@ -36,7 +36,7 @@ test('login validates fields and enters the dashboard in demo mode', async ({ pa
   await expect(
     page.locator('#auth-screen .auth-brand').getByText('Mizan', { exact: true })
   ).toBeVisible();
-  await expect(page.locator('.auth-logo img[src="assets/mizan-logo.svg"]')).toBeVisible();
+  await expect(page.locator('.auth-logo img[src="../assets/mizan-logo.svg"]')).toBeVisible();
   await expect(
     page.getByRole('heading', { name: 'Pick up where your day left off.' })
   ).toBeVisible();
