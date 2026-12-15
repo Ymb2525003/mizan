@@ -1,5 +1,7 @@
 # Next session
 
+**Expenses ledger (2026-12-15, BUG-054):** on phones (max-width 700px) the ledger rows are CSS grids, not table rows, so the markup carries explicit `role` attributes; keep them if you change the table. Same-day order is the position in `saved.expenses` (newest appended last), so do not re-sort that array when saving.
+
 **Screen time deletes (2026-12-15, BUG-049/050):** on Today, `shownApps` also lists `removedApps` that still have minutes (marked “No longer tracked”); `adjustApp` edits them in `removedApps` and drops them at 0. On earlier days the × clears minutes, or opens the delete dialog when the app has 0 minutes that day. The delete dialog has two buttons only when the app has minutes today. iOS date/time field fix (BUG-051) is inside `@supports (-webkit-touch-callout: none)`; check it on a real iPhone.
 
 **Screen time typed minutes (2026-12-15, BUG-048):** the minutes are an `<input type="number">` keyed by day, app and value, so it resets after every change; tests find it by label (`<app> minutes today` / `<app> minutes on <day>`), not by the text `0m`.

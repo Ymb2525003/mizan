@@ -319,6 +319,7 @@ export default function FinanceEditor({
       source: 'spirituality',
     })),
   ];
+  const entryOrder = new Map(expenses.map((item, index) => [item, index]));
   const monthExpenses = expenses.filter(item => item.date.startsWith(month));
   const spent = totalCents(monthExpenses);
   const previousSpent = totalCents(expenses.filter(item => item.date.startsWith(previousMonth)));
@@ -355,7 +356,8 @@ export default function FinanceEditor({
         (item.title.toLowerCase().includes(search) ||
           categoriesById.get(item.categoryId)?.name.toLowerCase().includes(search))
     )
-    .sort((a, b) => b.date.localeCompare(a.date) || b.title.localeCompare(a.title));
+    // Newest day first; on the same day the most recently logged entry goes on top.
+    .sort((a, b) => b.date.localeCompare(a.date) || entryOrder.get(b)! - entryOrder.get(a)!);
 
   async function saveExpense(event: FormEvent<HTMLFormElement>, item?: Expense) {
     event.preventDefault();
@@ -757,41 +759,41 @@ export default function FinanceEditor({
             role="region"
             aria-labelledby="finance-ledger"
           >
-            <table className="finance-table">
+            <table className="finance-table" role="table">
               <caption className="sr-only">Expense ledger for {monthLabel}</caption>
-              <thead>
-                <tr>
+              <thead role="rowgroup">
+                <tr role="row">
                   {['Date', 'Description', 'Category', 'Amount', 'Actions'].map(heading => (
-                    <th key={heading} scope="col">
+                    <th key={heading} scope="col" role="columnheader">
                       {heading}
                     </th>
                   ))}
                 </tr>
               </thead>
-              <tbody>
+              <tbody role="rowgroup">
                 {shown.map(item => {
                   const category = categoriesById.get(item.categoryId);
                   return (
-                    <tr key={(item.source ?? 'manual') + ':' + item.id}>
-                      <td>
+                    <tr key={(item.source ?? 'manual') + ':' + item.id} role="row">
+                      <td role="cell">
                         <time dateTime={item.date}>
                           {dateFormat.format(calendarDate(item.date))}
                         </time>
                       </td>
-                      <td>
+                      <td role="cell">
                         {item.title}
                         {item.sadaqah && !item.source && (
                           <small className="life-badge">Sadaqah</small>
                         )}
                       </td>
-                      <td>
+                      <td role="cell">
                         <span className="finance-ledger-category" data-color={category?.color}>
                           <span className="finance-dot" aria-hidden="true" />
                           {category?.name}
                         </span>
                       </td>
-                      <td>{money(cents(item.amount))}</td>
-                      <td>
+                      <td role="cell">{money(cents(item.amount))}</td>
+                      <td role="cell">
                         <div className="finance-row-actions">
                           {item.source ? (
                             <button
@@ -827,8 +829,8 @@ export default function FinanceEditor({
                   );
                 })}
                 {!shown.length && (
-                  <tr>
-                    <td colSpan={5} className="finance-empty">
+                  <tr role="row">
+                    <td colSpan={5} className="finance-empty" role="cell">
                       {search || activeFilter !== 'all' ? (
                         'No expenses match this filter.'
                       ) : (
@@ -852,13 +854,13 @@ export default function FinanceEditor({
                 )}
               </tbody>
               {!!shown.length && (
-                <tfoot>
-                  <tr>
-                    <th colSpan={3} scope="row">
+                <tfoot role="rowgroup">
+                  <tr role="row">
+                    <th colSpan={3} scope="row" role="rowheader">
                       Total · {shown.length} {shown.length === 1 ? 'item' : 'items'}
                     </th>
-                    <td>{money(totalCents(shown))}</td>
-                    <td />
+                    <td role="cell">{money(totalCents(shown))}</td>
+                    <td role="cell" />
                   </tr>
                 </tfoot>
               )}

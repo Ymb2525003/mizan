@@ -1,5 +1,9 @@
 # Progress
 
+## Expenses phone ledger and order (2026-12-15)
+
+BUG-054, branch `claude/expenses-edit-order`: phone layout for `.finance-table` in `finance.css` (grid rows at max-width 700px, explicit table roles in `finance-editor.tsx`); same-day sort uses entry order (`entryOrder`). The finance swipe-hint check in `next-frontend-final.spec.js` was removed because the ledger no longer scrolls. Checks: lint, typecheck, format, build, full Playwright suite locally (303 passed, 2 skipped).
+
 ## Screen time and Expenses fixes (2026-12-15)
 
 BUG-049 to BUG-053, branch `claude/screen-time-fixes`: deleted apps keep today’s minutes only by choice, and those minutes stay listed (`removedToday` and `adjustApp` in `screen-time-editor.tsx`); earlier days give × to every app; iOS date and time fields, the day switch, the chart label and the bedtime note fixed in `globals.css`. Checks: lint, typecheck, build, and Playwright for Screen time, Expenses and responsive (116 passed) locally; full suite in CI (see the pull request).
