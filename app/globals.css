@@ -2166,6 +2166,51 @@ button {
   min-width: 0;
   position: relative;
 }
+/* Each day of the chart is a button: it shows that day's apps above (BUG-046). */
+.mizan-dashboard .screen-day-button {
+  background: none;
+  border: 0;
+  border-radius: 10px;
+  color: inherit;
+  cursor: pointer;
+  display: block;
+  font: inherit;
+  height: 100%;
+  inset: 0;
+  padding: 0;
+  position: absolute;
+  width: 100%;
+}
+.mizan-dashboard .screen-day-button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.screen-day-button:hover .screen-bar {
+  background: color-mix(in srgb, var(--screen) 80%, var(--surface));
+}
+.screen-day-switch {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.75rem;
+}
+.screen-day-switch strong {
+  font-size: var(--plan-text);
+  min-width: 7.5rem;
+  text-align: center;
+}
+.mizan-dashboard .screen-day-switch .screen-day-arrow {
+  min-height: 44px;
+  padding: 0;
+  width: 44px;
+}
+.mizan-dashboard .screen-day-switch .screen-day-arrow:disabled {
+  opacity: 0.45;
+}
+.screen-day-switch > .plan-button:last-child:not(.screen-day-arrow) {
+  margin-left: auto;
+}
 .screen-bar {
   background: color-mix(in srgb, var(--screen) 59%, var(--surface));
   border-radius: clamp(4px, 0.65vw, 12px);
