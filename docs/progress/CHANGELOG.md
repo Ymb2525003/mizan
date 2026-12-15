@@ -3,6 +3,9 @@
 ## Unreleased
 
 ### Code quality (2026-12-15)
+- 13 unit tests for account sync: import, another account's data, backups, unsent changes, lost answers (BUG-038), sign-out (BUG-043), conflicts and errors. 36 unit tests in all.
+- Dependabot proposes library and CI action updates.
+- The original standalone planner moved to `legacy/`.
 - Code formatted with Prettier; CI now checks formatting.
 - New fast unit tests (`npm run test:unit`, about a second) for dates, repeating tasks, quick add, streaks, money and debts.
 - Quick add, habit streaks and small planner parts moved into their own files. No change to how the app works.
