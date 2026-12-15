@@ -155,7 +155,11 @@ export default function ScreenTimeEditor() {
   const past = pastDay && pastDay < data.day ? pastDay : null;
   const shownDay = past ?? data.day;
   const firstDay = addDays(data.day, -PAST_DAYS);
-  const shownApps = past ? appsOnDay(data, past) : data.apps;
+  /** Apps deleted today keep today's minutes; they stay listed so those minutes can be changed or cleared (BUG-049). */
+  const removedToday = past ? [] : (data.removedApps ?? []).filter(app => app.minutes > 0);
+  const removedIds = new Set(removedToday.map(app => app.id));
+  const shownApps = past ? appsOnDay(data, past) : [...data.apps, ...removedToday];
+  const trackedIds = new Set(data.apps.map(app => app.id));
   const shownTotal = past ? shownApps.reduce((sum, app) => sum + app.minutes, 0) : used;
   const shownName = past ? fullDate.format(new Date(past + 'T12:00:00')) : 'today';
   const showDay = (next: string) => {
@@ -221,12 +225,21 @@ export default function ScreenTimeEditor() {
       return;
     }
     update(current => {
-      const minutes = current.apps.find(item => item.id === app.id)?.minutes ?? 0;
+      const removed = current.removedApps ?? [];
+      const tracked = current.apps.some(item => item.id === app.id);
+      const minutes =
+        (tracked ? current.apps : removed).find(item => item.id === app.id)?.minutes ?? 0;
       const next = Math.max(0, Math.min(1440 - totalMinutes(current) + minutes, minutes + delta));
-      return {
-        ...current,
-        apps: current.apps.map(item => (item.id === app.id ? { ...item, minutes: next } : item)),
-      };
+      if (tracked)
+        return {
+          ...current,
+          apps: current.apps.map(item => (item.id === app.id ? { ...item, minutes: next } : item)),
+        };
+      // An app deleted today: change its kept minutes; at 0 it is gone for good.
+      const left = removed
+        .map(item => (item.id === app.id ? { ...item, minutes: next } : item))
+        .filter(item => item.minutes > 0);
+      return { ...current, removedApps: left.length ? left : undefined };
     });
   }
 
@@ -255,24 +268,34 @@ export default function ScreenTimeEditor() {
     setError('Daily limit must be a whole number from 5 to 1440 minutes.');
   }
 
-  function removeApp() {
+  /** Stops tracking an app. Today's minutes are kept (still counted today) unless clearToday is set (BUG-049). */
+  function removeApp(clearToday = false) {
     if (!deleting) return;
     const id = deleting.id;
     if (
       update(current => {
         const app = current.apps.find(item => item.id === id);
         if (!app) return current;
+        const keep = app.minutes > 0 && !clearToday;
         return {
           ...current,
           apps: current.apps.filter(item => item.id !== id),
-          removedApps: app.minutes ? [...(current.removedApps ?? []), app] : current.removedApps,
+          removedApps: keep ? [...(current.removedApps ?? []), app] : current.removedApps,
         };
       })
     ) {
       setDeleting(null);
-      setMessage(deleting.name + ' removed. Logged minutes are kept in history.');
+      setMessage(
+        deleting.name +
+          (clearToday
+            ? ' removed and today’s minutes cleared.'
+            : ' removed. Logged minutes are kept in history.')
+      );
     }
   }
+  const deletingToday = deleting
+    ? (data.apps.find(app => app.id === deleting.id)?.minutes ?? 0)
+    : 0;
 
   return (
     <section
@@ -394,6 +417,11 @@ export default function ScreenTimeEditor() {
                       </span>
                       <div className="screen-app-info">
                         <strong>{app.name}</strong>
+                        {removedIds.has(app.id) && (
+                          <span className="screen-app-note">
+                            No longer tracked · today’s minutes
+                          </span>
+                        )}
                         <div className="life-progress-line">
                           <progress
                             aria-label={`${app.name} usage toward the daily limit`}
@@ -437,20 +465,37 @@ export default function ScreenTimeEditor() {
                           +
                         </button>
                       </div>
-                      {past ? (
-                        app.minutes > 0 && (
+                      {past || removedIds.has(app.id) ? (
+                        app.minutes > 0 ? (
                           <button
                             className="plan-icon-button"
                             type="button"
-                            aria-label={`Clear ${app.name} on ${shownName}`}
+                            aria-label={`Clear ${app.name} ${past ? 'on ' + shownName : 'today'}`}
                             onClick={() => {
                               setError('');
                               adjustApp(app, -app.minutes);
-                              setMessage(`${app.name} cleared on ${shownName}.`);
+                              setMessage(
+                                `${app.name} cleared ${past ? 'on ' + shownName : 'today'}.`
+                              );
                             }}
                           >
                             ×
                           </button>
+                        ) : (
+                          trackedIds.has(app.id) && (
+                            // An earlier day with 0 minutes: the × stops tracking the app, as on Today (BUG-050).
+                            <button
+                              className="plan-icon-button"
+                              type="button"
+                              aria-label={`Delete ${app.name}`}
+                              onClick={() => {
+                                setError('');
+                                setDeleting(data.apps.find(item => item.id === app.id) ?? app);
+                              }}
+                            >
+                              ×
+                            </button>
+                          )
                         )
                       ) : (
                         <button
@@ -515,19 +560,26 @@ export default function ScreenTimeEditor() {
       {deleting && (
         <PlannerDialog title="Stop tracking app?" close={() => setDeleting(null)}>
           <p className="plan-dialog-message">
-            Stop tracking {deleting.name}? Logged minutes will stay in your history.
+            Stop tracking {deleting.name}? Minutes from earlier days stay in your history.
+            {deletingToday > 0 &&
+              ` Today’s ${deletingToday}m can stay in today’s total or be cleared now.`}
           </p>
           {error && (
             <p className="plan-dialog-message" role="alert">
               {error}
             </p>
           )}
-          <footer>
+          <footer className={deletingToday > 0 ? 'screen-delete-choice' : undefined}>
             <button className="plan-button" type="button" onClick={() => setDeleting(null)}>
               Cancel deletion
             </button>
-            <button className="plan-button danger" type="button" onClick={removeApp}>
-              Confirm delete
+            {deletingToday > 0 && (
+              <button className="plan-button danger" type="button" onClick={() => removeApp(true)}>
+                Delete and clear today’s minutes
+              </button>
+            )}
+            <button className="plan-button danger" type="button" onClick={() => removeApp()}>
+              {deletingToday > 0 ? 'Delete, keep today’s minutes' : 'Confirm delete'}
             </button>
           </footer>
         </PlannerDialog>
