@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Code quality (2026-12-15)
+- Code formatted with Prettier; CI now checks formatting.
+- New fast unit tests (`npm run test:unit`, about a second) for dates, repeating tasks, quick add, streaks, money and debts.
+- Quick add, habit streaks and small planner parts moved into their own files. No change to how the app works.
+
+### Speed (2026-12-15)
+- The owner moved the Vercel function region from Washington, D.C. (iad1) to Singapore (sin1), next to the database: sign-in to dashboard 4.4 s to 1.0 s.
+
 ### Repeating tasks (milestone 010, 2026-12-14)
 - New: a task can repeat every day, every weekday (Mon–Fri) or every week, with an optional end date. It is saved once and shows on every day it repeats, with a small repeat mark.
 - New: each day of a repeating task is ticked on its own.

@@ -1,5 +1,11 @@
 # Progress
 
+## Code quality and speed (2026-12-15)
+
+**Speed.** The live site's functions ran in Washington, D.C. (`iad1`) while MongoDB Atlas is in Singapore. The owner set the Vercel Function Region to Singapore (`sin1`) and redeployed. Measured from a US test machine (median): sign-in to dashboard on screen 4.4 s → 1.0 s, sign-in request 1.4 → 0.5 s, planner data 0.7 → 0.3 s, dashboard page 0.8 → 0.3 s, reset request about 1.2 → 0.3 s. The `x-vercel-id` response header shows the function region (second part). One test account from a broken script run, `qa-test-speed-…@example.com`, was left on the live database (harmless; delete in Atlas when convenient).
+
+**Code quality (branch `claude/code-quality`, DEBT-011).** Prettier added and run (formatting only, its commit is listed in `.git-blame-ignore-revs`); 23 unit tests with Node's test runner and tsx, each checked to fail when the rule it protects is broken, and run in UTC, Kuala Lumpur and Los Angeles time; quick add, streaks and small parts moved out of `plan-workspace.tsx` (1,695 → about 1,550 lines). Checks: format check, lint, typecheck, unit tests and build pass; full Playwright suite 288 passed, 0 failed.
+
 ## Repeating tasks (010)
 
 Added on 2026-12-14 at the owner's request: tasks in the Weekly planner can repeat instead of being written again each week. The task form has **Repeat** (Does not repeat, Every day, Every weekday, Every week) and an optional **Until** date. A repeating task is one saved task with a `repeat` rule; the days it appears on are worked out when the planner is drawn (`tasksOnDay`, `repeatingBetween` in `app/dashboard/_lib/plan.ts`), so nothing is copied and older saved data still reads. Ticks are stored per day. Editing or deleting one day asks "Only this day" or "All of them"; changing only one day moves that day out of the series into its own task. The Tasks list shows repeating tasks from 7 days back to 14 days ahead and does not list missed days as overdue, so a daily task cannot pile up. Planner data needs no server change: the planner API stores the section's JSON as it is.
