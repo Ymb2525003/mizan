@@ -1,5 +1,6 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -41,6 +42,17 @@ import PlanWorkspace, { type PlanView } from './plan-workspace';
 import { closeOnBackdrop, useModal } from './planner-dialog';
 import { authClient } from '../../_lib/auth-client';
 import { SyncNotice, usePlannerSync } from './planner-sync';
+import WelcomeBar from './welcome-bar';
+import {
+  hasPlannerData,
+  readWelcome,
+  recordWelcome,
+  WELCOME_KEY,
+  welcomeStart,
+} from '../_lib/welcome';
+
+// The welcome cards are only downloaded when they are shown, so the planner opens as fast as before.
+const WelcomeTour = dynamic(() => import('./welcome-tour'));
 
 export type View =
   | PlanView
@@ -116,6 +128,8 @@ export default function DashboardShell({ user }: { user: { name: string; email: 
   const [taskCount, setTaskCount] = useState(0);
   const [moreOpen, setMoreOpen] = useState(false);
   const [commandOpen, setCommandOpen] = useState(false);
+  const [tourOpen, setTourOpen] = useState(false);
+  const [barOpen, setBarOpen] = useState(false);
   const [visited, setVisited] = useState<Set<View>>(() => new Set([view]));
   if (!visited.has(view)) setVisited(new Set(visited).add(view));
   useEffect(() => {
@@ -126,6 +140,13 @@ export default function DashboardShell({ user }: { user: { name: string; email: 
         const raw = localStorage.getItem(SETTINGS_KEY);
         setSettings(readSettings(raw));
         settingsSnapshot.current = raw;
+        // Milestone 011: a new account gets the welcome cards once; an existing one the NEW bar.
+        const start = welcomeStart(
+          readWelcome(localStorage.getItem(WELCOME_KEY)),
+          hasPlannerData(key => localStorage.getItem(key))
+        );
+        setTourOpen(start === 'tour');
+        setBarOpen(start === 'bar');
       } catch {
         setSettingsError('Saved settings could not be read. The saved copy was preserved.');
       }
@@ -143,6 +164,22 @@ export default function DashboardShell({ user }: { user: { name: string; email: 
     setMoreOpen(false);
     setCommandOpen(false);
     window.scrollTo({ top: 0 });
+  };
+  const closeTour = () => {
+    recordWelcome({ tour: Date.now() });
+    setTourOpen(false);
+    setBarOpen(false);
+    openView('today'); // the cards always end on Today
+    // The button that opened the cards may be gone (the NEW bar): start from the page instead.
+    requestAnimationFrame(() => {
+      if (document.activeElement === document.body)
+        document.getElementById('main-content')?.focus();
+    });
+  };
+  const dismissBar = () => {
+    recordWelcome({ bar: Date.now() });
+    setBarOpen(false);
+    document.getElementById('main-content')?.focus();
   };
   const changeTheme = (next: Theme) => {
     try {
@@ -287,6 +324,9 @@ export default function DashboardShell({ user }: { user: { name: string; email: 
             commandOpen={commandOpen}
             setCommandOpen={setCommandOpen}
             greetingName={settings.greeting}
+            todayBanner={
+              barOpen && <WelcomeBar show={() => setTourOpen(true)} dismiss={dismissBar} />
+            }
           />
         )}
         {view === 'settings' && (
@@ -296,6 +336,7 @@ export default function DashboardShell({ user }: { user: { name: string; email: 
             error={settingsError}
             changeTheme={changeTheme}
             updateSettings={updateSettings}
+            replayWelcome={() => setTourOpen(true)}
           />
         )}
         {view === 'review' && <WeeklyReviewEditor currency={settings.currency} />}
@@ -356,6 +397,7 @@ export default function DashboardShell({ user }: { user: { name: string; email: 
           More
         </button>
       </nav>
+      {tourOpen && <WelcomeTour close={closeTour} />}
       {moreOpen && (
         <MoreSheet close={() => setMoreOpen(false)}>
           <div className="mobile-more-head">

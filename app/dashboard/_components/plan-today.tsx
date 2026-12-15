@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Plus } from 'lucide-react';
 import { PlanHeader } from './plan-parts';
 import { formatDay } from '../_lib/plan';
@@ -7,9 +8,11 @@ import type { PlanTools } from './plan-types';
 export default function TodayView({
   tools,
   greetingName,
+  banner,
 }: {
   tools: PlanTools;
   greetingName: string;
+  banner?: ReactNode;
 }) {
   const { date, tasksOn, dayRows, row, addTask } = tools;
   const tasks = tasksOn(date);
@@ -20,6 +23,7 @@ export default function TodayView({
   const greeting = hours < 12 ? 'Good morning' : hours < 17 ? 'Good afternoon' : 'Good evening';
   return (
     <section className="plan-page today-page">
+      {banner}
       <PlanHeader label="Today" title={formatDay(date)}>
         <button className="plan-button primary" onClick={() => addTask(date)}>
           <Plus size={14} aria-hidden="true" /> Add task

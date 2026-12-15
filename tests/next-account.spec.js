@@ -1,7 +1,7 @@
 const fs = require('fs');
 const { MongoClient } = require('mongodb');
 const { AxeBuilder } = require('@axe-core/playwright');
-const { test, expect } = require('./fixtures');
+const { test, expect, markWelcomeSeen } = require('./fixtures');
 
 // GAP-002: Settings → Account offers "Change password" and "Delete account".
 test.use({ storageState: { cookies: [], origins: [] } });
@@ -36,6 +36,7 @@ async function signUp(context, baseURL, email) {
     data: { name: 'Account Tester', email, password },
   });
   expect(response.ok()).toBe(true);
+  await markWelcomeSeen(context.request, baseURL);
   return (await response.json()).user.id;
 }
 const signIn = (request, baseURL, email, secret) =>
@@ -111,7 +112,8 @@ test('delete account needs the password and removes the account and its planner 
     data: { key: 'mizan.preview.plan.v1', value: '{"tasks":[]}', baseVersion: 0 },
   });
   expect(save.status()).toBe(200);
-  expect(await db().collection('planner_sections').countDocuments({ userId })).toBe(1);
+  // The plan and the welcome record (marked seen when the account was made).
+  expect(await db().collection('planner_sections').countDocuments({ userId })).toBe(2);
 
   // The server refuses a delete without the password, even with a fresh sign-in.
   expect(

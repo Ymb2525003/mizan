@@ -5,6 +5,7 @@ import {
   type StoredSection,
 } from '../../_lib/planner-keys';
 import { THEME_KEY } from './settings';
+import { mergeWelcome, WELCOME_KEY } from './welcome';
 
 /**
  * Account sync (milestone 006). The planner keeps working on its browser copy (localStorage);
@@ -128,6 +129,14 @@ export function openAccount(userId: string, server: PlannerSnapshot): OpenResult
       state.sections[key] = { hash: fingerprint(local), version: remote.version };
       continue;
     }
+    if (key === WELCOME_KEY) {
+      // The welcome record never conflicts: both copies merge, and what the account lacks is sent.
+      const merged = mergeWelcome(local, remote.value);
+      writeLocal(key, merged);
+      state.sections[key] = { hash: fingerprint(remote.value), version: remote.version };
+      if (merged !== remote.value) result.pending.push(key);
+      continue;
+    }
     if (!sameAccount && local !== null && remote.value === null) {
       // One-time import: this browser has data the account does not have yet.
       state.sections[key] = { hash: fingerprint(null), version: remote.version };
@@ -205,6 +214,18 @@ export async function pushSection(
       latest.sections[key] = { hash, version: body.current.version };
       writeState(latest);
       return 'saved';
+    }
+    if (key === WELCOME_KEY) {
+      // Another device saved its welcome record first: merge both and send the result on top.
+      const merged = mergeWelcome(localStorage.getItem(key), body.current.value);
+      writeLocal(key, merged);
+      latest.sections[key] = {
+        hash: fingerprint(body.current.value),
+        version: body.current.version,
+      };
+      writeState(latest);
+      if (merged === body.current.value) return 'saved';
+      return retry ? pushSection(key, false) : 'unchanged'; // tried again on the next round
     }
     // The account holds this browser's own earlier save whose answer was lost (reload or dropped
     // connection, BUG-038): count it as confirmed and send the newer change on top of it.

@@ -45,6 +45,7 @@ type Props = {
   error: string;
   changeTheme: (theme: Theme) => void;
   updateSettings: (field: keyof Settings, value: string) => void;
+  replayWelcome: () => void;
 };
 
 export default function SettingsPage({
@@ -53,6 +54,7 @@ export default function SettingsPage({
   error,
   changeTheme,
   updateSettings,
+  replayWelcome,
 }: Props) {
   const dark = theme === 'dark';
   // Server and browser ICU data differ (names, time zone), so both render plain text until hydration is done.
@@ -280,6 +282,15 @@ export default function SettingsPage({
             </div>
           </section>
         </div>
+        <section className="life-card" aria-labelledby="getting-started-heading">
+          <h2 id="getting-started-heading">Getting started</h2>
+          <p>See the 30-second welcome again.</p>
+          <div className="reflect-settings-actions">
+            <button className="plan-button" type="button" onClick={replayWelcome}>
+              Replay welcome
+            </button>
+          </div>
+        </section>
         <section className="life-card" aria-labelledby="preview-account">
           <h2 id="preview-account">Account</h2>
           <p>

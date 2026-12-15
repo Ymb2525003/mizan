@@ -1,4 +1,4 @@
-const { test, expect } = require('./fixtures');
+const { test, expect, WELCOME_SEEN } = require('./fixtures');
 
 // Milestone 006: planner data is saved to the signed-in account in MongoDB.
 const PLAN_KEY = 'mizan.preview.plan.v1';
@@ -324,7 +324,8 @@ test('a full account keeps the change in the browser and says so', async ({
   for (const [key, length] of [
     ['mizan.preview.events.v1', 2_000_000],
     ['mizan.preview.debt.v1', 2_000_000],
-    ['mizan.preview.reviews.v1', 1_000_000],
+    // The test account already holds the welcome record (tests/fixtures.js).
+    ['mizan.preview.reviews.v1', 1_000_000 - WELCOME_SEEN.length],
   ]) {
     const response = await context.request.put('/api/planner', {
       headers: { origin: baseURL },
