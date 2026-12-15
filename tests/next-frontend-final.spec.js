@@ -71,10 +71,8 @@ test('phone All areas sheet is a focus-trapped modal that returns focus to More'
   await expect(more).toBeFocused();
 });
 
-for (const [view, region] of [
-  ['habits', '.habit-scroll'],
-  ['finance', '.finance-table-wrap'],
-]) {
+// The expense ledger stacks into rows on phones instead of scrolling (BUG-054).
+for (const [view, region] of [['habits', '.habit-scroll']]) {
   test(`${view} table scrolls inside its own box at 390px with a visible cue`, async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/dashboard?view=' + view);

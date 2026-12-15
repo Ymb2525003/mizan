@@ -413,3 +413,80 @@
     font-size: clamp(16px, 6cqw, 24px);
   }
 }
+
+/* Phones: each expense is a two-line row, so Edit and Delete are visible without
+   swiping the table sideways (BUG-054). Explicit roles in the markup keep the
+   table readable by screen readers. */
+@media (max-width: 700px) {
+  .finance-table-wrap {
+    overflow-x: visible;
+  }
+  .finance-table,
+  .finance-table :is(tbody, tfoot) {
+    display: block;
+    min-width: 0;
+    width: 100%;
+  }
+  .finance-table thead {
+    clip: rect(0 0 0 0);
+    height: 1px;
+    overflow: hidden;
+    position: absolute;
+    white-space: nowrap;
+    width: 1px;
+  }
+  .finance-table tbody tr {
+    align-items: center;
+    border-bottom: 1px solid var(--line);
+    column-gap: 0.6rem;
+    display: grid;
+    grid-template-areas:
+      'desc desc amount'
+      'date category actions';
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    padding: 0.65rem 0;
+    row-gap: 0.3rem;
+  }
+  .finance-table tbody td {
+    border-bottom: 0;
+    min-width: 0;
+    padding: 0;
+  }
+  .finance-table tbody td:nth-child(1) {
+    grid-area: date;
+  }
+  .finance-table tbody td:nth-child(2) {
+    font-weight: 600;
+    grid-area: desc;
+    overflow-wrap: anywhere;
+  }
+  .finance-table tbody td:nth-child(3) {
+    color: var(--dashmuted);
+    font-size: var(--plan-small);
+    grid-area: category;
+    overflow: hidden;
+  }
+  .finance-table tbody td:nth-child(4) {
+    grid-area: amount;
+  }
+  .finance-table tbody td:nth-child(5) {
+    grid-area: actions;
+  }
+  .finance-table tbody td:nth-child(1) time {
+    font-size: var(--plan-small);
+  }
+  .finance-table tbody tr:has(td.finance-empty) {
+    display: block;
+  }
+  .finance-table tfoot tr {
+    display: flex;
+    justify-content: space-between;
+    padding: 0.7rem 0 0;
+  }
+  .finance-table tfoot :is(th, td) {
+    padding: 0;
+  }
+  .finance-table tfoot td:empty {
+    display: none;
+  }
+}

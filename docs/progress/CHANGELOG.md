@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Expenses: edit on a phone, newest first (2026-12-15, BUG-054)
+- On a phone, each expense shows its amount and **Edit** and Delete buttons on screen. No more swiping the table sideways.
+- On the same day, the expense you logged last is at the top. Older days are still below newer days.
+
 ### Screen time and Expenses fixes (2026-12-15, BUG-049 to BUG-053)
 - Deleting an app that has minutes today now asks whether to keep or clear today’s minutes. Kept minutes stay listed on Today, so they can still be changed or cleared (before, they were stuck in today’s total).
 - On an earlier day, every app now has ×: it clears that day’s minutes, or, when the app has none that day, stops tracking it (as on Today).

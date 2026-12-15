@@ -3283,8 +3283,7 @@ button {
 
 /* Wide tables scroll inside their own box on phones; the sticky hint says so. */
 @media (max-width: 700px) {
-  .habit-scroll::before,
-  .finance-table-wrap::before {
+  .habit-scroll::before {
     color: var(--dashmuted);
     content: 'Swipe sideways to see more →';
     display: block;
@@ -3294,8 +3293,7 @@ button {
     position: sticky;
     width: max-content;
   }
-  .habit-scroll,
-  .finance-table-wrap {
+  .habit-scroll {
     overscroll-behavior-x: contain;
     scrollbar-width: thin;
   }

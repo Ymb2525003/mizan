@@ -233,3 +233,43 @@ test('empty Add expense shows an inline error instead of the browser bubble', as
   await description.fill('Lunch');
   await expect(form.getByRole('alert')).toHaveCount(0);
 });
+
+test('newest expense is on top and Edit is visible on a phone without swiping (BUG-054)', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.clock.setFixedTime(new Date('2026-12-15T12:00:00'));
+  await page.goto('/dashboard');
+  await openExpenses(page);
+  // Logged in this order on the same day: the last one logged is listed first.
+  await addExpense(page, 'Grocery', 'Food', '20');
+  await addExpense(page, 'Shawrma', 'Food', '12');
+  await addExpense(page, 'Apple tv', 'Personal', '15');
+  const ledger = page.getByRole('table', { name: /Expense ledger/ });
+  const titles = ledger.locator('tbody tr td:nth-child(2)');
+  await expect(titles).toHaveText(['Apple tv', 'Shawrma', 'Grocery']);
+
+  // Every Edit button is inside the screen and the page does not scroll sideways.
+  for (const name of ['Apple tv', 'Shawrma', 'Grocery']) {
+    const box = await page.getByRole('button', { name: 'Edit ' + name }).boundingBox();
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(390);
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+
+  await page.getByRole('button', { name: 'Edit Grocery' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Description').fill('Groceries');
+  await dialog.getByLabel(/Amount/).fill('22.50');
+  await dialog.getByRole('button', { name: 'Save expense' }).click();
+  await expect(dialog).toHaveCount(0);
+  // Editing keeps the entry in place, and its new amount is shown.
+  await expect(titles).toHaveText(['Apple tv', 'Shawrma', 'Groceries']);
+  await expect(ledger.getByRole('row', { name: /Groceries/ })).toContainText('22.50');
+
+  // An earlier date still sorts below today's entries.
+  const form = page.getByRole('form', { name: 'Add expense' });
+  await form.getByLabel('Date').fill('2026-12-10');
+  await addExpense(page, 'Taxi', 'Transport', '8');
+  await expect(titles).toHaveText(['Apple tv', 'Shawrma', 'Groceries', 'Taxi']);
+});
