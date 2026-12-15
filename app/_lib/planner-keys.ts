@@ -15,10 +15,24 @@ import { TASK_KEY } from '../dashboard/_lib/tasks';
  * Every planner section saved to the signed-in account (milestone 006). Each one is a whole
  * JSON text, exactly as the planner keeps it in the browser, so the server never reshapes it.
  */
-export const PLANNER_KEYS = [SETTINGS_KEY, THEME_KEY, PLAN_KEY, REVIEW_KEY, TASK_KEY, EVENT_KEY, HABIT_KEY, PROJECT_KEY,
-  FITNESS_KEY, SPIRITUALITY_KEY, SCREEN_TIME_KEY, FINANCE_KEY, DEBT_KEY] as const;
+export const PLANNER_KEYS = [
+  SETTINGS_KEY,
+  THEME_KEY,
+  PLAN_KEY,
+  REVIEW_KEY,
+  TASK_KEY,
+  EVENT_KEY,
+  HABIT_KEY,
+  PROJECT_KEY,
+  FITNESS_KEY,
+  SPIRITUALITY_KEY,
+  SCREEN_TIME_KEY,
+  FINANCE_KEY,
+  DEBT_KEY,
+] as const;
 export type PlannerKey = (typeof PLANNER_KEYS)[number];
-export const isPlannerKey = (value: unknown): value is PlannerKey => typeof value === 'string' && (PLANNER_KEYS as readonly string[]).includes(value);
+export const isPlannerKey = (value: unknown): value is PlannerKey =>
+  typeof value === 'string' && (PLANNER_KEYS as readonly string[]).includes(value);
 
 /** A section as the server holds it. Version 0 with a null value means "never saved". */
 export type StoredSection = { value: string | null; version: number };

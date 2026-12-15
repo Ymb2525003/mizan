@@ -5,7 +5,8 @@ import { createDbHolder } from './mongo-holder';
 /** One MongoDB connection for the whole server: login (005) and planner data (006) share it. */
 function required(name: string) {
   const value = process.env[name]?.trim();
-  if (!value) throw new Error(`${name} is not set. Copy .env.example to .env.local and fill it in.`);
+  if (!value)
+    throw new Error(`${name} is not set. Copy .env.example to .env.local and fill it in.`);
   return value;
 }
 
@@ -18,6 +19,6 @@ function required(name: string) {
 export const getDb = createDbHolder(
   () => ({ uri: required('MONGODB_URI'), dbName: process.env.MONGODB_DB?.trim() || 'mizan' }),
   { maxIdleTimeMS: 5000, minPoolSize: 0 },
-  client => attachDatabasePool(client),
+  client => attachDatabasePool(client)
 );
 export { required };

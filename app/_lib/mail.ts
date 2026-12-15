@@ -24,16 +24,23 @@ export const canSendMail = () => outboxMode() || gmailAccount() !== null;
 let transport: Transporter | undefined;
 export async function sendMail(mail: Mail) {
   if (outboxMode()) {
-    await getDb().collection('mail_outbox').insertOne({ ...mail, createdAt: new Date() });
+    await getDb()
+      .collection('mail_outbox')
+      .insertOne({ ...mail, createdAt: new Date() });
     return;
   }
   const account = gmailAccount();
-  if (!account) throw new Error('GMAIL_USER and GMAIL_APP_PASSWORD are not set, so Mizan cannot send email.');
+  if (!account)
+    throw new Error('GMAIL_USER and GMAIL_APP_PASSWORD are not set, so Mizan cannot send email.');
   transport ??= nodemailer.createTransport({ service: 'gmail', auth: account });
   await transport.sendMail({ from: { name: 'Mizan', address: account.user }, ...mail });
 }
 
-const escapeHtml = (text: string) => text.replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]!);
+const escapeHtml = (text: string) =>
+  text.replace(
+    /[&<>"']/g,
+    ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]!
+  );
 
 /** The password reset email. `url` is the one-time link Better Auth made; it works for one hour. */
 export function resetPasswordMail(name: string, email: string, url: string): Mail {

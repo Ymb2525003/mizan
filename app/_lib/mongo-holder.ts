@@ -12,14 +12,20 @@ import { MongoClient, type Db, type MongoClientOptions } from 'mongodb';
  */
 export type DbConfig = { uri: string; dbName: string };
 
-export function createDbHolder(config: () => DbConfig, options: MongoClientOptions = {}, onCreate?: (client: MongoClient) => void) {
+export function createDbHolder(
+  config: () => DbConfig,
+  options: MongoClientOptions = {},
+  onCreate?: (client: MongoClient) => void
+) {
   let current: { client: MongoClient; db: Db } | undefined;
   return function getDb(): Db {
     if (!current) {
       const { uri, dbName } = config();
       const client = new MongoClient(uri, options);
       const entry = { client, db: client.db(dbName) };
-      client.once('topologyClosed', () => { if (current === entry) current = undefined; });
+      client.once('topologyClosed', () => {
+        if (current === entry) current = undefined;
+      });
       onCreate?.(client);
       current = entry;
     }

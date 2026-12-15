@@ -1,0 +1,13 @@
+# The original standalone planner is kept byte-for-byte (legacy import and its tests).
+index.html
+planner.js
+# Generated, vendored or prose.
+.next/
+node_modules/
+test-results/
+playwright-report/
+package-lock.json
+next-env.d.ts
+docs/
+assets/
+*.md

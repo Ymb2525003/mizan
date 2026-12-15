@@ -5,8 +5,12 @@ async function openFitness(page) {
   await expect(page.getByRole('heading', { name: 'Body, fuel & momentum' })).toBeVisible();
 }
 
-test('fitness routines, completed sets, weekly goal and workout history persist without touching legacy data', async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('lifepulse.os.v2', '{"v":2,"keep":"legacy"}'));
+test('fitness routines, completed sets, weekly goal and workout history persist without touching legacy data', async ({
+  page,
+}) => {
+  await page.addInitScript(() =>
+    localStorage.setItem('lifepulse.os.v2', '{"v":2,"keep":"legacy"}')
+  );
   await page.goto('/dashboard');
   await openFitness(page);
   await page.getByRole('button', { name: 'Goals', exact: true }).click();
@@ -28,15 +32,22 @@ test('fitness routines, completed sets, weekly goal and workout history persist 
   await page.reload();
   await openFitness(page);
   await expect(page.getByText('Strength A', { exact: true })).toHaveCount(2);
-  expect(await page.evaluate(() => localStorage.getItem('lifepulse.os.v2'))).toBe('{"v":2,"keep":"legacy"}');
+  expect(await page.evaluate(() => localStorage.getItem('lifepulse.os.v2'))).toBe(
+    '{"v":2,"keep":"legacy"}'
+  );
 });
 
 test('malformed isolated fitness data remains untouched', async ({ page }) => {
   const invalid = JSON.stringify({ weeklyGoal: 99, routines: [], sessions: [] });
-  await page.addInitScript((value) => localStorage.setItem('mizan.preview.fitness.v1', value), invalid);
+  await page.addInitScript(
+    value => localStorage.setItem('mizan.preview.fitness.v1', value),
+    invalid
+  );
   await page.goto('/dashboard');
   await openFitness(page);
-  await expect(page.getByRole('alert').filter({ hasText: 'Fitness data could not be read' })).toBeVisible();
+  await expect(
+    page.getByRole('alert').filter({ hasText: 'Fitness data could not be read' })
+  ).toBeVisible();
   await expect(page.getByRole('button', { name: 'Create routine' })).toHaveCount(0);
   expect(await page.evaluate(() => localStorage.getItem('mizan.preview.fitness.v1'))).toBe(invalid);
 });
@@ -48,10 +59,14 @@ test('a stale fitness snapshot is not overwritten', async ({ page }) => {
   await page.getByLabel('Exercise').fill('Press');
   await page.getByRole('button', { name: 'Add exercise' }).click();
   const competing = JSON.stringify({ weeklyGoal: 3, routines: [], sessions: [] });
-  await page.evaluate((value) => localStorage.setItem('mizan.preview.fitness.v1', value), competing);
+  await page.evaluate(value => localStorage.setItem('mizan.preview.fitness.v1', value), competing);
   await page.getByRole('button', { name: 'Create routine' }).click();
-  await expect(page.getByRole('alert').filter({ hasText: 'Fitness changed in another tab' })).toBeVisible();
-  expect(await page.evaluate(() => localStorage.getItem('mizan.preview.fitness.v1'))).toBe(competing);
+  await expect(
+    page.getByRole('alert').filter({ hasText: 'Fitness changed in another tab' })
+  ).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem('mizan.preview.fitness.v1'))).toBe(
+    competing
+  );
 });
 
 test('a routine with no exercise marks and focuses the exercise field', async ({ page }) => {
@@ -62,7 +77,9 @@ test('a routine with no exercise marks and focuses the exercise field', async ({
   const field = page.locator('#fitness-exercise-name');
   await expect(field).toBeFocused();
   await expect(field).toHaveAttribute('aria-invalid', 'true');
-  await expect(page.getByRole('alert').filter({ hasText: 'Add at least one exercise' })).toBeVisible();
+  await expect(
+    page.getByRole('alert').filter({ hasText: 'Add at least one exercise' })
+  ).toBeVisible();
   expect(await page.getByLabel('Routine name').getAttribute('maxlength')).toBe('200');
 });
 
@@ -77,15 +94,22 @@ test('fitness controls fit on a phone and retain confirmed deletion', async ({ p
   await page.getByRole('button', { name: 'Delete Phone routine' }).click();
   await page.getByRole('button', { name: 'Cancel deletion' }).click();
   await expect(page.getByText('Phone routine', { exact: true })).toBeVisible();
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
+    true
+  );
 });
 
-test('the fitness dashboard shares saved goals, weight and hydration with daily history', async ({ page }, testInfo) => {
+test('the fitness dashboard shares saved goals, weight and hydration with daily history', async ({
+  page,
+}, testInfo) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.addInitScript(() => {
     localStorage.setItem('mizan.preview.theme.v1', 'light');
     if (localStorage.getItem('mizan.preview.fitness.v1') === null) {
-      localStorage.setItem('mizan.preview.fitness.v1', '{"weeklyGoal":5,"routines":[],"sessions":[]}');
+      localStorage.setItem(
+        'mizan.preview.fitness.v1',
+        '{"weeklyGoal":5,"routines":[],"sessions":[]}'
+      );
     }
   });
   await page.clock.setFixedTime(new Date(2026, 11, 2, 12));
@@ -102,7 +126,10 @@ test('the fitness dashboard shares saved goals, weight and hydration with daily 
   await page.getByRole('button', { name: '+ 250 ml' }).click();
   await expect(page.getByText('200% of 0.25 L target')).toBeVisible();
   await expect(page.getByText('1/7', { exact: true })).toBeVisible();
-  for (const entry of [{ amount: '70.5', day: '2026-12-01' }, { amount: '71', day: '2026-12-02' }]) {
+  for (const entry of [
+    { amount: '70.5', day: '2026-12-01' },
+    { amount: '71', day: '2026-12-02' },
+  ]) {
     await page.getByRole('button', { name: /Log weight/ }).click();
     await page.getByLabel('Weight (kg)', { exact: true }).fill(entry.amount);
     await page.getByLabel('Measurement date').fill(entry.day);
@@ -123,7 +150,9 @@ test('the fitness dashboard shares saved goals, weight and hydration with daily 
   await expect(history.getByRole('button', { name: 'Weight 71 kg for Today' })).toBeVisible();
   for (const width of [1440, 1024, 768, 390]) {
     await page.setViewportSize({ width, height: 844 });
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)
+    ).toBe(true);
   }
   await page.screenshot({ path: testInfo.outputPath('fitness-light-phone.png'), fullPage: true });
 });
@@ -156,7 +185,9 @@ test('custom tracker entries persist and removal retains dated history', async (
   await expect(page.getByText('90.5 g', { exact: false })).toBeVisible();
 });
 
-test('empty Log weight names the missing field inline instead of the browser bubble', async ({ page }) => {
+test('empty Log weight names the missing field inline instead of the browser bubble', async ({
+  page,
+}) => {
   await page.goto('/dashboard');
   await openFitness(page);
   await page.getByRole('button', { name: 'Log weight' }).click();

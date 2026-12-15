@@ -2,7 +2,8 @@ const { test, expect } = require('./fixtures');
 
 // Real sign-in (milestone 005). Each test starts signed out and makes its own account.
 test.use({ storageState: { cookies: [], origins: [] } });
-const uniqueEmail = label => `${label}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@mizan.test`;
+const uniqueEmail = label =>
+  `${label}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@mizan.test`;
 const password = 'correct-horse-battery';
 
 async function createAccount(page, email, name = 'Test Person') {
@@ -30,7 +31,9 @@ test('the planner is closed to signed-out visitors', async ({ page, request }) =
 });
 
 test('a forged session cookie does not open the planner', async ({ page, context, baseURL }) => {
-  await context.addCookies([{ name: 'better-auth.session_token', value: 'forged.value', url: baseURL }]);
+  await context.addCookies([
+    { name: 'better-auth.session_token', value: 'forged.value', url: baseURL },
+  ]);
   await page.goto('/dashboard');
   await expect(page).toHaveURL(/127\.0\.0\.1:\d+\/$/);
 });
@@ -61,7 +64,10 @@ test('wrong password and unknown email are refused with the same message', async
   const email = uniqueEmail('wrong');
   await createAccount(page, email);
   await page.context().clearCookies();
-  for (const [tryEmail, tryPassword] of [[email, 'not-the-password'], [uniqueEmail('nobody'), password]]) {
+  for (const [tryEmail, tryPassword] of [
+    [email, 'not-the-password'],
+    [uniqueEmail('nobody'), password],
+  ]) {
     await page.goto('/');
     await page.getByLabel('Email address').fill(tryEmail);
     await page.getByRole('textbox', { name: 'Password', exact: true }).fill(tryPassword);
@@ -71,7 +77,11 @@ test('wrong password and unknown email are refused with the same message', async
   }
 });
 
-test('one account per email, and short passwords are refused', async ({ page, request, baseURL }) => {
+test('one account per email, and short passwords are refused', async ({
+  page,
+  request,
+  baseURL,
+}) => {
   const email = uniqueEmail('dup');
   await createAccount(page, email);
   await page.context().clearCookies();
@@ -86,12 +96,18 @@ test('one account per email, and short passwords are refused', async ({ page, re
   await page.getByRole('button', { name: 'Create account' }).click();
   await expect(page.locator('.form-error')).toContainText('already exists');
   // The server enforces the length rule too, not just the form.
-  const direct = await request.post('/api/auth/sign-up/email', { headers: { origin: baseURL }, data: { name: 'X', email: uniqueEmail('short'), password: 'short' } });
+  const direct = await request.post('/api/auth/sign-up/email', {
+    headers: { origin: baseURL },
+    data: { name: 'X', email: uniqueEmail('short'), password: 'short' },
+  });
   expect(direct.ok()).toBeFalsy();
 });
 
 test('requests from another site are refused', async ({ request }) => {
-  const response = await request.post('/api/auth/sign-in/email', { headers: { origin: 'https://evil.example' }, data: { email: 'a@b.co', password } });
+  const response = await request.post('/api/auth/sign-in/email', {
+    headers: { origin: 'https://evil.example' },
+    data: { email: 'a@b.co', password },
+  });
   expect(response.status()).toBe(403);
 });
 

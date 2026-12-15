@@ -10,7 +10,11 @@ export default async function DashboardPage() {
   // Milestone 006: the account's planner data comes from MongoDB with the page.
   const initial = await loadPlanner(user.id);
   // The shell reads ?view= with useSearchParams, which needs a Suspense boundary.
-  return <Suspense fallback={<title>Mizan</title>}>
-    <PlannerSync userId={user.id} initial={initial}><DashboardShell user={{ name: user.name, email: user.email }} /></PlannerSync>
-  </Suspense>;
+  return (
+    <Suspense fallback={<title>Mizan</title>}>
+      <PlannerSync userId={user.id} initial={initial}>
+        <DashboardShell user={{ name: user.name, email: user.email }} />
+      </PlannerSync>
+    </Suspense>
+  );
 }

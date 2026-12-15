@@ -14,7 +14,7 @@ test('sign-in passes automated accessibility checks', async ({ page }) => {
 
   await test.info().attach('axe-report', {
     body: JSON.stringify(report, null, 2),
-    contentType: 'application/json'
+    contentType: 'application/json',
   });
   expect(report.violations).toEqual([]);
 });

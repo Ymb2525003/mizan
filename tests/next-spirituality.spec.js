@@ -10,8 +10,12 @@ async function practiceDialog(page) {
   return page.getByRole('dialog', { name: 'Add practice' });
 }
 
-test('spirituality practices, Quran progress and sadaqah persist without touching legacy data', async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('lifepulse.os.v2', '{"v":2,"keep":"legacy"}'));
+test('spirituality practices, Quran progress and sadaqah persist without touching legacy data', async ({
+  page,
+}) => {
+  await page.addInitScript(() =>
+    localStorage.setItem('lifepulse.os.v2', '{"v":2,"keep":"legacy"}')
+  );
   await page.clock.setFixedTime(new Date(2026, 11, 2, 5));
   await page.goto('/dashboard');
   await openSpirituality(page);
@@ -27,7 +31,8 @@ test('spirituality practices, Quran progress and sadaqah persist without touchin
   await page.getByLabel('Complete Fajr').check();
   await expect(page.getByText('1/1', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'One page more' }).click();
-  for (let index = 0; index < 3; index++) await page.getByRole('button', { name: 'Goal −1' }).click();
+  for (let index = 0; index < 3; index++)
+    await page.getByRole('button', { name: 'Goal −1' }).click();
   await expect(page.getByText('Daily goal reached')).toBeVisible();
   await expect(page.getByText('Page 2 of 604')).toBeVisible();
   await page.getByLabel('Amount (optional)').fill('25');
@@ -46,32 +51,60 @@ test('spirituality practices, Quran progress and sadaqah persist without touchin
   await expect(page.getByLabel('Quran pages today')).toHaveText('0');
   await expect(page.getByText('Page 2 of 604')).toBeVisible();
   await page.getByRole('button', { name: 'Goal +1' }).click();
-  const data = await page.evaluate(() => JSON.parse(localStorage.getItem('mizan.preview.spirituality.v1')));
+  const data = await page.evaluate(() =>
+    JSON.parse(localStorage.getItem('mizan.preview.spirituality.v1'))
+  );
   expect(data.practiceHistory['2026-12-02']).toEqual([data.practices[0].id]);
   expect(data.quran.history['2026-12-02']).toBe(1);
-  expect(await page.evaluate(() => localStorage.getItem('lifepulse.os.v2'))).toBe('{"v":2,"keep":"legacy"}');
+  expect(await page.evaluate(() => localStorage.getItem('lifepulse.os.v2'))).toBe(
+    '{"v":2,"keep":"legacy"}'
+  );
 });
 
 test('malformed isolated spirituality data remains untouched', async ({ page }) => {
-  const invalid = JSON.stringify({ practiceDay: '2026-99-99', practices: [], quran: { today: 0, goal: 4, page: 1 }, sadaqah: [] });
-  await page.addInitScript((value) => localStorage.setItem('mizan.preview.spirituality.v1', value), invalid);
+  const invalid = JSON.stringify({
+    practiceDay: '2026-99-99',
+    practices: [],
+    quran: { today: 0, goal: 4, page: 1 },
+    sadaqah: [],
+  });
+  await page.addInitScript(
+    value => localStorage.setItem('mizan.preview.spirituality.v1', value),
+    invalid
+  );
   await page.goto('/dashboard');
   await openSpirituality(page);
-  await expect(page.getByRole('alert').filter({ hasText: 'Spirituality data could not be read' })).toBeVisible();
+  await expect(
+    page.getByRole('alert').filter({ hasText: 'Spirituality data could not be read' })
+  ).toBeVisible();
   await expect(page.getByRole('button', { name: /Add practice/ })).toBeDisabled();
-  expect(await page.evaluate(() => localStorage.getItem('mizan.preview.spirituality.v1'))).toBe(invalid);
+  expect(await page.evaluate(() => localStorage.getItem('mizan.preview.spirituality.v1'))).toBe(
+    invalid
+  );
 });
 
 test('future-dated isolated sadaqah remains untouched', async ({ page }) => {
   const tomorrow = new Date();
   tomorrow.setDate(tomorrow.getDate() + 1);
   const date = `${tomorrow.getFullYear()}-${String(tomorrow.getMonth() + 1).padStart(2, '0')}-${String(tomorrow.getDate()).padStart(2, '0')}`;
-  const invalid = JSON.stringify({ practiceDay: date, practices: [], quran: { today: 0, goal: 4, page: 1 }, sadaqah: [{ id: 'future-entry', date, amount: 1, note: '' }] });
-  await page.addInitScript((value) => localStorage.setItem('mizan.preview.spirituality.v1', value), invalid);
+  const invalid = JSON.stringify({
+    practiceDay: date,
+    practices: [],
+    quran: { today: 0, goal: 4, page: 1 },
+    sadaqah: [{ id: 'future-entry', date, amount: 1, note: '' }],
+  });
+  await page.addInitScript(
+    value => localStorage.setItem('mizan.preview.spirituality.v1', value),
+    invalid
+  );
   await page.goto('/dashboard');
   await openSpirituality(page);
-  await expect(page.getByRole('alert').filter({ hasText: 'Spirituality data could not be read' })).toBeVisible();
-  expect(await page.evaluate(() => localStorage.getItem('mizan.preview.spirituality.v1'))).toBe(invalid);
+  await expect(
+    page.getByRole('alert').filter({ hasText: 'Spirituality data could not be read' })
+  ).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem('mizan.preview.spirituality.v1'))).toBe(
+    invalid
+  );
 });
 
 test('a stale spirituality snapshot is not overwritten', async ({ page }) => {
@@ -79,12 +112,27 @@ test('a stale spirituality snapshot is not overwritten', async ({ page }) => {
   await openSpirituality(page);
   const practice = await practiceDialog(page);
   await practice.getByLabel('Practice name').fill('Stale practice');
-  const today = await page.evaluate(() => { const date = new Date(); return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`; });
-  const competing = JSON.stringify({ practiceDay: today, practices: [], quran: { today: 0, goal: 4, page: 1 }, sadaqah: [] });
-  await page.evaluate((value) => localStorage.setItem('mizan.preview.spirituality.v1', value), competing);
+  const today = await page.evaluate(() => {
+    const date = new Date();
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+  });
+  const competing = JSON.stringify({
+    practiceDay: today,
+    practices: [],
+    quran: { today: 0, goal: 4, page: 1 },
+    sadaqah: [],
+  });
+  await page.evaluate(
+    value => localStorage.setItem('mizan.preview.spirituality.v1', value),
+    competing
+  );
   await practice.getByRole('button', { name: 'Add practice', exact: true }).click();
-  await expect(page.getByRole('alert').filter({ hasText: 'Spirituality changed in another tab' })).toBeVisible();
-  expect(await page.evaluate(() => localStorage.getItem('mizan.preview.spirituality.v1'))).toBe(competing);
+  await expect(
+    page.getByRole('alert').filter({ hasText: 'Spirituality changed in another tab' })
+  ).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem('mizan.preview.spirituality.v1'))).toBe(
+    competing
+  );
 });
 
 test('spirituality controls fit on a phone and retain confirmed deletion', async ({ page }) => {
@@ -99,11 +147,15 @@ test('spirituality controls fit on a phone and retain confirmed deletion', async
   await expect(page.getByLabel('Complete Phone prayer')).toBeVisible();
   for (const width of [390, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 844 });
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)
+    ).toBe(true);
   }
 });
 
-test('spirituality rejects a missing sadaqah date and deletes an entry only after confirmation', async ({ page }) => {
+test('spirituality rejects a missing sadaqah date and deletes an entry only after confirmation', async ({
+  page,
+}) => {
   await page.goto('/dashboard');
   await openSpirituality(page);
   const sadaqah = page.getByRole('region', { name: 'Sadaqah this week' });
@@ -112,9 +164,16 @@ test('spirituality rejects a missing sadaqah date and deletes an entry only afte
   const current = await date.inputValue();
   await date.fill('');
   await page.getByRole('button', { name: /Log good deed/ }).click();
-  await expect(page.getByRole('alert').filter({ hasText: 'Choose a date for the good deed' })).toBeVisible();
+  await expect(
+    page.getByRole('alert').filter({ hasText: 'Choose a date for the good deed' })
+  ).toBeVisible();
   // Nothing was logged (an empty record may already exist, ENV-010).
-  expect(JSON.parse(await page.evaluate(() => localStorage.getItem('mizan.preview.spirituality.v1')) ?? '{"sadaqah":[]}').sadaqah).toEqual([]);
+  expect(
+    JSON.parse(
+      (await page.evaluate(() => localStorage.getItem('mizan.preview.spirituality.v1'))) ??
+        '{"sadaqah":[]}'
+    ).sadaqah
+  ).toEqual([]);
   const tomorrow = await page.evaluate(() => {
     const day = new Date();
     day.setDate(day.getDate() + 1);
@@ -122,8 +181,12 @@ test('spirituality rejects a missing sadaqah date and deletes an entry only afte
   });
   await date.fill(tomorrow);
   await page.getByRole('button', { name: /Log good deed/ }).click();
-  await expect(page.getByRole('alert').filter({ hasText: 'Choose a date for the good deed' })).toBeVisible();
-  expect(await page.evaluate(() => localStorage.getItem('mizan.preview.spirituality.v1'))).toBeNull();
+  await expect(
+    page.getByRole('alert').filter({ hasText: 'Choose a date for the good deed' })
+  ).toBeVisible();
+  expect(
+    await page.evaluate(() => localStorage.getItem('mizan.preview.spirituality.v1'))
+  ).toBeNull();
   await date.fill(current);
   await page.getByRole('button', { name: /Log good deed/ }).click();
   await page.getByRole('button', { name: 'Delete good deed' }).click();
@@ -131,12 +194,17 @@ test('spirituality rejects a missing sadaqah date and deletes an entry only afte
   await expect(page.getByText('No good deeds logged for this week.')).toBeVisible();
 });
 
-test('sadaqah opts into Expenses once and stays linked through edits and deletion', async ({ page }, testInfo) => {
+test('sadaqah opts into Expenses once and stays linked through edits and deletion', async ({
+  page,
+}, testInfo) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.clock.setFixedTime(new Date(2026, 11, 2, 19));
   await page.addInitScript(() => {
     localStorage.setItem('mizan.preview.theme.v1', 'light');
-    localStorage.setItem('mizan.preview.settings.v1', JSON.stringify({ name: 'Preview', greeting: 'Preview', location: 'Johor', currency: 'MYR' }));
+    localStorage.setItem(
+      'mizan.preview.settings.v1',
+      JSON.stringify({ name: 'Preview', greeting: 'Preview', location: 'Johor', currency: 'MYR' })
+    );
   });
   await page.goto('/dashboard');
   await openSpirituality(page);
@@ -158,9 +226,15 @@ test('sadaqah opts into Expenses once and stays linked through edits and deletio
   await weekly.getByRole('button', { name: 'Next week' }).click();
   await expect(weekly.getByText('Food pantry', { exact: true })).toBeVisible();
   await page.evaluate(() => window.scrollTo(0, 0));
-  await page.screenshot({ path: testInfo.outputPath('spirituality-light-desktop.png'), fullPage: true });
+  await page.screenshot({
+    path: testInfo.outputPath('spirituality-light-desktop.png'),
+    fullPage: true,
+  });
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.screenshot({ path: testInfo.outputPath('spirituality-light-phone.png'), fullPage: true });
+  await page.screenshot({
+    path: testInfo.outputPath('spirituality-light-phone.png'),
+    fullPage: true,
+  });
   await page.setViewportSize({ width: 1440, height: 900 });
 
   const expenses = page.getByRole('button', { name: 'Expenses', exact: true });
@@ -186,7 +260,9 @@ test('sadaqah opts into Expenses once and stays linked through edits and deletio
   expect(await page.evaluate(() => localStorage.getItem('mizan.preview.finance.v1'))).toBeNull();
 });
 
-test('empty Add practice names the missing field inline instead of the browser bubble', async ({ page }) => {
+test('empty Add practice names the missing field inline instead of the browser bubble', async ({
+  page,
+}) => {
   await page.goto('/dashboard');
   await openSpirituality(page);
   const practice = await practiceDialog(page);
@@ -200,7 +276,9 @@ test('empty Add practice names the missing field inline instead of the browser b
   await expect(practice.getByRole('alert')).toHaveCount(0);
 });
 
-test('the good deed button sits under a good deed heading, not under Add practice', async ({ page }) => {
+test('the good deed button sits under a good deed heading, not under Add practice', async ({
+  page,
+}) => {
   await page.goto('/dashboard');
   await openSpirituality(page);
   const sadaqah = page.getByRole('region', { name: 'Sadaqah this week' });
