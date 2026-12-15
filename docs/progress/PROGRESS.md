@@ -1,5 +1,9 @@
 # Progress
 
+## Screen time and Expenses fixes (2026-12-15)
+
+BUG-049 to BUG-053, branch `claude/screen-time-fixes`: deleted apps keep today’s minutes only by choice, and those minutes stay listed (`removedToday` and `adjustApp` in `screen-time-editor.tsx`); earlier days give × to every app; iOS date and time fields, the day switch, the chart label and the bedtime note fixed in `globals.css`. Checks: lint, typecheck, build, and Playwright for Screen time, Expenses and responsive (116 passed) locally; full suite in CI (see the pull request).
+
 ## Screen time typed minutes (2026-12-15)
 
 BUG-048, branch `claude/screen-time-edit-minutes`: the minutes are a number box (`typeMinutes` in `screen-time-editor.tsx`, styles `.screen-minutes` in `globals.css`); it reuses `adjustApp`, so today and earlier days keep their existing limits and history rules. Earlier days get × (Clear) for apps with minutes. Milestone 011 marked Complete after the live check of PR #30. Checks: see the pull request.

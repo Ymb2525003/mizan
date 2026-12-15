@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Screen time and Expenses fixes (2026-12-15, BUG-049 to BUG-053)
+- Deleting an app that has minutes today now asks whether to keep or clear today’s minutes. Kept minutes stay listed on Today, so they can still be changed or cleared (before, they were stuck in today’s total).
+- On an earlier day, every app now has ×: it clears that day’s minutes, or, when the app has none that day, stops tracking it (as on Today).
+- iPhone: the Expenses **Date** and Screen time **Phone off at** fields no longer stick out of their cards.
+- Screen time: “Back to today” sits on its own full row under the day arrows; the chart’s minutes label stays readable on the limit line; the bedtime note is left-aligned.
+
 ### Screen time: type the minutes (2026-12-15, BUG-048)
 - The minutes next to each app can now be typed (tap the number), today and on earlier days, instead of tapping ± five minutes at a time.
 - On an earlier day, × clears an app's minutes for that day only. Today and other days are not changed.

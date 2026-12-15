@@ -2082,6 +2082,7 @@ button {
 }
 .screen-usage > p {
   margin-top: 0.9rem;
+  text-align: left;
 }
 .screen-apps {
   container-type: inline-size;
@@ -2216,16 +2217,17 @@ button {
 .screen-day-button:hover .screen-bar {
   background: color-mix(in srgb, var(--screen) 80%, var(--surface));
 }
+/* Arrows at both ends with the date between; "Back to today" gets its own full row (BUG-052). */
 .screen-day-switch {
   align-items: center;
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
   gap: 0.35rem;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
   margin-top: 0.75rem;
 }
 .screen-day-switch strong {
   font-size: var(--plan-text);
-  min-width: 7.5rem;
+  min-width: 0;
   text-align: center;
 }
 .mizan-dashboard .screen-day-switch .screen-day-arrow {
@@ -2237,7 +2239,8 @@ button {
   opacity: 0.45;
 }
 .screen-day-switch > .plan-button:last-child:not(.screen-day-arrow) {
-  margin-left: auto;
+  grid-column: 1 / -1;
+  justify-content: center;
 }
 .screen-bar {
   background: color-mix(in srgb, var(--screen) 59%, var(--surface));
@@ -2261,6 +2264,16 @@ button {
 }
 .screen-bar strong {
   bottom: calc(100% + 0.45em);
+}
+/* The minutes label stays readable when it sits on the dashed limit line (BUG-053). */
+.screen-chart .screen-bar strong {
+  background: var(--card, var(--surface));
+  border-radius: 4px;
+  padding: 0 0.25em;
+  z-index: 1;
+}
+.screen-chart .screen-limit-line {
+  z-index: 0;
 }
 .screen-day-label {
   bottom: -1.7em;
@@ -3499,4 +3512,50 @@ label,
   color: var(--muted, currentColor);
   opacity: 0.75;
   vertical-align: -1px;
+}
+
+/*
+ * Date and time fields on iPhone (BUG-051): Safari gives them a built-in minimum width and centres
+ * the value, so they stuck out of their cards (Expenses date, Screen time "Phone off at").
+ * The rule only matches iOS/iPadOS WebKit, so desktop pickers keep their usual look.
+ */
+@supports (-webkit-touch-callout: none) {
+  .mizan-dashboard input[type='date'],
+  .mizan-dashboard input[type='time'] {
+    -webkit-appearance: none;
+    appearance: none;
+    box-sizing: border-box;
+    display: block;
+    max-width: 100%;
+    min-width: 0;
+    text-align: left;
+    width: 100%;
+  }
+  .mizan-dashboard input[type='date']::-webkit-date-and-time-value,
+  .mizan-dashboard input[type='time']::-webkit-date-and-time-value {
+    margin: 0;
+    text-align: left;
+  }
+}
+.mizan-dashboard input[type='date'],
+.mizan-dashboard input[type='time'] {
+  max-width: 100%;
+  min-width: 0;
+}
+/* An app deleted today that still has today's minutes (BUG-049). */
+.screen-app-note {
+  color: var(--dashmuted);
+  display: block;
+  font-size: var(--plan-small);
+  margin-top: 0.15rem;
+}
+/* Three choices do not fit side by side on a phone: one per row, the safest last (BUG-049). */
+.mizan-dashboard .screen-delete-choice {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 0.5rem;
+}
+.mizan-dashboard .screen-delete-choice .plan-button {
+  justify-content: center;
+  width: 100%;
 }

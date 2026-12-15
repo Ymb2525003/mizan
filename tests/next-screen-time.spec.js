@@ -216,7 +216,7 @@ test('screen history preserves deleted app minutes and reflects limits and rollo
     animations: 'disabled',
   });
   await page.getByRole('button', { name: 'Delete Video' }).click();
-  await page.getByRole('button', { name: 'Confirm delete' }).click();
+  await page.getByRole('button', { name: 'Delete, keep today’s minutes' }).click();
   await expect(page.getByRole('button', { name: 'Delete Video' })).toHaveCount(0);
   await expect(chart.getByLabel('Today: 20 minutes')).toBeVisible();
   await page.clock.setFixedTime(new Date(2026, 11, 3, 12));
@@ -294,7 +294,7 @@ test('a missed day can be filled in later from the day switch or the chart (BUG-
   await page.getByRole('button', { name: 'Previous day' }).click();
   const apps = page.getByRole('region', { name: /Social apps on Wednesday,? 2 Dec/ });
   await expect(apps.getByLabel(/whole phone minutes on/)).toHaveValue('0');
-  await expect(apps.getByRole('button', { name: 'Delete whole phone' })).toHaveCount(0);
+  await expect(apps.getByRole('button', { name: 'Delete whole phone' })).toHaveCount(1); // BUG-050: an app can be deleted from an earlier day too.
   await apps.getByRole('button', { name: 'Five minutes more for whole phone' }).click();
   await apps.getByRole('button', { name: 'Five minutes more for whole phone' }).click();
   await expect(chart.getByLabel(/Wednesday,? 2 Dec: 10 minutes/)).toBeVisible();
@@ -378,4 +378,110 @@ test('minutes can be typed, and an app used only on an earlier day can be change
   );
   expect(saved.totals['2026-12-14']).toBeUndefined();
   expect(saved.apps).toEqual([{ id: 'ig', name: 'indtgrsm', minutes: 45 }]);
+});
+
+test('an app deleted today does not leave stuck minutes, and an earlier day can stop tracking it (BUG-049, BUG-050)', async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date(2026, 11, 15, 12));
+  await page.addInitScript(() => {
+    if (!localStorage.getItem('mizan.preview.screen-time.v1'))
+      localStorage.setItem(
+        'mizan.preview.screen-time.v1',
+        JSON.stringify({
+          day: '2026-12-15',
+          limit: 180,
+          bedtime: '22:30',
+          apps: [
+            { id: 'ig', name: 'Instagram', minutes: 165 },
+            { id: 'tt', name: 'TikTok', minutes: 0 },
+            { id: 'yt', name: 'YouTube', minutes: 30 },
+          ],
+          totals: { '2026-12-13': 80 },
+          appHistory: { '2026-12-13': [{ id: 'yt', name: 'YouTube', minutes: 80 }] },
+        })
+      );
+  });
+  await page.goto('/dashboard');
+  await openScreenTime(page);
+  const chart = page.getByRole('region', { name: 'Last 7 days' });
+  const today = page.getByRole('region', { name: 'Social apps today' });
+  await expect(chart.getByLabel('Today: 195 minutes')).toBeVisible();
+
+  // Delete and clear today: the 165 minutes leave today's total at once.
+  await today.getByRole('button', { name: 'Delete Instagram' }).click();
+  await expect(
+    page.getByText('Today’s 165m can stay in today’s total or be cleared now.')
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Delete and clear today’s minutes' }).click();
+  await expect(chart.getByLabel('Today: 30 minutes')).toBeVisible();
+  await expect(today.getByText('Instagram')).toHaveCount(0);
+
+  // Delete, keep today: the minutes stay counted, and the app stays listed so they can be changed or cleared.
+  await today.getByRole('button', { name: 'Delete YouTube' }).click();
+  await page.getByRole('button', { name: 'Delete, keep today’s minutes' }).click();
+  await expect(chart.getByLabel('Today: 30 minutes')).toBeVisible();
+  await expect(today.getByText('No longer tracked · today’s minutes')).toBeVisible();
+  await today.getByLabel('YouTube minutes today').fill('10');
+  await today.getByLabel('YouTube minutes today').press('Enter');
+  await expect(chart.getByLabel('Today: 10 minutes')).toBeVisible();
+  await today.getByRole('button', { name: 'Clear YouTube today' }).click();
+  await expect(chart.getByLabel('Today: 0 minutes')).toBeVisible();
+  await expect(today.getByText('YouTube')).toHaveCount(0);
+
+  // An earlier day: TikTok has 0 minutes there and can still be deleted (it used to have no ×).
+  await page.getByRole('button', { name: 'Previous day' }).click();
+  const monday = page.getByRole('region', { name: /Social apps on Monday,? 14 Dec/ });
+  await monday.getByRole('button', { name: 'Delete TikTok' }).click();
+  await page.getByRole('button', { name: 'Confirm delete' }).click();
+  await expect(monday.getByText('TikTok')).toHaveCount(0);
+
+  // History of a deleted app on another day is kept.
+  await chart.getByRole('button', { name: /Sunday,? 13 Dec: 80 minutes/ }).click();
+  const sunday = page.getByRole('region', { name: /Social apps on Sunday,? 13 Dec/ });
+  await expect(sunday.getByLabel(/YouTube minutes on/)).toHaveValue('80');
+
+  await page.reload();
+  await openScreenTime(page);
+  const saved = await page.evaluate(() =>
+    JSON.parse(localStorage.getItem('mizan.preview.screen-time.v1'))
+  );
+  expect(saved.apps).toEqual([]);
+  expect(saved.removedApps).toBeUndefined();
+  expect(saved.totals['2026-12-13']).toBe(80);
+});
+
+test('Screen time and Expenses fields stay inside their cards on a phone (BUG-051, BUG-052)', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.clock.setFixedTime(new Date(2026, 11, 15, 12));
+  await page.goto('/dashboard');
+  await openScreenTime(page);
+  await page.getByLabel('App name').fill('Instagram');
+  await page.getByRole('button', { name: 'Add app' }).click();
+  const inside = async (field, card) => {
+    const f = await field.boundingBox();
+    const c = await card.boundingBox();
+    expect(f.x).toBeGreaterThanOrEqual(c.x);
+    expect(f.x + f.width).toBeLessThanOrEqual(c.x + c.width + 0.5);
+  };
+  await inside(
+    page.getByLabel('Phone off at'),
+    page.getByRole('region', { name: 'Today’s screen time' })
+  );
+
+  // The day switch: arrows on one row with the date, "Back to today" on its own full row.
+  await page.getByRole('button', { name: 'Previous day' }).click();
+  const prev = await page.getByRole('button', { name: 'Previous day' }).boundingBox();
+  const next = await page.getByRole('button', { name: 'Next day' }).boundingBox();
+  const back = await page.getByRole('button', { name: 'Back to today' }).boundingBox();
+  expect(Math.abs(prev.y - next.y)).toBeLessThan(1);
+  expect(back.y).toBeGreaterThan(prev.y + prev.height - 1);
+  expect(back.width).toBeGreaterThan(next.x + next.width - prev.x - 2);
+
+  await page.goto('/dashboard?view=finance');
+  await expect(page.getByLabel('Date', { exact: true }).first()).toBeVisible();
+  const date = page.getByLabel('Date', { exact: true }).first();
+  await inside(date, date.locator('xpath=ancestor::form[1]'));
 });
