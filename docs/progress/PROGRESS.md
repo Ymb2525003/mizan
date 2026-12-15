@@ -1,5 +1,9 @@
 # Progress
 
+## Screen time typed minutes (2026-12-15)
+
+BUG-048, branch `claude/screen-time-edit-minutes`: the minutes are a number box (`typeMinutes` in `screen-time-editor.tsx`, styles `.screen-minutes` in `globals.css`); it reuses `adjustApp`, so today and earlier days keep their existing limits and history rules. Earlier days get × (Clear) for apps with minutes. Milestone 011 marked Complete after the live check of PR #30. Checks: see the pull request.
+
 ## Getting-started checklist (2026-12-15, milestone 011 part B)
 
 Branch `claude/getting-started`. New: `getting-started.tsx` + `getting-started.css` (checklist, all-set card, hidden note); rules in `app/dashboard/_lib/welcome.ts` (`CHECKLIST_STEPS`, `stepsDoneNow`, `checklistOn`); state in the same `mizan.preview.welcome.v1` record as times (`list.start`, `hidden`, `shown`, `closed`, `done.<step>`), so the merge across devices still works. `dashboard-shell.tsx` checks the data once a second while the list is on and records new ticks; Today shows it through a `todayChecklist` prop. Settings has **Show getting-started checklist**. Fixes BUG-047. Checked at 1440×900 and 390×844 in light and dark next to the mockup. Checks: see the pull request.

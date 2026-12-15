@@ -230,6 +230,19 @@ export default function ScreenTimeEditor() {
     });
   }
 
+  /** Typed minutes (BUG-048): set the value at once instead of tapping ± many times. */
+  function typeMinutes(app: ScreenApp, input: HTMLInputElement) {
+    const value = Number(input.value);
+    if (input.value.trim() === '' || !Number.isInteger(value) || value < 0 || value > 1440) {
+      input.value = String(app.minutes);
+      setError('Minutes must be a whole number from 0 to 1440.');
+      return;
+    }
+    if (value === app.minutes) return;
+    setError('');
+    adjustApp(app, value - app.minutes);
+  }
+
   function updateLimit(value: string) {
     setLimitDraft(value);
     const limit = Number(value);
@@ -340,7 +353,7 @@ export default function ScreenTimeEditor() {
             <section className="life-card screen-apps" aria-labelledby="screen-apps-heading">
               <header className="life-split">
                 <h2 id="screen-apps-heading">Social apps {past ? 'on ' + shownName : 'today'}</h2>
-                <p>Tap ± to log 5 minutes</p>
+                <p>Tap ± for 5 minutes, or type the minutes</p>
               </header>
               <div className="screen-day-switch">
                 <button
@@ -398,11 +411,23 @@ export default function ScreenTimeEditor() {
                         >
                           −
                         </button>
-                        <output
-                          aria-label={`${app.name} minutes ${past ? 'on ' + shownName : 'today'}`}
-                        >
-                          {app.minutes}m
-                        </output>
+                        <span className="screen-minutes">
+                          <input
+                            key={`${shownDay}-${app.id}-${app.minutes}`}
+                            type="number"
+                            inputMode="numeric"
+                            min={0}
+                            max={1440}
+                            step={1}
+                            defaultValue={app.minutes}
+                            aria-label={`${app.name} minutes ${past ? 'on ' + shownName : 'today'}`}
+                            onBlur={event => typeMinutes(app, event.currentTarget)}
+                            onKeyDown={event => {
+                              if (event.key === 'Enter') event.currentTarget.blur();
+                            }}
+                          />
+                          <span aria-hidden="true">m</span>
+                        </span>
                         <button
                           type="button"
                           aria-label={`Five minutes more for ${app.name}`}
@@ -412,7 +437,22 @@ export default function ScreenTimeEditor() {
                           +
                         </button>
                       </div>
-                      {!past && (
+                      {past ? (
+                        app.minutes > 0 && (
+                          <button
+                            className="plan-icon-button"
+                            type="button"
+                            aria-label={`Clear ${app.name} on ${shownName}`}
+                            onClick={() => {
+                              setError('');
+                              adjustApp(app, -app.minutes);
+                              setMessage(`${app.name} cleared on ${shownName}.`);
+                            }}
+                          >
+                            ×
+                          </button>
+                        )
+                      ) : (
                         <button
                           className="plan-icon-button"
                           type="button"

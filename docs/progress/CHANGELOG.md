@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Screen time: type the minutes (2026-12-15, BUG-048)
+- The minutes next to each app can now be typed (tap the number), today and on earlier days, instead of tapping ± five minutes at a time.
+- On an earlier day, × clears an app's minutes for that day only. Today and other days are not changed.
+
 ### Getting-started checklist (2026-12-15, milestone 011 part B)
 - Today shows **Get started with Mizan**: five small first steps (add a task, check in a habit, log an expense, make a task repeat, try dark mode). Each ticks itself when you really do it; **Show me** opens the right place. Dark mode already on counts as done.
 - **Hide** removes it on every device; Settings → Getting started → **Show getting-started checklist** brings it back with its ticks.

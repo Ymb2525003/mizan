@@ -293,7 +293,7 @@ test('a missed day can be filled in later from the day switch or the chart (BUG-
   // Yesterday was missed: go back one day and log 10 minutes.
   await page.getByRole('button', { name: 'Previous day' }).click();
   const apps = page.getByRole('region', { name: /Social apps on Wednesday,? 2 Dec/ });
-  await expect(apps.getByText('0m', { exact: true })).toBeVisible();
+  await expect(apps.getByLabel(/whole phone minutes on/)).toHaveValue('0');
   await expect(apps.getByRole('button', { name: 'Delete whole phone' })).toHaveCount(0);
   await apps.getByRole('button', { name: 'Five minutes more for whole phone' }).click();
   await apps.getByRole('button', { name: 'Five minutes more for whole phone' }).click();
@@ -321,4 +321,61 @@ test('a missed day can be filled in later from the day switch or the chart (BUG-
     { id: 'phone', name: 'whole phone', minutes: 10 },
   ]);
   expect(saved.totals['2026-11-29']).toBe(85);
+});
+
+test('minutes can be typed, and an app used only on an earlier day can be changed or cleared there (BUG-048)', async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date(2026, 11, 15, 12));
+  await page.addInitScript(() => {
+    if (!localStorage.getItem('mizan.preview.screen-time.v1'))
+      localStorage.setItem(
+        'mizan.preview.screen-time.v1',
+        JSON.stringify({
+          day: '2026-12-15',
+          limit: 180,
+          bedtime: '22:30',
+          apps: [{ id: 'ig', name: 'indtgrsm', minutes: 0 }],
+          totals: { '2026-12-14': 315 },
+          appHistory: { '2026-12-14': [{ id: 'phone', name: 'whole phone', minutes: 315 }] },
+        })
+      );
+  });
+  await page.goto('/dashboard');
+  await openScreenTime(page);
+  const chart = page.getByRole('region', { name: 'Last 7 days' });
+
+  // Today: type the minutes instead of tapping + many times.
+  const today = page.getByRole('region', { name: 'Social apps today' });
+  await today.getByLabel('indtgrsm minutes today').fill('45');
+  await today.getByLabel('indtgrsm minutes today').press('Enter');
+  await expect(chart.getByLabel('Today: 45 minutes')).toBeVisible();
+
+  // Monday: "whole phone" is no longer tracked but can still be changed and cleared there.
+  await chart.getByRole('button', { name: /Monday,? 14 Dec: 315 minutes/ }).click();
+  const monday = page.getByRole('region', { name: /Social apps on Monday,? 14 Dec/ });
+  const phone = monday.getByLabel(/whole phone minutes on/);
+  await expect(phone).toHaveValue('315');
+  await phone.fill('240');
+  await phone.press('Enter');
+  await expect(chart.getByLabel(/Monday,? 14 Dec: 240 minutes/)).toBeVisible();
+
+  // A wrong value is refused and the old value comes back.
+  await phone.fill('5000');
+  await phone.press('Enter');
+  await expect(page.getByText('Minutes must be a whole number from 0 to 1440.')).toBeVisible();
+  await expect(phone).toHaveValue('240');
+
+  await monday.getByRole('button', { name: /Clear whole phone on Monday,? 14 Dec/ }).click();
+  await expect(chart.getByLabel(/Monday,? 14 Dec: 0 minutes/)).toBeVisible();
+  await expect(monday.getByText('whole phone')).toHaveCount(0);
+  await expect(chart.getByLabel('Today: 45 minutes')).toBeVisible();
+
+  await page.reload();
+  await openScreenTime(page);
+  const saved = await page.evaluate(() =>
+    JSON.parse(localStorage.getItem('mizan.preview.screen-time.v1'))
+  );
+  expect(saved.totals['2026-12-14']).toBeUndefined();
+  expect(saved.apps).toEqual([{ id: 'ig', name: 'indtgrsm', minutes: 45 }]);
 });
