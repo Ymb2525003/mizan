@@ -55,12 +55,15 @@ export default function PlanWorkspace({
   setCommandOpen,
   greetingName,
   todayBanner,
+  todayChecklist,
 }: {
   view: PlanView | null;
   areas: { view: View; label: string }[];
   greetingName: string;
   /** Shown above Today's heading (the NEW bar of milestone 011). */
   todayBanner?: ReactNode;
+  /** The getting-started checklist; it gets a way to open the task form for its "Show me". */
+  todayChecklist?: (addTask: () => void) => ReactNode;
   openView: (view: View) => void;
   onTaskCount: (count: number) => void;
   commandOpen: boolean;
@@ -438,7 +441,14 @@ export default function PlanWorkspace({
       </section>
     ) : (
       {
-        today: () => <TodayView tools={tools} greetingName={greetingName} banner={todayBanner} />,
+        today: () => (
+          <TodayView
+            tools={tools}
+            greetingName={greetingName}
+            banner={todayBanner}
+            checklist={todayChecklist}
+          />
+        ),
         week: () => (
           <WeekView
             tools={tools}

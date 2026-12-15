@@ -1,0 +1,280 @@
+/* Milestone 011: the getting-started checklist on Today. Tiles on desktop, a list on phones. */
+.mizan-dashboard .getting-started {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  box-shadow: var(--shadow);
+  margin-bottom: var(--plan-gap);
+  padding: 22px 24px;
+}
+.mizan-dashboard .getting-started header {
+  align-items: center;
+  display: flex;
+  gap: 16px;
+}
+.mizan-dashboard .getting-started h2 {
+  font-size: 18px;
+  font-weight: 800;
+  margin: 0;
+}
+.mizan-dashboard .getting-started-count {
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.mizan-dashboard .getting-started-bar {
+  background: var(--track);
+  border-radius: 6px;
+  display: block;
+  flex: 1;
+  height: 6px;
+  overflow: hidden;
+}
+.mizan-dashboard .getting-started-bar em {
+  background: var(--accent);
+  display: block;
+  height: 100%;
+}
+.mizan-dashboard .getting-started button {
+  cursor: pointer;
+  font-family: inherit;
+}
+.mizan-dashboard .getting-started-hide {
+  background: transparent;
+  border: 0;
+  color: var(--dashmuted);
+  font-size: 14px;
+  font-weight: 700;
+  min-height: 44px;
+  padding: 0 8px;
+}
+.mizan-dashboard .getting-started ul {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  list-style: none;
+  margin: 16px 0 0;
+  padding: 0;
+}
+.mizan-dashboard .getting-started li {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 16px;
+}
+.mizan-dashboard .getting-started li.done {
+  background: var(--accent-soft);
+  border-color: transparent;
+}
+.mizan-dashboard .getting-started-box {
+  align-items: center;
+  border: 2px solid #8a8178;
+  border-radius: 8px;
+  display: inline-flex;
+  flex: none;
+  height: 26px;
+  justify-content: center;
+  width: 26px;
+}
+.mizan-dashboard .getting-started li.done .getting-started-box {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+.mizan-dashboard .getting-started li strong {
+  font-size: 15px;
+}
+.mizan-dashboard .getting-started li.done strong {
+  color: var(--dashmuted);
+  text-decoration: line-through;
+}
+.mizan-dashboard .getting-started-state {
+  color: var(--dashmuted);
+  font-size: 13px;
+}
+.mizan-dashboard .getting-started-show {
+  align-self: flex-start;
+  background: transparent;
+  border: 0;
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 700;
+  margin-top: auto;
+  min-height: 44px;
+  padding: 0;
+}
+.mizan-dashboard .getting-started :is(button):focus-visible,
+.mizan-dashboard .getting-started-hidden button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+@media (max-width: 1100px) {
+  .mizan-dashboard .getting-started ul {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* Phone: a plain list, Hide at the bottom. */
+@media (max-width: 760px) {
+  .mizan-dashboard .getting-started {
+    align-items: center;
+    display: grid;
+    gap: 0 12px;
+    grid-template-areas: 'title count' 'bar bar' 'list list' 'hide hide';
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: 18px 18px 6px;
+  }
+  .mizan-dashboard .getting-started header {
+    display: contents;
+  }
+  .mizan-dashboard .getting-started h2 {
+    font-size: 17px;
+    grid-area: title;
+  }
+  .mizan-dashboard .getting-started-count {
+    grid-area: count;
+  }
+  .mizan-dashboard .getting-started-bar {
+    grid-area: bar;
+    margin: 12px 0 6px;
+  }
+  .mizan-dashboard .getting-started-hide {
+    grid-area: hide;
+    justify-self: end;
+  }
+  .mizan-dashboard .getting-started ul {
+    display: block;
+    grid-area: list;
+    margin: 0;
+  }
+  .mizan-dashboard .getting-started li,
+  .mizan-dashboard .getting-started li.done {
+    align-items: center;
+    background: none;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    border-radius: 0;
+    flex-direction: row;
+    gap: 12px;
+    min-height: 52px;
+    padding: 4px 0;
+  }
+  .mizan-dashboard .getting-started-box {
+    height: 22px;
+    width: 22px;
+  }
+  .mizan-dashboard .getting-started li strong {
+    flex: 1;
+  }
+  .mizan-dashboard .getting-started-show {
+    align-self: center;
+    margin: 0;
+    padding: 0 4px;
+  }
+  .mizan-dashboard .getting-started-show span {
+    display: none;
+  }
+}
+
+/* All five done. Brand green in both themes, like the NEW bar. */
+.mizan-dashboard .getting-started-done {
+  background: #143f32;
+  border-radius: 20px;
+  color: #fff9e8;
+  margin-bottom: var(--plan-gap);
+  overflow: hidden;
+  padding: 22px;
+  position: relative;
+}
+.getting-started-dots i {
+  border-radius: 50%;
+  position: absolute;
+}
+.getting-started-dots i:nth-child(1) {
+  background: #ff8a52;
+  height: 10px;
+  right: 26px;
+  top: 18px;
+  width: 10px;
+}
+.getting-started-dots i:nth-child(2) {
+  background: #fff9e8;
+  height: 7px;
+  right: 60px;
+  top: 44px;
+  width: 7px;
+}
+.getting-started-dots i:nth-child(3) {
+  background: #ee90a3;
+  border-radius: 2px;
+  height: 6px;
+  right: 22px;
+  top: 70px;
+  width: 6px;
+}
+.mizan-dashboard .getting-started-done .getting-started-eyebrow {
+  color: #b8d4c6;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  margin: 0;
+  text-transform: uppercase;
+}
+.mizan-dashboard .getting-started-done h2 {
+  font-size: 22px;
+  margin: 8px 0 6px;
+}
+.mizan-dashboard .getting-started-done p:not(.getting-started-eyebrow) {
+  color: #dbe7e0;
+  font-size: 14px;
+  line-height: 1.5;
+  margin: 0 0 14px;
+}
+.mizan-dashboard .getting-started-done div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.mizan-dashboard .getting-started-done button {
+  border-radius: 12px;
+  cursor: pointer;
+  font-family: inherit;
+  font-weight: 700;
+  min-height: 44px;
+}
+.mizan-dashboard .getting-started-close {
+  background: #fff9e8;
+  border: 0;
+  color: #143f32;
+  padding: 0 18px;
+}
+.mizan-dashboard .getting-started-replay {
+  background: transparent;
+  border: 1px solid rgb(255 249 232 / 40%);
+  color: #fff9e8;
+  padding: 0 14px;
+}
+.mizan-dashboard .getting-started-done button:focus-visible {
+  outline: 2px solid #fff9e8;
+  outline-offset: 2px;
+}
+
+.mizan-dashboard .getting-started-hidden {
+  color: var(--dashmuted);
+  font-size: 13px;
+  margin: 0 0 var(--plan-gap);
+}
+.mizan-dashboard .getting-started-hidden button {
+  background: transparent;
+  border: 0;
+  color: var(--accent);
+  cursor: pointer;
+  font: inherit;
+  font-weight: 700;
+  padding: 0;
+  text-decoration: underline;
+}

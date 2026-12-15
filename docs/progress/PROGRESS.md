@@ -1,5 +1,9 @@
 # Progress
 
+## Getting-started checklist (2026-12-15, milestone 011 part B)
+
+Branch `claude/getting-started`. New: `getting-started.tsx` + `getting-started.css` (checklist, all-set card, hidden note); rules in `app/dashboard/_lib/welcome.ts` (`CHECKLIST_STEPS`, `stepsDoneNow`, `checklistOn`); state in the same `mizan.preview.welcome.v1` record as times (`list.start`, `hidden`, `shown`, `closed`, `done.<step>`), so the merge across devices still works. `dashboard-shell.tsx` checks the data once a second while the list is on and records new ticks; Today shows it through a `todayChecklist` prop. Settings has **Show getting-started checklist**. Fixes BUG-047. Checked at 1440×900 and 390×844 in light and dark next to the mockup. Checks: see the pull request.
+
 ## Screen time past days (2026-12-15)
 
 BUG-046, branch `claude/screen-time-past-days`: earlier days can be filled in. Logic in `app/dashboard/_lib/screen-time.ts` (`appsOnDay`, `changePastMinutes`, up to `PAST_DAYS` = 365 back), screen in `screen-time-editor.tsx`, styles in `globals.css`. Saved in the existing `totals` and `appHistory`, so no data change. Checks: see the pull request.

@@ -6,10 +6,13 @@ import { FINANCE_KEY } from '../../app/dashboard/_lib/finance';
 import { SETTINGS_KEY, THEME_KEY } from '../../app/dashboard/_lib/settings';
 import type { StoredSection } from '../../app/_lib/planner-keys';
 import { openAccount, pushSection, SYNC_BACKUP_KEY } from '../../app/dashboard/_lib/sync';
+import { PLAN_KEY } from '../../app/dashboard/_lib/plan';
 import {
+  checklistOn,
   hasPlannerData,
   mergeWelcome,
   readWelcome,
+  stepsDoneNow,
   WELCOME_KEY,
   welcomeStart,
 } from '../../app/dashboard/_lib/welcome';
@@ -43,7 +46,10 @@ test('two welcome copies merge to the later time of each field, in either order'
   assert.deepEqual(JSON.parse(mergeWelcome(a, b)!), { bar: 7, tour: 5 });
   assert.equal(mergeWelcome(null, null), null);
   assert.deepEqual(JSON.parse(mergeWelcome('not json', a)!), { tour: 5 });
-  assert.deepEqual(readWelcome('{"tour":"x","bar":2}'), { tour: undefined, bar: 2 });
+  const read = readWelcome('{"tour":"x","bar":2,"list":{"done":{"task":3,"nope":4}}}');
+  assert.equal(read.tour, undefined);
+  assert.equal(read.bar, 2);
+  assert.deepEqual(read.list?.done, { task: 3 });
 });
 
 test('only tasks, events, habits and money count as existing data', () => {
@@ -89,4 +95,58 @@ test('a welcome copy changed on another device merges instead of conflicting', a
   assert.equal(await pushSection(WELCOME_KEY), 'saved');
   assert.equal(store.getItem(WELCOME_KEY), '{"bar":2,"tour":8}');
   assert.equal(sections.get(WELCOME_KEY)?.version, 3);
+});
+
+test('tasks, events and habits in the planner count as existing data (BUG-047)', () => {
+  const plan = (data: object) => (key: string) =>
+    key === PLAN_KEY
+      ? JSON.stringify({ v: 1, tasks: [], events: [], habits: [], avoidance: [], ...data })
+      : null;
+  assert.equal(hasPlannerData(plan({})), false);
+  assert.equal(hasPlannerData(plan({ tasks: [{ id: 't' }] })), true);
+  assert.equal(hasPlannerData(plan({ events: [{ id: 'e' }] })), true);
+  assert.equal(hasPlannerData(plan({ avoidance: [{ id: 'h' }] })), true);
+});
+
+test('checklist steps come from the planner data, and dark mode already on counts', () => {
+  const data: Record<string, string> = {
+    [PLAN_KEY]: JSON.stringify({
+      v: 1,
+      tasks: [{ id: 'a' }, { id: 'b', repeat: { every: 'weekly' } }],
+      events: [],
+      habits: [{ id: 'h', days: {} }],
+      avoidance: [{ id: 'x', days: { '2026-12-15': true } }],
+    }),
+    [FINANCE_KEY]: '{"categories":[],"expenses":[]}',
+    [THEME_KEY]: 'dark',
+  };
+  assert.deepEqual(
+    stepsDoneNow(key => data[key] ?? null),
+    ['task', 'habit', 'repeat', 'dark']
+  );
+  assert.deepEqual(
+    stepsDoneNow(() => null),
+    []
+  );
+  assert.deepEqual(
+    stepsDoneNow(() => 'not json'),
+    []
+  );
+});
+
+test('the checklist is on after the cards or Show, and off after a later Hide or Close', () => {
+  assert.equal(checklistOn({}), false);
+  assert.equal(checklistOn({ tour: 5 }), true);
+  assert.equal(checklistOn({ tour: 5, list: { start: 5, hidden: 6 } }), false);
+  // A later replay of the cards does not bring a hidden checklist back.
+  assert.equal(checklistOn({ tour: 9, list: { start: 5, hidden: 6 } }), false);
+  assert.equal(checklistOn({ tour: 9, list: { start: 5, hidden: 6, shown: 7 } }), true);
+  assert.equal(checklistOn({ list: { shown: 7, closed: 8 } }), false);
+  assert.equal(checklistOn({ bar: 3 }), false);
+  // Ticks and Hide from two devices merge.
+  const merged = readWelcome(
+    mergeWelcome('{"list":{"done":{"task":1},"hidden":4}}', '{"list":{"done":{"dark":2}}}')
+  );
+  assert.deepEqual(merged.list?.done, { task: 1, dark: 2 });
+  assert.equal(merged.list?.hidden, 4);
 });
