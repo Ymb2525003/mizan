@@ -21,7 +21,8 @@
     ".next/dev/types/**/*.ts",
     "app/**/*.ts",
     "app/**/*.tsx",
-    "proxy.ts"
+    "proxy.ts",
+    "tests/unit/**/*.ts"
   ],
   "exclude": ["node_modules"]
 }

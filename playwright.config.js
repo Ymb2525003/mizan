@@ -20,6 +20,8 @@ module.exports = defineConfig({
       MIZAN_MAIL_OUTBOX: 'database',
     },
   },
+  // Fast logic tests in tests/unit run with Node's test runner (npm run test:unit), not in the browser.
+  testIgnore: '**/unit/**',
   fullyParallel: true,
   // GitHub runners have 2 cores; 4 workers caused random timeouts there.
   workers: process.env.CI ? 2 : 4,
