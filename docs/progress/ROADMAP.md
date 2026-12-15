@@ -54,3 +54,5 @@ The Debt checkpoint was pushed and verified at `9b0adbe`. The financial import c
 Post-launch QA (2026-12-10): a gstack `/qa-only` pass on the live site found one cosmetic bug, BUG-044, now fixed. No milestone changes.
 
 Code quality (2026-12-15): formatting, unit tests (sync included), Dependabot, legacy folder and a first split of the planner screen (DEBT-011, DEBT-012). No milestone changes.
+
+Project clean-up (2026-12-15): README, package name and licence, `CODEX.md` merged into `AGENTS.md`, original standalone planner removed (DEBT-013). No milestone changes. The roadmap line "The existing browser app and its local data remain available" now means users' own copies of the original planner: its exports can still be imported.

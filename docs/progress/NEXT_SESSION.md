@@ -1,6 +1,8 @@
 # Next session
 
-**Code quality (2026-12-15):** run `npm run format` before committing (CI runs `format:check`) and `npm run test:unit` for the fast logic tests in `tests/unit` (Playwright ignores that folder); `tests/unit/sync.test.ts` shows how to test code that uses localStorage and fetch. Dependabot opens update pull requests: merge them only when CI passes. The original standalone planner now lives in `legacy/` (see its README). Put new pure logic in `app/dashboard/_lib` and give it a unit test. Next refactor, when those screens are next changed: split `plan-workspace.tsx` and `finance-editor.tsx` into one component per view. The live site's functions must stay in Singapore (`sin1`, next to Atlas); check with the `x-vercel-id` header.
+**Clean-up (2026-12-15):** the project now has a README; licence is all rights reserved (`UNLICENSED`). Put new screenshots in pull requests, not the repository. Planned next, one pull request each: (1) storage safety: a 5 MB total per account (store each section's size when saved; sections saved earlier get theirs worked out in the same query) and at most 5 sign-ups an hour per network; the owner adds an Atlas storage alert at 80% if the plan offers it; (2) sign-in form visible on phones without scrolling (the email field starts at about 904 px on a 390×844 phone); (3) split `plan-workspace.tsx` into one file per view. Confirm the Atlas plan with the owner before writing database sizes as fact.
+
+**Code quality (2026-12-15):** run `npm run format` before committing (CI runs `format:check`) and `npm run test:unit` for the fast logic tests in `tests/unit` (Playwright ignores that folder); `tests/unit/sync.test.ts` shows how to test code that uses localStorage and fetch. Dependabot opens update pull requests: merge them only when CI passes. The original standalone planner was removed from the repository (it is still in Git history before the clean-up pull request); the Import legacy buttons are covered by their own tests. Put new pure logic in `app/dashboard/_lib` and give it a unit test. Next refactor, when those screens are next changed: split `plan-workspace.tsx` and `finance-editor.tsx` into one component per view. The live site's functions must stay in Singapore (`sin1`, next to Atlas); check with the `x-vercel-id` header.
 
 **Milestone 010 (repeating tasks) is In review** on branch `claude/repeating-tasks`. Mark it Complete (10 of 10) when CI passes, its PR is merged and the owner has tried it on the live site. Repeat rules live on the task (`repeat` in `app/dashboard/_lib/plan.ts`); any new place that lists tasks must use `tasksOnDay` or `repeatingBetween`, not `plan.tasks` directly, or repeating tasks show only on their first day.
 
@@ -52,7 +54,7 @@ The weekly redesign uses native date checkboxes. Upcoming dates in the displayed
 
 Work in the existing Mizan project at `C:\Users\HP\OneDrive\المستندات\ChatGPT\planning system`. Focus this pass on Today, Week planner, Calendar, Tasks, and Habits. Keep other menu sections and backend work out of scope.
 
-Before editing, read `AGENTS.md`, `CODEX.md`, and every file in `docs/progress/`. Inspect Git status and the running app. Preserve existing files, uncommitted work, and all legacy and Next.js browser data. Keep their stores separate and use isolated browser data for testing.
+Before editing, read `AGENTS.md` and every file in `docs/progress/`. Inspect Git status and the running app. Preserve existing files, uncommitted work, and all legacy and Next.js browser data. Keep their stores separate and use isolated browser data for testing.
 
 Compare the current Plan UI, buttons, and interactions with `LifePulse-source.zip`, the original `index.html` and `planner.js`, `Mizan-artifact.html`, and the screenshots in `docs/reference/legacy-screenshots/`. Use the following screenshots as the dark design target, including their spacing, typography, card layout, and control states:
 
@@ -70,7 +72,7 @@ Run applicable checks, capture updated screenshots, and show a working local pre
 
 ## Existing checkpoint notes
 
-1. Read `AGENTS.md`, `CODEX.md`, and all `docs/progress/` records; inspect Git status and `origin/codex/dark-plan-reference`.
+1. Read `AGENTS.md` and all `docs/progress/` records; inspect Git status and `origin/codex/dark-plan-reference`.
 2. Review the 2026-11-30 dark Week/Settings checkpoint and four committed screenshots against the supplied screenshots and ZIP. Desktop and phone were inspected; remaining Plan details, demo profile, and preview-only currency behavior still need work.
    The user's later Week overflow screenshot is addressed by BUG-012; inspect `2026-11-30-week-fix.png` and keep the six-test responsive regression coverage when changing card typography or row layout.
    The Today description overflow is addressed by BUG-013; inspect `2026-11-30-today-fix.png` and preserve long-text row coverage at desktop and phone widths.

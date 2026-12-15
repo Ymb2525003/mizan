@@ -1,5 +1,3 @@
-# The original standalone planner stays as it was (see legacy/README.md).
-legacy/
 # Generated, vendored or prose.
 .next/
 node_modules/
