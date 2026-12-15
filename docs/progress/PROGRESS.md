@@ -1,5 +1,9 @@
 # Progress
 
+## Planner screen split (2026-12-15)
+
+DEBT-014, branch `claude/split-plan-workspace`: `plan-workspace.tsx` split into one file per Plan screen (1,556 → 564 lines; largest new file `plan-habits.tsx`, 327 lines). Each moved block was checked to match the original apart from spacing. Checks: format, lint, typecheck, 36 unit, 3 integration, build, 283 browser tests (2 workers, as in CI).
+
 ## Phone sign-in (2026-12-15)
 
 BUG-045, branch `claude/phone-sign-in`: the phone sign-in form is on the first screen (email box from 904 px to 493 px). CSS only, in `app/sign-in-scene.css` (760 px and below); `DESIGN.md` updated. Checks: format, lint, typecheck, 36 unit, 3 integration, build, 283 browser tests (3 new) with 2 workers as in CI. With 4 workers locally, two planner tests (Habits, Sadaqah to Expenses) failed once each under load and passed 5 times out of 5 alone; not related to this change.
