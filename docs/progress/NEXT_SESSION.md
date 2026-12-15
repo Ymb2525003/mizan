@@ -1,8 +1,10 @@
 # Next session
 
+**Screen time typed minutes (2026-12-15, BUG-048):** the minutes are an `<input type="number">` keyed by day, app and value, so it resets after every change; tests find it by label (`<app> minutes today` / `<app> minutes on <day>`), not by the text `0m`.
+
 **Screen time past days (2026-12-15, BUG-046):** an earlier day is edited with `changePastMinutes` (it keeps `totals[day]` equal to the sum of `appHistory[day]`, which `readScreenTime` checks). Days that only have a total show it as an “Other” app.
 
-**Milestone 011 part B (checklist) is In review** on branch `claude/getting-started` (part A merged in PR #28). Once merged and checked live, mark 011 Complete in ROADMAP (11 of 11). The checklist is on when `max(list.start ?? tour, list.shown)` is later than `max(hidden, closed)`; a tick is a time in `list.done`. Test accounts from `tests/fixtures.js` have `{"tour":1}`, so the checklist shows on their Today: name progress bars (`getByRole('progressbar', { name: … })`). `Food` is a default expense category, so a test cannot add it again.
+**Milestone 011 is Complete** (PRs #28, #30; checked live 2026-12-15). The checklist is on when `max(list.start ?? tour, list.shown)` is later than `max(hidden, closed)`; a tick is a time in `list.done`. Test accounts from `tests/fixtures.js` have `{"tour":1}`, so the checklist shows on their Today: name progress bars (`getByRole('progressbar', { name: … })`). `Food` is a default expense category, so a test cannot add it again.
 
 **Updates (2026-12-15):** CI uses Node.js 26 like the live site. Dependabot ignores TypeScript 7 and ESLint 10 (see CHANGELOG); to try them again later, comment `@dependabot unignore typescript` or `@dependabot unignore eslint` on a Dependabot pull request, or open the PR by hand, once `typescript-eslint` and `eslint-config-next` support them.
 
