@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import ProjectEditor from './project-editor';
+import { CategoryChip, CategorySelect, PlanHeader, Trash } from './plan-parts';
+import { categories, ordered, parseQuick, streak } from '../_lib/quick-add';
 import Modal from './planner-dialog';
 import { FieldMessage, fieldProps, useFieldError, type FieldError } from './use-field-error';
 import type { View } from './dashboard-shell';
@@ -37,16 +39,7 @@ import {
 } from 'lucide-react';
 
 export type PlanView = 'today' | 'week' | 'calendar' | 'tasks' | 'habits' | 'projects';
-const blankTask = { title: '', date: '', time: '', tag: 'Uncategorized', description: '' };
-const ordered = <T extends { date: string; time: string; title?: string }>(items: T[]) =>
-  [...items].sort(
-    (a, b) =>
-      a.date.localeCompare(b.date) ||
-      (a.time || '99:99').localeCompare(b.time || '99:99') ||
-      (a.title || '').localeCompare(b.title || '')
-  );
 
-const categories = ['Work', 'Health', 'Soul', 'Money', 'Screen', 'Personal', 'Uncategorized'];
 const habitCategories = categories.filter(category => category !== 'Money');
 const filters = [
   ['all', 'All'],
@@ -72,138 +65,6 @@ type Editor =
   | { kind: 'event'; date: string; item?: Event }
   | { kind: HabitKind; item: Habit }
   | { kind: 'delete'; collection: keyof Omit<Plan, 'v'>; id: string; name: string };
-
-function PlanHeader({
-  label,
-  title,
-  children,
-}: {
-  label: string;
-  title: string;
-  children: ReactNode;
-}) {
-  return (
-    <header className="plan-header">
-      <div>
-        <p>{label}</p>
-        <h1>{title}</h1>
-      </div>
-      {children}
-    </header>
-  );
-}
-
-function CategorySelect({
-  value,
-  label = 'Category',
-  options = categories,
-}: {
-  value: string;
-  label?: string;
-  options?: string[];
-}) {
-  return (
-    <select name="category" aria-label={label} defaultValue={value}>
-      {options.map(category => (
-        <option key={category}>{category}</option>
-      ))}
-      {!options.includes(value) && <option>{value}</option>}
-    </select>
-  );
-}
-
-function CategoryChip({ category }: { category: string }) {
-  return (
-    <span className="plan-chip" data-category={category}>
-      {category}
-    </span>
-  );
-}
-
-function Trash() {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.6"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M3 4h18M9 4V3a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v1M5 7v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7" />
-    </svg>
-  );
-}
-
-function streak(habit: Habit, date: string) {
-  let day = habit.days[date] ? date : addDays(date, -1);
-  let count = 0;
-  while (habit.days[day]) {
-    count++;
-    day = addDays(day, -1);
-  }
-  return count;
-}
-
-function parseQuick(value: string, date: string) {
-  let time = '';
-  let duration = 30;
-  let tag = blankTask.tag;
-  const aliases = new Map([
-    ['gym', 'Health'],
-    ['fitness', 'Health'],
-    ['spirit', 'Soul'],
-    ['finance', 'Money'],
-  ]);
-  const focus = /(?:^|\s)!(?=\s|$)/.test(value);
-  const tomorrow = /(?:^|\s)tomorrow(?=\s|$)/i.test(value);
-  const title = value
-    .replace(
-      /(?:^|\s)@(\d{1,2})(?::(\d{2}))?\s*(am|pm)?(?=\s|$)/i,
-      (match, hour, minute = '00', meridiem) => {
-        const h = Number(hour);
-        if (Number(minute) > 59 || (meridiem ? h < 1 || h > 12 : h > 23)) return match;
-        const normalized = meridiem
-          ? (h % 12) + (meridiem.toLowerCase() === 'pm' ? 12 : 0)
-          : h > 0 && h < 6
-            ? h + 12
-            : h;
-        time = String(normalized).padStart(2, '0') + ':' + minute;
-        return ' ';
-      }
-    )
-    .replace(
-      /(?:^|\s)(\d+(?:\.\d+)?)\s*(hours?|hrs?|h|minutes?|mins?|m)(?=\s|$)/i,
-      (_, number, unit) => {
-        duration = Math.max(
-          5,
-          Math.min(600, Math.round(Number(number) * (/^h/i.test(unit) ? 60 : 1)))
-        );
-        return ' ';
-      }
-    )
-    .replace(/(?:^|\s)#(\w+)(?=\s|$)/i, (match, name: string) => {
-      const category =
-        categories.find(item => item.toLowerCase() === name.toLowerCase()) ??
-        aliases.get(name.toLowerCase());
-      if (!category) return match;
-      tag = category;
-      return ' ';
-    })
-    .replace(/(?:^|\s)(?:tomorrow|!)(?=\s|$)/gi, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-  return {
-    ...blankTask,
-    title,
-    date: tomorrow ? addDays(date, 1) : date,
-    time,
-    duration,
-    tag,
-    focus,
-  };
-}
 
 export default function PlanWorkspace({
   view,
