@@ -18,7 +18,7 @@ Next.js 16, React 19 and TypeScript; Better Auth for accounts; MongoDB (Atlas in
 
 ## Run it locally
 
-You need Node.js 22 and a MongoDB database (a local one or a free Atlas cluster).
+You need Node.js 26 (the version the live site and CI use; 22 or newer works) and a MongoDB database (a local one or a free Atlas cluster).
 
 ```bash
 npm ci

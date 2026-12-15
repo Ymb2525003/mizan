@@ -1,5 +1,7 @@
 # Next session
 
+**Updates (2026-12-15):** CI uses Node.js 26 like the live site. Dependabot ignores TypeScript 7 and ESLint 10 (see CHANGELOG); to try them again later, comment `@dependabot unignore typescript` or `@dependabot unignore eslint` on a Dependabot pull request, or open the PR by hand, once `typescript-eslint` and `eslint-config-next` support them.
+
 **Planner screen split (2026-12-15):** each Plan screen has its own file (`app/dashboard/_components/plan-today.tsx`, `plan-week.tsx`, `plan-calendar.tsx`, `plan-tasks.tsx`, `plan-habits.tsx`); shared helpers come in through `tools` (type `PlanTools` in `plan-types.ts`). Keep state in `plan-workspace.tsx` so views keep their place when you switch. The review's four pull requests are done; next larger file is `finance-editor.tsx`.
 
 **Phone sign-in (2026-12-15):** at 760 px and below the sign-in story is a short banner so the form is on the first screen; `tests/next-entry.spec.js` checks 390×844, 375×667 and 360×640. Watch: two planner tests (`next-dashboard` Plan controls, `next-spirituality` Sadaqah) can fail under heavy local load with 4 workers. 
