@@ -176,22 +176,7 @@ export default function HabitsView({
                             })
                           }
                         >
-                          {avoidance ? (
-                            <svg
-                              className="habit-delete-icon"
-                              aria-hidden="true"
-                              viewBox="0 0 20 20"
-                              fill="none"
-                              stroke="currentColor"
-                              strokeWidth="1.6"
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                            >
-                              <path d="M7 4.5h11v11H7L1.5 10 7 4.5Z M9.5 7.5l5 5m0-5-5 5" />
-                            </svg>
-                          ) : (
-                            <Trash />
-                          )}
+                          <Trash />
                         </button>
                       </div>
                     </td>
