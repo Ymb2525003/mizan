@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Long titles shown in full (2026-12-16, BUG-055)
+- Long task and event titles are no longer cut after two lines with “…” on Today, Week, Tasks, Work & projects and the Calendar day list; the whole title wraps. Notes under a task still show two lines.
+- A long habit name no longer makes the Habits “Longest streak” card very tall.
+
 ### Habits: same delete button for habits to avoid (2026-12-16)
 - Habits to avoid now use the same bin icon and spacing as positive habits (they had a different ⌫-style icon, with no gap next to Edit). Owner request; no change to how it works.
 

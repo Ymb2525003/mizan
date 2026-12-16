@@ -1,5 +1,9 @@
 # Progress
 
+## Long titles (2026-12-16)
+
+BUG-055, branch `claude/long-titles`: `.plan-row-main span` (titles) no longer uses a two-line clamp in `globals.css`; `.plan-row-main small` (notes) keeps it. `.habit-stats small` is clamped to two lines with a `title`. Checked with 200-character titles and a long link at 320, 390, 768, 1024 and 1440 px on Today, Week, Calendar, Tasks, Habits and Work & projects. Checks: see the pull request.
+
 ## Habit delete icon (2026-12-16)
 
 Branch `claude/avoid-habit-mark`: `plan-habits.tsx` uses `Trash` for both lists; removed the custom avoid icon and its `.habit-delete-icon` and `gap: 0` rules from `globals.css`. Checked at 1440×900 and 390×844, light and dark. Checks: see the pull request.

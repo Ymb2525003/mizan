@@ -569,3 +569,80 @@ test('skip to content link is the first stop and jumps to the main content', asy
   await page.keyboard.press('Enter');
   await expect(page.getByRole('main')).toBeFocused();
 });
+
+test('long task, event and habit names can be read in full on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const long = (start, n = 200) =>
+    (start + ' ')
+      .repeat(10)
+      .slice(0, n - 3)
+      .trimEnd() + ' ZQ';
+  const task = long('Prepare the quarterly budget review with the finance team');
+  const event = long('Family dinner at grandmother house with cousins');
+  const habit = long('Read twenty pages of a book before sleep');
+  await page.addInitScript(
+    ([task, event, habit]) => {
+      if (localStorage.getItem('mizan.preview.plan.v1')) return;
+      const d = new Date();
+      const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      localStorage.setItem(
+        'mizan.preview.plan.v1',
+        JSON.stringify({
+          v: 1,
+          tasks: [
+            {
+              id: 't1',
+              title: task,
+              date: day,
+              time: '09:00',
+              tag: 'Work',
+              description: task,
+              done: false,
+            },
+          ],
+          events: [{ id: 'e1', title: event, date: day, time: '18:00', description: '' }],
+          habits: [{ id: 'h1', name: habit, tag: 'Health', days: {} }],
+          avoidance: [],
+        })
+      );
+    },
+    [task, event, habit]
+  );
+  // Is the whole name inside its box, with nothing hidden by a clamp or overflow?
+  const shownInFull = locator =>
+    locator.evaluate(el => {
+      for (let a = el; a && a !== document.body; a = a.parentElement) {
+        const cs = getComputedStyle(a);
+        const hides =
+          /hidden|clip/.test(cs.overflowX + cs.overflowY) || cs.webkitLineClamp !== 'none';
+        if (hides && (a.scrollHeight > a.clientHeight + 1 || a.scrollWidth > a.clientWidth + 1))
+          return false;
+      }
+      return el.getBoundingClientRect().right <= innerWidth;
+    });
+  await page.goto('/dashboard');
+  const main = page.locator('#main-content');
+  for (const [view, names] of [
+    ['/dashboard', [task, event]],
+    ['/dashboard?view=week', [task, event]],
+    ['/dashboard?view=tasks', [task]],
+  ]) {
+    await page.goto(view);
+    for (const name of names) {
+      const title = main.locator('.plan-row-main span').filter({ hasText: name }).first();
+      await expect(title).toBeVisible();
+      expect(await shownInFull(title), `${view}: ${name.slice(0, 20)}`).toBe(true);
+    }
+  }
+  // Notes stay short (two lines); the habit card shows a short name and the matrix the full one.
+  await page.goto('/dashboard');
+  const note = main.locator('.plan-row-main small').first();
+  expect(await shownInFull(note)).toBe(false);
+  await page.goto('/dashboard?view=habits');
+  const card = page.locator('.habit-stats small[title]');
+  await expect(card).toHaveAttribute('title', habit);
+  expect((await card.boundingBox()).height).toBeLessThan(60);
+  expect(
+    await shownInFull(page.getByRole('rowheader').filter({ hasText: habit }).locator('strong'))
+  ).toBe(true);
+});
