@@ -3004,13 +3004,6 @@ button {
 .habit-streak [aria-hidden] {
   font-size: 0.8em;
 }
-.avoidance-habits .habit-actions {
-  gap: 0;
-}
-.mizan-dashboard .habit-actions .habit-delete-icon {
-  height: 44%;
-  width: 44%;
-}
 .mizan-dashboard .avoidance-habits .habit-form input::placeholder {
   color: var(--dashmuted);
   opacity: 1;

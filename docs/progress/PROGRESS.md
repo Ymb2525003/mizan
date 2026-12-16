@@ -1,5 +1,9 @@
 # Progress
 
+## Habit delete icon (2026-12-16)
+
+Branch `claude/avoid-habit-mark`: `plan-habits.tsx` uses `Trash` for both lists; removed the custom avoid icon and its `.habit-delete-icon` and `gap: 0` rules from `globals.css`. Checked at 1440×900 and 390×844, light and dark. Checks: see the pull request.
+
 ## Expenses phone ledger and order (2026-12-15)
 
 BUG-054, branch `claude/expenses-edit-order`: phone layout for `.finance-table` in `finance.css` (grid rows at max-width 700px, explicit table roles in `finance-editor.tsx`); same-day sort uses entry order (`entryOrder`). The finance swipe-hint check in `next-frontend-final.spec.js` was removed because the ledger no longer scrolls. Checks: lint, typecheck, format, build, full Playwright suite locally (303 passed, 2 skipped).

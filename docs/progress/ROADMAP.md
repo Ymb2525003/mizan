@@ -71,3 +71,5 @@ Welcome and getting started (011, 2026-12-15): part A (welcome cards, NEW bar, R
 Welcome and getting started (011, 2026-12-15): part A merged (PR #28); part B (checklist) In review. Fixes BUG-047.
 
 Screen time typed minutes (2026-12-15, BUG-048): milestone 011 marked Complete (PR #30 merged and checked live). No other milestone changes.
+
+Habit delete icon (2026-12-16): habits to avoid use the same bin icon as positive habits. No milestone changes.

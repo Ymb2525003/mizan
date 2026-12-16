@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Habits: same delete button for habits to avoid (2026-12-16)
+- Habits to avoid now use the same bin icon and spacing as positive habits (they had a different ⌫-style icon, with no gap next to Edit). Owner request; no change to how it works.
+
 ### Expenses: edit on a phone, newest first (2026-12-15, BUG-054)
 - On a phone, each expense shows its amount and **Edit** and Delete buttons on screen. No more swiping the table sideways.
 - On the same day, the expense you logged last is at the top. Older days are still below newer days.
