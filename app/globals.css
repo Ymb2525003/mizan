@@ -2386,14 +2386,18 @@ button {
   padding: 0.45em 0;
   text-align: left;
 }
+/* Titles are shown in full (up to 200 characters); notes stay at two lines. */
 .mizan-dashboard .plan-row-main span,
 .mizan-dashboard .plan-row-main small {
-  display: -webkit-box;
+  display: block;
   grid-column: 1;
   grid-row: auto;
   min-width: 0;
-  overflow: hidden;
   overflow-wrap: anywhere;
+}
+.mizan-dashboard .plan-row-main small {
+  display: -webkit-box;
+  overflow: hidden;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
@@ -2818,7 +2822,11 @@ button {
   margin: 0;
 }
 .habit-stats small {
+  display: -webkit-box;
+  overflow: hidden;
   overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 .habit-stats b {
   font-size: clamp(18px, 1.55vw, 30px);

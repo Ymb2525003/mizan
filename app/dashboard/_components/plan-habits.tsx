@@ -295,7 +295,7 @@ export default function HabitsView({
         <section>
           <p>Longest streak</p>
           <b>{longest.days} days</b>
-          {longest.name && <small>{longest.name}</small>}
+          {longest.name && <small title={longest.name}>{longest.name}</small>}
         </section>
         <section>
           <p>Today</p>
