@@ -20,6 +20,7 @@ import {
 } from '../_lib/finance';
 import { legacyExpenses } from '../_lib/legacy-finance';
 import { DEBT_KEY, debtMoneyInMonth, readDebtData, type Debt } from '../_lib/debt';
+import { carriedBalance, debtsOwedAt, lastDay, moneyMoved } from '../_lib/balance';
 import {
   localDate,
   readSpirituality,
@@ -43,7 +44,7 @@ import {
 const linkedCategory = { id: 'spirituality:sadaqah', name: 'Charity', color: 'rose' };
 type LedgerExpense = Expense & { source?: 'spirituality' };
 type FinanceDialog =
-  | { kind: 'income' | 'import' }
+  | { kind: 'income' | 'import' | 'balance' }
   | { kind: 'category'; item?: FinanceCategory }
   | { kind: 'expense'; item: Expense }
   | { kind: 'delete-category'; item: FinanceCategory }
@@ -339,28 +340,63 @@ export default function FinanceEditor({
   const comparison = previousSpent
     ? Math.round(((spent - previousSpent) / previousSpent) * 100)
     : null;
-  const savedIncome = saved.income?.[month];
-  const income =
-    savedIncome !== undefined
-      ? cents(savedIncome)
+  const incomeFor = (target: string) => {
+    const value = saved.income?.[target];
+    return value !== undefined
+      ? cents(value)
       : saved.legacyIncome
         ? cents(saved.legacyIncome.salary) + cents(saved.legacyIncome.allowance)
         : undefined;
+  };
+  const income = incomeFor(month);
   const remaining = income === undefined ? undefined : income - spent;
-  // Balance, like a bank account: what is left from income, plus money that moved
-  // through debts this month (borrowed and paid back to you in, lent and repaid out).
-  const debtMoney = debtMoneyInMonth(debts ?? [], month);
+  // Balance, like a bank account. Once the person sets it ("what my bank shows today") it is
+  // carried from month to month; before that it is this month's income, debts and spending.
+  const debtList = debts ?? [];
+  const balanceStart = saved.balanceStart;
+  const carried = carriedBalance(balanceStart, month, incomeFor, expenses, debtList);
+  const debtMoney = debtMoneyInMonth(debtList, month);
   const hasDebtMoney = Boolean(
     debtMoney.borrowed || debtMoney.lent || debtMoney.received || debtMoney.repaid
   );
-  const balance =
-    income === undefined && !hasDebtMoney ? undefined : (income ?? 0) - spent + debtMoney.net;
-  const debtParts = [
-    debtMoney.borrowed && '+ ' + money(debtMoney.borrowed) + ' borrowed',
-    debtMoney.received && '+ ' + money(debtMoney.received) + ' paid back to you',
-    debtMoney.lent && '− ' + money(debtMoney.lent) + ' lent',
-    debtMoney.repaid && '− ' + money(debtMoney.repaid) + ' you paid back',
-  ].filter(Boolean);
+  const balance = carried
+    ? carried.closing
+    : balanceStart || (income === undefined && !hasDebtMoney)
+      ? undefined
+      : (income ?? 0) - spent + debtMoney.net;
+  const signed = (value: number) => (value < 0 ? '−' : '+') + money(Math.abs(value));
+  const owedAt = debtsOwedAt(debtList, lastDay(month));
+  const balanceDetail = [
+    carried
+      ? month === carried.startMonth
+        ? 'Set to ' +
+          money(carried.opening) +
+          ' on ' +
+          dateFormat.format(calendarDate(balanceStart!.date)) +
+          (carried.change ? ' · ' + signed(carried.change) + ' since' : '')
+        : money(carried.opening) +
+          ' from ' +
+          shortMonthFormat.format(calendarDate(previousMonth + '-01')) +
+          (carried.change ? ' · ' + signed(carried.change) + ' this month' : '')
+      : balanceStart
+        ? 'Starts ' + dateFormat.format(calendarDate(balanceStart.date)) + ' · tap to change'
+        : balance === undefined
+          ? 'Tap to set what your bank shows'
+          : [
+              money(remaining ?? 0) + ' left',
+              debtMoney.borrowed && '+ ' + money(debtMoney.borrowed) + ' borrowed',
+              debtMoney.received && '+ ' + money(debtMoney.received) + ' paid back to you',
+              debtMoney.lent && '− ' + money(debtMoney.lent) + ' lent',
+              debtMoney.repaid && '− ' + money(debtMoney.repaid) + ' you paid back',
+            ]
+              .filter(Boolean)
+              .join(' ') + ' · tap to set your balance',
+    balance !== undefined && owedAt.owe > 0 && 'you still owe ' + money(owedAt.owe),
+    balance !== undefined && owedAt.owed > 0 && money(owedAt.owed) + ' is owed to you',
+    debts === null && 'debts could not be read',
+  ]
+    .filter(Boolean)
+    .join(' · ');
   const days = financeDays(month, today);
   const categoryTotals = new Map<string, { count: number; total: number }>();
   for (const item of monthExpenses) {
@@ -475,6 +511,31 @@ export default function FinanceEditor({
       )
     )
       setDialog(null);
+  }
+
+  async function saveBalance(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!checkDialog(event.currentTarget)) return;
+    const amount = Number(new FormData(event.currentTarget).get('balance'));
+    if (!Number.isFinite(amount) || Math.abs(amount) > 10_000_000) {
+      setError('Enter the balance your bank shows.');
+      return;
+    }
+    // Entries already logged today are inside the number the bank shows, so they are noted
+    // here and not counted a second time.
+    const counted = moneyMoved(expenses, debtList, today, today) / 100;
+    if (
+      await persist(
+        { ...saved, balanceStart: { date: today, amount: cents(amount) / 100, counted } },
+        'Balance set.'
+      )
+    )
+      setDialog(null);
+  }
+  async function clearBalance() {
+    const next = { ...saved };
+    delete next.balanceStart;
+    if (await persist(next, 'Balance no longer carried over.')) setDialog(null);
   }
 
   const deletingCategory = dialog?.kind === 'delete-category' ? dialog.item : undefined;
@@ -625,22 +686,19 @@ export default function FinanceEditor({
             tone={remaining === undefined ? undefined : remaining >= 0 ? 'good' : 'bad'}
           />
         </button>
-        <div className="life-card finance-stat">
+        <button
+          type="button"
+          className="life-card finance-stat finance-income"
+          onClick={() => openDialog({ kind: 'balance' })}
+        >
           <FinanceStat
             label="Balance"
             value={balance === undefined ? '—' : money(balance)}
-            detail={
-              (balance === undefined
-                ? 'Set income or add a debt'
-                : hasDebtMoney
-                  ? money(remaining ?? 0) + ' left ' + debtParts.join(' ')
-                  : 'Same as left from income · no debts this month') +
-              (debts === null ? ' · debts could not be read' : '')
-            }
+            detail={balanceDetail}
             icon={<Wallet size={16} aria-hidden="true" />}
             tone={balance === undefined ? undefined : balance >= 0 ? 'good' : 'bad'}
           />
-        </div>
+        </button>
         <div className="life-card finance-stat">
           <FinanceStat
             label="Daily average"
@@ -1016,6 +1074,50 @@ export default function FinanceEditor({
               {cancel}
               <button type="submit" className="plan-button primary">
                 Save income
+              </button>
+            </footer>
+          </form>
+        </PlannerDialog>
+      )}
+      {dialog?.kind === 'balance' && (
+        <PlannerDialog title="Set my balance" close={closeDialog}>
+          <form noValidate onInput={clearDialog} onSubmit={saveBalance}>
+            <div className="finance-dialog-body">
+              <p>
+                Type what your bank shows today. Mizan carries it into the next months: each
+                month&apos;s income and money you borrow or get back are added; what you spend, lend
+                or pay back from today on is taken away.
+              </p>
+              <label>
+                Balance today ({currencyLabel})
+                <input
+                  name="balance"
+                  type="number"
+                  min="-10000000"
+                  max="10000000"
+                  step="0.01"
+                  inputMode="decimal"
+                  defaultValue={
+                    month === currentMonth && balance !== undefined ? balance / 100 : undefined
+                  }
+                  required
+                  data-error="Enter the balance your bank shows"
+                  data-initial-focus
+                  {...fieldProps(dialogError, 'balance')}
+                />
+                <FieldMessage error={dialogError} name="balance" />
+              </label>
+              {feedback}
+            </div>
+            <footer>
+              {balanceStart && (
+                <button type="button" className="plan-button" onClick={clearBalance}>
+                  Stop carrying over
+                </button>
+              )}
+              {cancel}
+              <button type="submit" className="plan-button primary">
+                Save balance
               </button>
             </footer>
           </form>
