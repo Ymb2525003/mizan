@@ -37,6 +37,7 @@ import {
   Trash2,
   TrendingDown,
   TrendingUp,
+  Wallet,
 } from 'lucide-react';
 
 const linkedCategory = { id: 'spirituality:sadaqah', name: 'Charity', color: 'rose' };
@@ -345,20 +346,20 @@ export default function FinanceEditor({
       : saved.legacyIncome
         ? cents(saved.legacyIncome.salary) + cents(saved.legacyIncome.allowance)
         : undefined;
-  // Balance, like a bank account: this month's income, plus money that moved through debts, minus spending.
+  const remaining = income === undefined ? undefined : income - spent;
+  // Balance, like a bank account: what is left from income, plus money that moved
+  // through debts this month (borrowed and paid back to you in, lent and repaid out).
   const debtMoney = debtMoneyInMonth(debts ?? [], month);
   const hasDebtMoney = Boolean(
     debtMoney.borrowed || debtMoney.lent || debtMoney.received || debtMoney.repaid
   );
   const balance =
-    income === undefined && !hasDebtMoney ? undefined : (income ?? 0) + debtMoney.net - spent;
-  const balanceParts = [
-    money(income ?? 0) + ' income',
+    income === undefined && !hasDebtMoney ? undefined : (income ?? 0) - spent + debtMoney.net;
+  const debtParts = [
     debtMoney.borrowed && '+ ' + money(debtMoney.borrowed) + ' borrowed',
     debtMoney.received && '+ ' + money(debtMoney.received) + ' paid back to you',
     debtMoney.lent && '− ' + money(debtMoney.lent) + ' lent',
     debtMoney.repaid && '− ' + money(debtMoney.repaid) + ' you paid back',
-    spent && '− ' + money(spent) + ' spent',
   ].filter(Boolean);
   const days = financeDays(month, today);
   const categoryTotals = new Map<string, { count: number; total: number }>();
@@ -613,19 +614,33 @@ export default function FinanceEditor({
           onClick={() => openDialog({ kind: 'income' })}
         >
           <FinanceStat
+            label="Left from income"
+            value={remaining === undefined ? '—' : money(remaining)}
+            detail={
+              income === undefined
+                ? 'Set monthly income'
+                : 'of ' + money(income) + ' income · tap to edit'
+            }
+            icon={<Pencil size={16} aria-hidden="true" />}
+            tone={remaining === undefined ? undefined : remaining >= 0 ? 'good' : 'bad'}
+          />
+        </button>
+        <div className="life-card finance-stat">
+          <FinanceStat
             label="Balance"
             value={balance === undefined ? '—' : money(balance)}
             detail={
-              balance === undefined
-                ? 'Set monthly income'
-                : balanceParts.join(' ') +
-                  (income === undefined ? ' · tap to set income' : ' · tap to edit income') +
-                  (debts === null ? ' · debts could not be read' : '')
+              (balance === undefined
+                ? 'Set income or add a debt'
+                : hasDebtMoney
+                  ? money(remaining ?? 0) + ' left ' + debtParts.join(' ')
+                  : 'Same as left from income · no debts this month') +
+              (debts === null ? ' · debts could not be read' : '')
             }
-            icon={<Pencil size={16} aria-hidden="true" />}
+            icon={<Wallet size={16} aria-hidden="true" />}
             tone={balance === undefined ? undefined : balance >= 0 ? 'good' : 'bad'}
           />
-        </button>
+        </div>
         <div className="life-card finance-stat">
           <FinanceStat
             label="Daily average"
