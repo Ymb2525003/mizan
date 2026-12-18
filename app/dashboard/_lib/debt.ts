@@ -92,3 +92,26 @@ export function repaymentProgress(debt: Debt, balance: number) {
   if (!principal || Math.sign(principal) !== Math.sign(balance)) return 0;
   return Math.max(0, (1 - Math.abs(balance / principal)) * 100);
 }
+
+/**
+ * Money that moved because of debts in one month (YYYY-MM), in cents, like a bank account:
+ * borrowing adds, lending takes away, a repayment you receive adds and one you make takes away.
+ */
+export function debtMoneyInMonth(debts: Debt[], month: string) {
+  let borrowed = 0;
+  let lent = 0;
+  let received = 0;
+  let repaid = 0;
+  for (const debt of debts) {
+    if (debt.date.startsWith(month)) {
+      borrowed += cents(debt.borrowed);
+      lent += cents(debt.given);
+    }
+    for (const payment of debt.payments)
+      if (payment.date.startsWith(month)) {
+        if (payment.direction === 'received') received += cents(payment.amount);
+        else repaid += cents(payment.amount);
+      }
+  }
+  return { borrowed, lent, received, repaid, net: borrowed - lent + received - repaid };
+}

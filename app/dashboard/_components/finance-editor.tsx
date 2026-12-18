@@ -19,6 +19,7 @@ import {
   type FinanceData,
 } from '../_lib/finance';
 import { legacyExpenses } from '../_lib/legacy-finance';
+import { DEBT_KEY, debtMoneyInMonth, readDebtData, type Debt } from '../_lib/debt';
 import {
   localDate,
   readSpirituality,
@@ -193,6 +194,7 @@ export default function FinanceEditor({
   const [month, setMonth] = useState(() => today.slice(0, 7));
   const [linkedEntries, setLinkedEntries] = useState<SadaqahEntry[]>([]);
   const [linkedError, setLinkedError] = useState(false);
+  const [debts, setDebts] = useState<Debt[] | null>([]);
   const [filter, setFilter] = useState('all');
   const [query, setQuery] = useState('');
   const [lastCategory, setLastCategory] = useState('');
@@ -216,8 +218,17 @@ export default function FinanceEditor({
         setLinkedError(true);
       }
     }
+    // Debts are only read here (the Debt page owns them); unreadable debt data leaves them out.
+    function refreshDebts() {
+      try {
+        setDebts(readDebtData(localStorage.getItem(DEBT_KEY)).debts);
+      } catch {
+        setDebts(null);
+      }
+    }
     function onStorage(event: StorageEvent) {
       if (event.key === SPIRITUALITY_KEY || event.key === null) refreshLinked();
+      if (event.key === DEBT_KEY || event.key === null) refreshDebts();
     }
     function refreshToday() {
       setToday(localDate());
@@ -232,6 +243,7 @@ export default function FinanceEditor({
         setError('Finance data could not be read. Reload to try again.');
       }
       refreshLinked();
+      refreshDebts();
       refreshToday();
     }, 0);
     const clock = window.setInterval(refreshToday, 60_000);
@@ -333,7 +345,21 @@ export default function FinanceEditor({
       : saved.legacyIncome
         ? cents(saved.legacyIncome.salary) + cents(saved.legacyIncome.allowance)
         : undefined;
-  const remaining = income === undefined ? undefined : income - spent;
+  // Balance, like a bank account: this month's income, plus money that moved through debts, minus spending.
+  const debtMoney = debtMoneyInMonth(debts ?? [], month);
+  const hasDebtMoney = Boolean(
+    debtMoney.borrowed || debtMoney.lent || debtMoney.received || debtMoney.repaid
+  );
+  const balance =
+    income === undefined && !hasDebtMoney ? undefined : (income ?? 0) + debtMoney.net - spent;
+  const balanceParts = [
+    money(income ?? 0) + ' income',
+    debtMoney.borrowed && '+ ' + money(debtMoney.borrowed) + ' borrowed',
+    debtMoney.received && '+ ' + money(debtMoney.received) + ' paid back to you',
+    debtMoney.lent && '− ' + money(debtMoney.lent) + ' lent',
+    debtMoney.repaid && '− ' + money(debtMoney.repaid) + ' you paid back',
+    spent && '− ' + money(spent) + ' spent',
+  ].filter(Boolean);
   const days = financeDays(month, today);
   const categoryTotals = new Map<string, { count: number; total: number }>();
   for (const item of monthExpenses) {
@@ -587,15 +613,17 @@ export default function FinanceEditor({
           onClick={() => openDialog({ kind: 'income' })}
         >
           <FinanceStat
-            label="Left from income"
-            value={remaining === undefined ? '—' : money(remaining)}
+            label="Balance"
+            value={balance === undefined ? '—' : money(balance)}
             detail={
-              income === undefined
+              balance === undefined
                 ? 'Set monthly income'
-                : 'of ' + money(income) + ' income · tap to edit'
+                : balanceParts.join(' ') +
+                  (income === undefined ? ' · tap to set income' : ' · tap to edit income') +
+                  (debts === null ? ' · debts could not be read' : '')
             }
             icon={<Pencil size={16} aria-hidden="true" />}
-            tone={remaining === undefined ? undefined : remaining >= 0 ? 'good' : 'bad'}
+            tone={balance === undefined ? undefined : balance >= 0 ? 'good' : 'bad'}
           />
         </button>
         <div className="life-card finance-stat">
