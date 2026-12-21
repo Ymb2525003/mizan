@@ -69,13 +69,8 @@ test('reviews keep ratings and multiline notes, support editing and preserve arc
   await page.getByRole('button', { name: 'Previous review week' }).click();
   await expect(page.getByRole('button', { name: 'Next review week' })).toBeEnabled();
   await expect(page.getByRole('heading', { name: 'What truly mattered?' })).toBeVisible();
-  await expect(page.locator('.review-saved-note').first()).toBeVisible();
-  expect(
-    await page
-      .locator('.review-saved-note')
-      .filter({ hasText: 'Protected quiet mornings.' })
-      .textContent()
-  ).toBe(note);
+  // Past weeks stay editable (BUG-056), so the note is in its box.
+  await expect(page.getByLabel('Note for What truly mattered?')).toHaveValue(note);
   expect(await page.evaluate(key => localStorage.getItem(key), legacyKey)).toBe(
     '{"v":2,"keep":"legacy"}'
   );
@@ -302,7 +297,7 @@ test('empty Save question names the missing field inline instead of the browser 
   await expect(dialog.getByRole('alert')).toHaveCount(0);
 });
 
-test('past weekly reviews stay listed on the page and open read-only', async ({ page }) => {
+test('past weekly reviews stay listed on the page and open for editing', async ({ page }) => {
   const store = {
     questions: [{ id: 'q1', prompt: 'How was focus?' }],
     drafts: {},
@@ -322,26 +317,53 @@ test('past weekly reviews stay listed on the page and open read-only', async ({ 
   );
   await page.goto('/dashboard?view=review');
   const past = page.getByRole('region', { name: 'Past reviews' });
-  await expect(past.getByRole('listitem')).toHaveCount(1);
+  // Last week is listed too, as skipped.
+  await expect(past.getByRole('listitem')).toHaveCount(2);
   await expect(past.getByText(/Completed · rating 8/)).toBeVisible();
-  await past.getByRole('button', { name: /^Open review for Week of/ }).click();
-  await expect(page.getByText('Good week')).toBeVisible();
-  await expect(past.getByRole('button', { name: /^Open review for Week of/ })).toHaveAttribute(
-    'aria-pressed',
-    'true'
-  );
+  await past.getByRole('button', { name: /^Open review for Week of 5 Jan/ }).click();
+  await expect(page.getByLabel('Note for How was focus?')).toHaveValue('Good week');
+  await expect(
+    past.getByRole('button', { name: /^Open review for Week of 5 Jan/ })
+  ).toHaveAttribute('aria-pressed', 'true');
+  await page.getByLabel('Note for How was focus?').fill('Good week, late start');
+  await page.getByRole('button', { name: 'Update review' }).click();
+  await expect(page.getByText('Weekly review updated.', { exact: true })).toBeVisible();
   await past.getByRole('button', { name: 'Back to this week' }).click();
-  await expect(page.getByText('Good week')).toHaveCount(0);
+  await expect(page.getByLabel('Note for How was focus?')).toHaveValue('');
 });
 
-test('with no past weeks the Past reviews card explains itself', async ({ page }) => {
+test('a skipped week can be opened and filled in later (BUG-056)', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-12-21T09:28:00+08:00') });
   await page.goto('/dashboard?view=review');
-  await expect(
-    page.getByRole('region', { name: 'Past reviews' }).getByText(/A new week starts every Monday/)
-  ).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Next review week' })).toBeDisabled();
-  await page.getByRole('button', { name: 'Previous review week' }).click();
-  await expect(page.getByText('No answers were saved for this week.')).toBeVisible();
-  await page.getByRole('button', { name: 'Next review week' }).click();
+  await expect(page.getByText('Weekly review · 21 Dec – 27 Dec')).toBeVisible();
+  const past = page.getByRole('region', { name: 'Past reviews' });
+  // Nothing was saved last week, yet it is listed and says how to fill it in.
+  await expect(past.getByRole('listitem')).toHaveCount(1);
+  await expect(past.getByText('Skipped · open it to fill it in')).toBeVisible();
+  await past.getByRole('button', { name: 'Open review for Week of 14 Dec 2026' }).click();
+  await expect(page.getByText('Weekly review · 14 Dec – 20 Dec')).toBeVisible();
+  await expect(page.getByText('You skipped this week. Answers save as you type.')).toBeVisible();
+
+  await rating(page, 'What went well this week?').selectOption('7');
+  // The other questions stay after the first answer.
+  await rating(page, 'What caused friction?').selectOption('5');
+  await page.getByLabel('Note for Top priority for next week').fill('Finish the report');
+  await expect(page.locator('.review-score output')).toHaveText('6/10');
+  await page.getByRole('button', { name: 'Complete review' }).click();
+  await expect(page.getByText('Weekly review saved.', { exact: true })).toBeVisible();
+  await expect(past.getByText(/Completed · rating 6/)).toBeVisible();
+
+  await page.reload();
+  await page
+    .getByRole('region', { name: 'Past reviews' })
+    .getByRole('button', { name: 'Open review for Week of 14 Dec 2026' })
+    .click();
+  await expect(rating(page, 'What went well this week?')).toHaveValue('7');
+  await expect(page.getByLabel('Note for Top priority for next week')).toHaveValue(
+    'Finish the report'
+  );
+  // This week's answers were not touched.
+  await page.getByRole('button', { name: 'Back to this week' }).click();
+  await expect(rating(page, 'What went well this week?')).toHaveValue('');
   await expect(page.getByRole('button', { name: 'Next review week' })).toBeDisabled();
 });

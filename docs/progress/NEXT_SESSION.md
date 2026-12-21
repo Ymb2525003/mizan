@@ -1,5 +1,7 @@
 # Next session
 
+**Weekly review (2026-12-21, BUG-056):** every week is editable. A past week with no draft and no saved review is “skipped”: it shows the active questions, and the first answer stores all of them in `drafts[week]` (otherwise the other questions would disappear, because past weeks list only their own answers). Question add/edit/remove is still current-week only.
+
 **Long titles (2026-12-16, BUG-055):** row titles (`.plan-row-main span`) must not be clamped; only notes (`small`) are. Calendar month chips are one line on purpose. Atlas is the free cluster (M0, 512 MB in total), confirmed by the owner.
 
 **Expenses ledger (2026-12-15, BUG-054):** on phones (max-width 700px) the ledger rows are CSS grids, not table rows, so the markup carries explicit `role` attributes; keep them if you change the table. Same-day order is the position in `saved.expenses` (newest appended last), so do not re-sort that array when saving.

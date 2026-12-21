@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Weekly review: fill in a skipped week (2026-12-21, BUG-056)
+- A week you skipped can still be opened and filled in later: rate, add notes and complete it.
+- Last week is always listed under **Past reviews**, marked “Skipped” until you fill it in.
+- Earlier reviews can be changed too, then saved with **Update review**.
+
 ### Long titles shown in full (2026-12-16, BUG-055)
 - Long task and event titles are no longer cut after two lines with “…” on Today, Week, Tasks, Work & projects and the Calendar day list; the whole title wraps. Notes under a task still show two lines.
 - A long habit name no longer makes the Habits “Longest streak” card very tall.

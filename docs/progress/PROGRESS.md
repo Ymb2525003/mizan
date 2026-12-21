@@ -1,5 +1,9 @@
 # Progress
 
+## Weekly review: skipped weeks (2026-12-21)
+
+BUG-056, branch `claude/review-reopen`: `weekly-review-editor.tsx` no longer has a read-only mode for past weeks; `skipped` gives an empty past week the active questions, and `setAnswer` writes all of them on the first change. Last week is always in `pastWeeks`. Checks: lint, typecheck, format, build, full Playwright suite locally (304 passed, 2 skipped).
+
 ## Long titles (2026-12-16)
 
 BUG-055, branch `claude/long-titles`: `.plan-row-main span` (titles) no longer uses a two-line clamp in `globals.css`; `.plan-row-main small` (notes) keeps it. `.habit-stats small` is clamped to two lines with a `title`. Checked with 200-character titles and a long link at 320, 390, 768, 1024 and 1440 px on Today, Week, Calendar, Tasks, Habits and Work & projects. Checks: see the pull request.
