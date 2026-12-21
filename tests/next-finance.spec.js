@@ -328,6 +328,14 @@ test('Balance carries over like a bank: set it, borrow, spend, pay back, next mo
   await page.getByRole('button', { name: 'Next finance month' }).click();
   await expect(page.getByRole('heading', { name: 'February 2027', exact: true })).toBeVisible();
   await expect(balance).toContainText('RM 10.00 from January');
+  // The reload below checks what was saved, so wait until this last change reaches the account.
+  const financeSaved = page.waitForResponse(
+    response =>
+      response.request().method() === 'PUT' &&
+      response.url().endsWith('/api/planner') &&
+      response.ok() &&
+      String(JSON.parse(response.request().postData() || '{}').value).includes('"2027-02":1000')
+  );
   await left.click();
   await page.getByRole('dialog').getByLabel('Income (RM)').fill('1000');
   await page.getByRole('button', { name: 'Save income' }).click();
@@ -341,6 +349,7 @@ test('Balance carries over like a bank: set it, borrow, spend, pay back, next mo
   await expect(balance).toContainText('—');
   await expect(balance).toContainText('Starts 15 Jan');
 
+  await financeSaved;
   await page.reload();
   await openExpenses(page);
   await expect(balance).toContainText('RM 10.00');
