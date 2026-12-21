@@ -1,5 +1,9 @@
 # Progress
 
+## Balance card removed (2026-12-21)
+
+GAP-004 reverted (branch `claude/remove-balance`, revert of PR #38): the owner found the Balance card confusing. Expenses is back to “Left from income” only; the weekly review changes merged after it (PR #37, PR #39) are kept. Checks: see the pull request.
+
 ## Past-week questions (2026-12-21)
 
 BUG-058, branch `claude/review-past-questions`: `weekly-review-editor.tsx` shows Add, Edit and Remove on past weeks too. On a past week they change only that week's draft (and, for Remove, its saved review); a question added there is stored `archived` so it never joins this week. A week counts as skipped only when it has no draft at all, so removing every question leaves it empty. Checks: see the pull request.

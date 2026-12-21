@@ -76,6 +76,6 @@ Habit delete icon (2026-12-16): habits to avoid use the same bin icon as positiv
 
 Long titles (2026-12-16): task and event titles shown in full (BUG-055). No milestone changes.
 
-Balance card (2026-12-21): Expenses gets a bank-style Balance next to Left from income (GAP-004). No milestone changes.
+Balance card (2026-12-21): Expenses got a bank-style Balance next to Left from income (GAP-004); removed the same day at the owner’s request. No milestone changes.
 
 Past-week questions (2026-12-21): questions can be added, edited and removed on a past weekly review, for that week only (BUG-058). No milestone changes.
