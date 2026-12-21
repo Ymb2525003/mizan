@@ -7,7 +7,10 @@
 - A change on a past week applies to that week only. This week and your other weeks keep their questions.
 - Removing a question from a past week deletes its rating and note for that week; the week's rating updates.
 
-### Expenses: bank-style Balance card (2026-12-21, GAP-004)
+### Expenses: Balance card removed (2026-12-21, GAP-004)
+- The Balance card was confusing, so it is gone. Expenses shows **Left from income** as before. Debts no longer change anything on Expenses.
+
+### Expenses: bank-style Balance card (2026-12-21, GAP-004, since removed)
 - Expenses has a new **Balance** card next to **Left from income** (which is unchanged). It works like a bank account: money you borrow or get paid back is added; money you lend or pay back is taken away, as well as what you spend.
 - Tap Balance → **Set my balance**: type what your bank shows today. From then on Balance carries from month to month (each month starts where the last one ended and adds its income). Set it again any time it doesn't match your bank; **Stop carrying over** goes back to this month only.
 - The line under Balance says how much of it you still owe, and how much is owed to you.

@@ -12,7 +12,6 @@
 }
 .finance-stats {
   margin-top: var(--plan-gap);
-  grid-template-columns: repeat(5, minmax(0, 1fr));
 }
 .finance-stat {
   display: grid;
@@ -399,10 +398,6 @@
 @container (max-width: 900px) {
   .finance-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  /* Five monthly cards in two columns: the last one takes the full row. */
-  .finance-stats > :last-child {
-    grid-column: 1 / -1;
   }
   .finance-expense-entry {
     grid-template-columns: repeat(2, minmax(0, 1fr));
