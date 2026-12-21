@@ -91,10 +91,12 @@ export default function WeeklyReviewEditor({ currency }: { currency: string }) {
   const saved = data?.completed.find(entry => entry.week === week);
   // A past week that was skipped (nothing saved or drafted) gets this week's questions,
   // so it can still be filled in later (BUG-056).
-  const skipped = !!data && !isCurrent && !saved && !Object.keys(data.drafts[week] ?? {}).length;
+  // A draft left empty on purpose (every question removed) stays empty instead of refilling.
+  const skipped = !!data && !isCurrent && !saved && !Object.hasOwn(data.drafts, week);
   const answers = data && week ? answersForWeek(data, week, isCurrent || skipped) : [];
   const performance = activity && week ? weeklyPerformance(activity, monday(week), date) : null;
   const lastWeek = currentWeek ? addDays(currentWeek, -7) : '';
+  const weekStart = week ? formatDay(week, { day: 'numeric', month: 'short' }) : '';
   const pastWeeks = data
     ? [
         ...new Set([
@@ -124,6 +126,55 @@ export default function WeeklyReviewEditor({ currency }: { currency: string }) {
     }
   }
 
+  /** Every question shown for this week, with its answer, so a change keeps all the others. */
+  function shownDraft() {
+    return Object.fromEntries(
+      answers.map(({ questionId: id, prompt, note, rating }) => [id, { prompt, note, rating }])
+    );
+  }
+
+  /**
+   * Questions on a past week belong to that week only: adding, rewording or removing one there
+   * leaves this week's questions and every other week as they are.
+   */
+  function savePastQuestion(prompt: string) {
+    if (!data || !dialog || dialog.action === 'remove') return;
+    if (dialog.action === 'add') {
+      // A question kept only for that week: stored archived, so it is not added to this week.
+      const id = crypto.randomUUID();
+      const next = {
+        ...data,
+        questions: [...data.questions, { id, prompt, archived: true }],
+        drafts: {
+          ...data.drafts,
+          [week]: { ...shownDraft(), [id]: { prompt, note: '', rating: null } },
+        },
+      };
+      if (persist(next)) setDialog(null);
+      return;
+    }
+    const draft = shownDraft();
+    const answer = draft[dialog.question.id];
+    if (!answer) return;
+    draft[dialog.question.id] = { ...answer, prompt };
+    if (persist({ ...data, drafts: { ...data.drafts, [week]: draft } })) setDialog(null);
+  }
+
+  function removePastQuestion(question: ReviewQuestion) {
+    if (!data) return;
+    const draft = shownDraft();
+    delete draft[question.id];
+    const completed = data.completed.map(entry =>
+      entry.week === week
+        ? { ...entry, answers: entry.answers.filter(answer => answer.questionId !== question.id) }
+        : entry
+    );
+    if (persist({ ...data, drafts: { ...data.drafts, [week]: draft }, completed })) {
+      setDialog(null);
+      queueMicrotask(() => addButton.current?.focus());
+    }
+  }
+
   function saveQuestion(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!data || !dialog || dialog.action === 'remove' || !checkQuestion(event.currentTarget))
@@ -131,6 +182,10 @@ export default function WeeklyReviewEditor({ currency }: { currency: string }) {
     const prompt = (
       event.currentTarget.elements.namedItem('prompt') as HTMLInputElement
     ).value.trim();
+    if (!isCurrent) {
+      savePastQuestion(prompt);
+      return;
+    }
     if (dialog.action === 'add') {
       if (persist({ ...data, questions: [...data.questions, { id: crypto.randomUUID(), prompt }] }))
         setDialog(null);
@@ -162,6 +217,10 @@ export default function WeeklyReviewEditor({ currency }: { currency: string }) {
 
   function removeQuestion(question: ReviewQuestion) {
     if (!data) return;
+    if (!isCurrent) {
+      removePastQuestion(question);
+      return;
+    }
     const questions = data.questions.map(item =>
       item.id === question.id ? { ...item, archived: true } : item
     );
@@ -175,11 +234,7 @@ export default function WeeklyReviewEditor({ currency }: { currency: string }) {
     if (!data) return;
     const { questionId, ...fields } = answer;
     // Filling a skipped week: keep every question shown, not only the one changed.
-    const base = skipped
-      ? Object.fromEntries(
-          answers.map(({ questionId: id, prompt, note, rating }) => [id, { prompt, note, rating }])
-        )
-      : data.drafts[week];
+    const base = skipped ? shownDraft() : data.drafts[week];
     const draft = { ...base, [questionId]: { ...fields, ...change } };
     persist({ ...data, drafts: { ...data.drafts, [week]: draft } });
   }
@@ -285,7 +340,7 @@ export default function WeeklyReviewEditor({ currency }: { currency: string }) {
               Rate each question from 1 to 10. Your score is the average of the questions you rate.
             </p>
           </div>
-          {data && isCurrent && (
+          {data && (
             <button
               ref={addButton}
               type="button"
@@ -303,13 +358,14 @@ export default function WeeklyReviewEditor({ currency }: { currency: string }) {
               <p>
                 {isCurrent
                   ? 'Add a question to start rating your week.'
-                  : 'No questions yet. Add one on this week’s review to fill this week in.'}
+                  : 'No questions for this week. Add one to fill this week in.'}
               </p>
             )}
             {answers.map(answer => {
+              // On a past week the question is edited for that week only, with its wording there.
               const question = isCurrent
                 ? data.questions.find(item => item.id === answer.questionId)
-                : undefined;
+                : { id: answer.questionId, prompt: answer.prompt };
               return (
                 <article className="review-question" key={week + ':' + answer.questionId}>
                   <div className="review-row">
@@ -422,7 +478,7 @@ export default function WeeklyReviewEditor({ currency }: { currency: string }) {
                 const label =
                   'Week of ' + formatDay(item, { day: 'numeric', month: 'short', year: 'numeric' });
                 const done = data.completed.some(entry => entry.week === item);
-                const started = Object.keys(data.drafts[item] ?? {}).length > 0;
+                const started = Object.hasOwn(data.drafts, item);
                 return (
                   <li key={item}>
                     <span>
@@ -475,8 +531,9 @@ export default function WeeklyReviewEditor({ currency }: { currency: string }) {
           {dialog.action === 'remove' ? (
             <>
               <p className="plan-dialog-message">
-                Remove “{dialog.question.prompt}” from current and future reviews? Past answers will
-                stay in your history.
+                {isCurrent
+                  ? `Remove “${dialog.question.prompt}” from current and future reviews? Past answers will stay in your history.`
+                  : `Remove “${dialog.question.prompt}” from the week of ${weekStart}? Its rating and note for that week are deleted. Other weeks keep it.`}
               </p>
               <footer>
                 <button
@@ -499,6 +556,12 @@ export default function WeeklyReviewEditor({ currency }: { currency: string }) {
           ) : (
             <form className="plan-form" noValidate onInput={clearQuestion} onSubmit={saveQuestion}>
               <div className="plan-dialog-fields">
+                {!isCurrent && (
+                  <p className="review-dialog-note">
+                    Only the week of {weekStart} changes. This week and other weeks keep their
+                    questions.
+                  </p>
+                )}
                 <label>
                   Review question
                   <input

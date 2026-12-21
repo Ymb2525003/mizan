@@ -1,5 +1,9 @@
 # Progress
 
+## Past-week questions (2026-12-21)
+
+BUG-058, branch `claude/review-past-questions`: `weekly-review-editor.tsx` shows Add, Edit and Remove on past weeks too. On a past week they change only that week's draft (and, for Remove, its saved review); a question added there is stored `archived` so it never joins this week. A week counts as skipped only when it has no draft at all, so removing every question leaves it empty. Checks: see the pull request.
+
 ## Balance card (2026-12-21)
 
 GAP-004, branch `claude/debt-card`: new `app/dashboard/_lib/balance.ts` (`carriedBalance`, `moneyMoved`, `debtsOwedAt`, `lastDay`) and `debtMoneyInMonth` in `debt.ts`. Finance data has an optional `balanceStart {date, amount, counted}` (validated in `readFinance`). The debt page now sends `DEBT_CHANGED` after a save so the Balance updates in the same tab (the views stay mounted). Owner chose this after two previews (a separate “You owe” card was rejected). Checks: see the pull request.

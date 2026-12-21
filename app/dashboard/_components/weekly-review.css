@@ -123,3 +123,9 @@
 .review-past-list small {
   color: var(--dashmuted);
 }
+
+/* Past-week question dialog: the note lines up with the field below it. */
+.review-dialog-note {
+  margin: 0 0 0.5rem;
+  overflow-wrap: anywhere;
+}
