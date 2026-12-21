@@ -273,3 +273,82 @@ test('newest expense is on top and Edit is visible on a phone without swiping (B
   await addExpense(page, 'Taxi', 'Transport', '8');
   await expect(titles).toHaveText(['Apple tv', 'Shawrma', 'Groceries', 'Taxi']);
 });
+
+test('Balance carries over like a bank: set it, borrow, spend, pay back, next month', async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date('2027-01-15T12:00:00'));
+  await page.goto('/dashboard');
+  await openExpenses(page);
+  const balance = page.getByRole('button', { name: /^Balance/ });
+  const left = page.getByRole('button', { name: /Left from income/ });
+  await expect(balance).toContainText('—');
+  await expect(balance).toContainText('Tap to set what your bank shows');
+
+  await balance.click();
+  const dialog = page.getByRole('dialog', { name: 'Set my balance' });
+  await dialog.getByRole('button', { name: 'Save balance' }).click();
+  await expect(dialog.getByText('Enter the balance your bank shows')).toBeVisible();
+  await dialog.getByLabel('Balance today (RM)').fill('40');
+  await dialog.getByRole('button', { name: 'Save balance' }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(balance).toContainText('RM 40.00');
+  await expect(balance).toContainText('Set to RM 40.00 on 15 Jan');
+
+  // Borrowing on the Debt page adds to the Balance; Left from income is untouched.
+  await page.getByRole('button', { name: 'Debt', exact: true }).click();
+  const debtForm = page.getByRole('form', { name: 'Add balance' });
+  await debtForm.getByLabel('Person').fill('QA Test Ali');
+  await debtForm.getByLabel('Borrowed (RM)').fill('20');
+  await debtForm.getByRole('button', { name: '+ Add balance' }).click();
+  await expect(debtForm.getByLabel('Person')).toHaveValue('');
+  await openExpenses(page);
+  await expect(balance).toContainText('RM 60.00');
+  await expect(balance).toContainText('+RM 20.00 since');
+  await expect(balance).toContainText('you still owe RM 20.00');
+  await expect(left).toContainText('—');
+
+  await addExpense(page, 'Lunch', 'Food', '30');
+  await expect(balance).toContainText('RM 30.00');
+
+  await page.getByRole('button', { name: 'Debt', exact: true }).click();
+  await page
+    .getByRole('article', { name: /QA Test Ali/ })
+    .getByRole('button', { name: 'Pay back' })
+    .click();
+  const payment = page.getByRole('dialog');
+  await payment.getByLabel('Amount (RM)').fill('20');
+  await payment.getByRole('button', { name: 'Record payment' }).click();
+  await expect(payment).toHaveCount(0);
+  await openExpenses(page);
+  await expect(balance).toContainText('RM 10.00');
+  await expect(balance).not.toContainText('you still owe');
+
+  // Next month starts from this month's end and adds its own income.
+  await page.getByRole('button', { name: 'Next finance month' }).click();
+  await expect(page.getByRole('heading', { name: 'February 2027', exact: true })).toBeVisible();
+  await expect(balance).toContainText('RM 10.00 from January');
+  await left.click();
+  await page.getByRole('dialog').getByLabel('Income (RM)').fill('1000');
+  await page.getByRole('button', { name: 'Save income' }).click();
+  await expect(balance).toContainText('RM 1,010.00');
+  await expect(balance).toContainText('+RM 1,000.00 this month');
+
+  // Months before the day it was set have no balance.
+  await page.getByRole('button', { name: 'Previous finance month' }).click();
+  await page.getByRole('button', { name: 'Previous finance month' }).click();
+  await expect(page.getByRole('heading', { name: 'December 2026', exact: true })).toBeVisible();
+  await expect(balance).toContainText('—');
+  await expect(balance).toContainText('Starts 15 Jan');
+
+  await page.reload();
+  await openExpenses(page);
+  await expect(balance).toContainText('RM 10.00');
+
+  // Stop carrying over goes back to this month only.
+  await balance.click();
+  await expect(dialog.getByLabel('Balance today (RM)')).toHaveValue('10');
+  await dialog.getByRole('button', { name: 'Stop carrying over' }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(balance).toContainText('tap to set your balance');
+});

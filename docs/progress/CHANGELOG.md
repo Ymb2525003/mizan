@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Expenses: bank-style Balance card (2026-12-21, GAP-004)
+- Expenses has a new **Balance** card next to **Left from income** (which is unchanged). It works like a bank account: money you borrow or get paid back is added; money you lend or pay back is taken away, as well as what you spend.
+- Tap Balance → **Set my balance**: type what your bank shows today. From then on Balance carries from month to month (each month starts where the last one ended and adds its income). Set it again any time it doesn't match your bank; **Stop carrying over** goes back to this month only.
+- The line under Balance says how much of it you still owe, and how much is owed to you.
+- Until you set it, Balance shows this month only: what's left from income plus this month's debts.
+
 ### Long titles shown in full (2026-12-16, BUG-055)
 - Long task and event titles are no longer cut after two lines with “…” on Today, Week, Tasks, Work & projects and the Calendar day list; the whole title wraps. Notes under a task still show two lines.
 - A long habit name no longer makes the Habits “Longest streak” card very tall.

@@ -1,5 +1,7 @@
 # Next session
 
+**Balance card (2026-12-21, GAP-004):** money maths for Balance is in `app/dashboard/_lib/balance.ts` (cents; unit tested). `balanceStart.counted` is the money already logged on the set day when it was saved; keep subtracting it, or same-day entries count twice. Income of the month the balance was set in is not added (the typed number already includes it). Any page that saves debts must dispatch `DEBT_CHANGED` (views stay mounted, so `storage` events from the same tab never arrive). Tests find the card by `getByRole('button', { name: /^Balance/ })`; the Debt page has its own “You owe” cards.
+
 **Long titles (2026-12-16, BUG-055):** row titles (`.plan-row-main span`) must not be clamped; only notes (`small`) are. Calendar month chips are one line on purpose. Atlas is the free cluster (M0, 512 MB in total), confirmed by the owner.
 
 **Expenses ledger (2026-12-15, BUG-054):** on phones (max-width 700px) the ledger rows are CSS grids, not table rows, so the markup carries explicit `role` attributes; keep them if you change the table. Same-day order is the position in `saved.expenses` (newest appended last), so do not re-sort that array when saving.

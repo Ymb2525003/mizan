@@ -1,5 +1,9 @@
 # Progress
 
+## Balance card (2026-12-21)
+
+GAP-004, branch `claude/debt-card`: new `app/dashboard/_lib/balance.ts` (`carriedBalance`, `moneyMoved`, `debtsOwedAt`, `lastDay`) and `debtMoneyInMonth` in `debt.ts`. Finance data has an optional `balanceStart {date, amount, counted}` (validated in `readFinance`). The debt page now sends `DEBT_CHANGED` after a save so the Balance updates in the same tab (the views stay mounted). Owner chose this after two previews (a separate “You owe” card was rejected). Checks: see the pull request.
+
 ## Long titles (2026-12-16)
 
 BUG-055, branch `claude/long-titles`: `.plan-row-main span` (titles) no longer uses a two-line clamp in `globals.css`; `.plan-row-main small` (notes) keeps it. `.habit-stats small` is clamped to two lines with a `title`. Checked with 200-character titles and a long link at 320, 390, 768, 1024 and 1440 px on Today, Week, Calendar, Tasks, Habits and Work & projects. Checks: see the pull request.

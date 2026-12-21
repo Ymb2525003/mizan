@@ -7,6 +7,7 @@ import LegacyFinanceDialog from './legacy-finance-dialog';
 import PlannerDialog from './planner-dialog';
 import { FieldMessage, fieldProps, useFieldError, type FieldError } from './use-field-error';
 import {
+  DEBT_CHANGED,
   DEBT_KEY,
   debtBalance,
   readDebtData,
@@ -160,6 +161,7 @@ export default function DebtEditor({ currency }: { currency: string }) {
         return false;
       }
       snapshot.current = raw;
+      window.dispatchEvent(new Event(DEBT_CHANGED));
       setData({ debts: next, legacyImported });
       close();
       setMessage(success);
