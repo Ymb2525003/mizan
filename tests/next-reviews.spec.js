@@ -367,3 +367,68 @@ test('a skipped week can be opened and filled in later (BUG-056)', async ({ page
   await expect(rating(page, 'What went well this week?')).toHaveValue('');
   await expect(page.getByRole('button', { name: 'Next review week' })).toBeDisabled();
 });
+
+test('questions on a past week can be added, edited and removed for that week only', async ({
+  page,
+}) => {
+  await page.clock.install({ time: new Date('2026-12-21T09:28:00+08:00') });
+  await page.goto('/dashboard?view=review');
+  const past = page.getByRole('region', { name: 'Past reviews' });
+  await past.getByRole('button', { name: 'Open review for Week of 14 Dec 2026' }).click();
+  await expect(page.getByText('Weekly review · 14 Dec – 20 Dec')).toBeVisible();
+  const dialog = page.getByRole('dialog');
+
+  await page.getByRole('button', { name: 'Edit question: What caused friction?' }).click();
+  await expect(dialog.getByText('Only the week of 14 Dec changes.')).toBeVisible();
+  await dialog.getByLabel('Review question').fill('What slowed me down?');
+  await dialog.getByRole('button', { name: 'Save question' }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'What slowed me down?' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Remove question: Top priority for next week' }).click();
+  await expect(dialog).toContainText('from the week of 14 Dec?');
+  await dialog.getByRole('button', { name: 'Remove question', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Top priority for next week' })).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Add question', exact: true }).click();
+  await dialog.getByLabel('Review question').fill('Did I sleep well?');
+  await dialog.getByRole('button', { name: 'Save question' }).click();
+  await rating(page, 'Did I sleep well?').selectOption('8');
+  await rating(page, 'What went well this week?').selectOption('7');
+  await expect(page.locator('.review-score output')).toHaveText('7.5/10');
+  await page.getByRole('button', { name: 'Complete review' }).click();
+  await expect(page.getByText('Weekly review saved.', { exact: true })).toBeVisible();
+
+  // This week keeps its own questions.
+  await page.getByRole('button', { name: 'Back to this week' }).click();
+  for (const prompt of [
+    'What went well this week?',
+    'What caused friction?',
+    'Top priority for next week',
+  ])
+    await expect(page.getByRole('heading', { name: prompt })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'What slowed me down?' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Did I sleep well?' })).toHaveCount(0);
+
+  // A completed past week can still change its questions, and it is saved.
+  await page.reload();
+  await page
+    .getByRole('region', { name: 'Past reviews' })
+    .getByRole('button', { name: 'Open review for Week of 14 Dec 2026' })
+    .click();
+  await expect(page.getByRole('heading', { name: 'What slowed me down?' })).toBeVisible();
+  await expect(rating(page, 'Did I sleep well?')).toHaveValue('8');
+  await page.getByRole('button', { name: 'Remove question: Did I sleep well?' }).click();
+  await dialog.getByRole('button', { name: 'Remove question', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Did I sleep well?' })).toHaveCount(0);
+  await expect(page.locator('.review-score output')).toHaveText('7/10');
+
+  // Removing every question leaves the week empty instead of bringing the questions back.
+  for (const prompt of ['What went well this week?', 'What slowed me down?']) {
+    await page.getByRole('button', { name: 'Remove question: ' + prompt }).click();
+    await dialog.getByRole('button', { name: 'Remove question', exact: true }).click();
+  }
+  await expect(
+    page.getByText('No questions for this week. Add one to fill this week in.')
+  ).toBeVisible();
+});

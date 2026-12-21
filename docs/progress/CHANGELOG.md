@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Weekly review: change questions on a past week (2026-12-21, BUG-058)
+- On a past week you can now **Add question**, **Edit** and **Remove** questions, as on this week.
+- A change on a past week applies to that week only. This week and your other weeks keep their questions.
+- Removing a question from a past week deletes its rating and note for that week; the week's rating updates.
+
 ### Expenses: bank-style Balance card (2026-12-21, GAP-004)
 - Expenses has a new **Balance** card next to **Left from income** (which is unchanged). It works like a bank account: money you borrow or get paid back is added; money you lend or pay back is taken away, as well as what you spend.
 - Tap Balance → **Set my balance**: type what your bank shows today. From then on Balance carries from month to month (each month starts where the last one ended and adds its income). Set it again any time it doesn't match your bank; **Stop carrying over** goes back to this month only.
