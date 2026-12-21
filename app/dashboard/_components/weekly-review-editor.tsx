@@ -88,11 +88,22 @@ export default function WeeklyReviewEditor({ currency }: { currency: string }) {
   const week = selection || currentWeek;
   const isCurrent = week === currentWeek;
   const range = week ? weekLabel(monday(week)) : '';
-  const answers = data && week ? answersForWeek(data, week, isCurrent) : [];
-  const performance = activity && week ? weeklyPerformance(activity, monday(week), date) : null;
   const saved = data?.completed.find(entry => entry.week === week);
+  // A past week that was skipped (nothing saved or drafted) gets this week's questions,
+  // so it can still be filled in later (BUG-056).
+  const skipped = !!data && !isCurrent && !saved && !Object.keys(data.drafts[week] ?? {}).length;
+  const answers = data && week ? answersForWeek(data, week, isCurrent || skipped) : [];
+  const performance = activity && week ? weeklyPerformance(activity, monday(week), date) : null;
+  const lastWeek = currentWeek ? addDays(currentWeek, -7) : '';
   const pastWeeks = data
-    ? [...new Set([...Object.keys(data.drafts), ...data.completed.map(entry => entry.week)])]
+    ? [
+        ...new Set([
+          ...Object.keys(data.drafts),
+          ...data.completed.map(entry => entry.week),
+          // Last week is always listed, even when it was skipped.
+          ...(lastWeek ? [lastWeek] : []),
+        ]),
+      ]
         .filter(item => item < currentWeek)
         .sort()
         .reverse()
@@ -163,7 +174,13 @@ export default function WeeklyReviewEditor({ currency }: { currency: string }) {
   function setAnswer(answer: ReviewAnswer, change: Partial<Pick<ReviewAnswer, 'note' | 'rating'>>) {
     if (!data) return;
     const { questionId, ...fields } = answer;
-    const draft = { ...data.drafts[week], [questionId]: { ...fields, ...change } };
+    // Filling a skipped week: keep every question shown, not only the one changed.
+    const base = skipped
+      ? Object.fromEntries(
+          answers.map(({ questionId: id, prompt, note, rating }) => [id, { prompt, note, rating }])
+        )
+      : data.drafts[week];
+    const draft = { ...base, [questionId]: { ...fields, ...change } };
     persist({ ...data, drafts: { ...data.drafts, [week]: draft } });
   }
 
@@ -286,7 +303,7 @@ export default function WeeklyReviewEditor({ currency }: { currency: string }) {
               <p>
                 {isCurrent
                   ? 'Add a question to start rating your week.'
-                  : 'No answers were saved for this week.'}
+                  : 'No questions yet. Add one on this week’s review to fill this week in.'}
               </p>
             )}
             {answers.map(answer => {
@@ -318,41 +335,32 @@ export default function WeeklyReviewEditor({ currency }: { currency: string }) {
                       </div>
                     )}
                   </div>
-                  {isCurrent ? (
-                    <>
-                      <label className="review-rating">
-                        Rating{' '}
-                        <select
-                          aria-label={'Rating for ' + answer.prompt}
-                          value={answer.rating ?? ''}
-                          onChange={event =>
-                            setAnswer(answer, {
-                              rating: event.target.value ? Number(event.target.value) : null,
-                            })
-                          }
-                        >
-                          <option value="">Unrated</option>
-                          {Array.from({ length: 10 }, (_, index) => (
-                            <option key={index + 1} value={index + 1}>
-                              {index + 1}/10
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                      <textarea
-                        aria-label={'Note for ' + answer.prompt}
-                        rows={2}
-                        placeholder="Add a note (optional)"
-                        defaultValue={answer.note}
-                        onChange={event => setAnswer(answer, { note: event.target.value })}
-                      />
-                    </>
-                  ) : (
-                    <>
-                      <p>{answer.rating === null ? 'Unrated' : answer.rating + '/10'}</p>
-                      {answer.note && <p className="review-saved-note">{answer.note}</p>}
-                    </>
-                  )}
+                  <label className="review-rating">
+                    Rating{' '}
+                    <select
+                      aria-label={'Rating for ' + answer.prompt}
+                      value={answer.rating ?? ''}
+                      onChange={event =>
+                        setAnswer(answer, {
+                          rating: event.target.value ? Number(event.target.value) : null,
+                        })
+                      }
+                    >
+                      <option value="">Unrated</option>
+                      {Array.from({ length: 10 }, (_, index) => (
+                        <option key={index + 1} value={index + 1}>
+                          {index + 1}/10
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <textarea
+                    aria-label={'Note for ' + answer.prompt}
+                    rows={2}
+                    placeholder="Add a note (optional)"
+                    defaultValue={answer.note}
+                    onChange={event => setAnswer(answer, { note: event.target.value })}
+                  />
                 </article>
               );
             })}
@@ -362,14 +370,16 @@ export default function WeeklyReviewEditor({ currency }: { currency: string }) {
             {saved?.score !== undefined && !isCurrent && (
               <p>Recorded discipline score · {saved.score}%</p>
             )}
-            {isCurrent && answers.length > 0 && (
+            {answers.length > 0 && (
               <div className="review-row review-footer">
                 <p>
                   {saved
                     ? 'Review saved ' +
                       formatDay(saved.at, { day: 'numeric', month: 'short' }) +
                       '.'
-                    : 'Answers save as you type.'}
+                    : isCurrent
+                      ? 'Answers save as you type.'
+                      : 'You skipped this week. Answers save as you type.'}
                 </p>
                 <button
                   className="plan-button review-complete"
@@ -412,13 +422,20 @@ export default function WeeklyReviewEditor({ currency }: { currency: string }) {
                 const label =
                   'Week of ' + formatDay(item, { day: 'numeric', month: 'short', year: 'numeric' });
                 const done = data.completed.some(entry => entry.week === item);
+                const started = Object.keys(data.drafts[item] ?? {}).length > 0;
                 return (
                   <li key={item}>
                     <span>
                       <strong>{label}</strong>
                       <small>
-                        {done ? 'Completed' : 'Draft'} · rating{' '}
-                        {reflectionRating(answersForWeek(data, item, false))}
+                        {done || started ? (
+                          <>
+                            {done ? 'Completed' : 'Draft'} · rating{' '}
+                            {reflectionRating(answersForWeek(data, item, false))}
+                          </>
+                        ) : (
+                          'Skipped · open it to fill it in'
+                        )}
                       </small>
                     </span>
                     <button
