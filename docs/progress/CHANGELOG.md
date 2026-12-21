@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Expenses: bank-style Balance card (2026-12-21, GAP-004)
+- Expenses has a new **Balance** card next to **Left from income** (which is unchanged). It works like a bank account: money you borrow or get paid back is added; money you lend or pay back is taken away, as well as what you spend.
+- Tap Balance → **Set my balance**: type what your bank shows today. From then on Balance carries from month to month (each month starts where the last one ended and adds its income). Set it again any time it doesn't match your bank; **Stop carrying over** goes back to this month only.
+- The line under Balance says how much of it you still owe, and how much is owed to you.
+- Until you set it, Balance shows this month only: what's left from income plus this month's debts.
+
 ### Weekly review: fill in a skipped week (2026-12-21, BUG-056)
 - A week you skipped can still be opened and filled in later: rate, add notes and complete it.
 - Last week is always listed under **Past reviews**, marked “Skipped” until you fill it in.

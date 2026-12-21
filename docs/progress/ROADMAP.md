@@ -75,3 +75,5 @@ Screen time typed minutes (2026-12-15, BUG-048): milestone 011 marked Complete (
 Habit delete icon (2026-12-16): habits to avoid use the same bin icon as positive habits. No milestone changes.
 
 Long titles (2026-12-16): task and event titles shown in full (BUG-055). No milestone changes.
+
+Balance card (2026-12-21): Expenses gets a bank-style Balance next to Left from income (GAP-004). No milestone changes.

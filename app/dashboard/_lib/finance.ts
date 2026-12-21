@@ -16,6 +16,7 @@ export type FinanceData = {
   charityCategoryId?: string;
   legacyIncome?: { salary: number; allowance: number };
   legacyImported?: boolean;
+  balanceStart?: BalanceStart;
 };
 
 export const categoryColors = [
@@ -55,6 +56,30 @@ export const isMoney = (value: unknown, minimum = 0) =>
   value >= minimum &&
   value <= 1_000_000 &&
   Math.abs(value * 100 - cents(value)) < 0.000001;
+/**
+ * The balance the person typed in ("what my bank shows today") and the day they typed it.
+ * `counted` is what that day's entries already added or took away when it was saved, so
+ * entries logged later on the same day still count once and earlier ones are not counted twice.
+ */
+export type BalanceStart = { date: string; amount: number; counted: number };
+
+const isSignedMoney = (value: unknown) =>
+  typeof value === 'number' &&
+  Number.isFinite(value) &&
+  Math.abs(value) <= 10_000_000 &&
+  Math.abs(value * 100 - cents(value)) < 0.000001;
+
+export function isBalanceStart(value: unknown): value is BalanceStart {
+  return (
+    !!value &&
+    typeof value === 'object' &&
+    !Array.isArray(value) &&
+    isCalendarDate((value as BalanceStart).date) &&
+    isSignedMoney((value as BalanceStart).amount) &&
+    isSignedMoney((value as BalanceStart).counted)
+  );
+}
+
 function isCategory(value: unknown): value is FinanceCategory {
   return (
     isRecord(value) &&
@@ -115,6 +140,8 @@ export function readFinance(raw = localStorage.getItem(FINANCE_KEY)): FinanceDat
     throw new Error('Invalid legacy income');
   if (value.legacyImported !== undefined && typeof value.legacyImported !== 'boolean')
     throw new Error('Invalid finance data');
+  if (value.balanceStart !== undefined && !isBalanceStart(value.balanceStart))
+    throw new Error('Invalid balance');
   const data = value as FinanceData,
     categoryIds = data.categories.map(category => category.id),
     expenseIds = data.expenses.map(expense => expense.id);

@@ -1,5 +1,9 @@
 # Progress
 
+## Balance card (2026-12-21)
+
+GAP-004, branch `claude/debt-card`: new `app/dashboard/_lib/balance.ts` (`carriedBalance`, `moneyMoved`, `debtsOwedAt`, `lastDay`) and `debtMoneyInMonth` in `debt.ts`. Finance data has an optional `balanceStart {date, amount, counted}` (validated in `readFinance`). The debt page now sends `DEBT_CHANGED` after a save so the Balance updates in the same tab (the views stay mounted). Owner chose this after two previews (a separate “You owe” card was rejected). Checks: see the pull request.
+
 ## Weekly review: skipped weeks (2026-12-21)
 
 BUG-056, branch `claude/review-reopen`: `weekly-review-editor.tsx` no longer has a read-only mode for past weeks; `skipped` gives an empty past week the active questions, and `setAnswer` writes all of them on the first change. Last week is always in `pastWeeks`. Checks: lint, typecheck, format, build, full Playwright suite locally (304 passed, 2 skipped).
